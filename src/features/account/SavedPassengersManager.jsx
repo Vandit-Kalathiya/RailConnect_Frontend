@@ -1,0 +1,180 @@
+import React, { useState } from 'react';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { Button } from '../../components/ui/Button.jsx';
+import { Modal } from '../../components/ui/Modal.jsx';
+import { Input, Select } from '../../components/ui/Input.jsx';
+import { BERTH_PREFERENCES, FOOD_PREFERENCES } from '../../constants/index.js';
+import { UserCheck, Plus, Trash2, Edit2, ShieldCheck, User } from 'lucide-react';
+
+export const SavedPassengersManager = () => {
+  const { user } = useAuth();
+  const [passengers, setPassengers] = useState(user?.savedPassengers || []);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+  const [formData, setFormData] = useState({
+    name: '',
+    age: '',
+    gender: 'MALE',
+    berthPreference: 'LOWER',
+    foodPreference: 'VEG',
+    idType: 'AADHAAR',
+    idNumber: ''
+  });
+
+  const handleAddPassenger = (e) => {
+    e.preventDefault();
+    if (!formData.name || !formData.age) return;
+
+    const newPsg = {
+      id: `PSG-${Date.now()}`,
+      ...formData
+    };
+
+    setPassengers((prev) => [newPsg, ...prev]);
+    setIsAddModalOpen(false);
+    setFormData({
+      name: '',
+      age: '',
+      gender: 'MALE',
+      berthPreference: 'LOWER',
+      foodPreference: 'VEG',
+      idType: 'AADHAAR',
+      idNumber: ''
+    });
+  };
+
+  const handleRemove = (id) => {
+    setPassengers((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  return (
+    <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+        <div>
+          <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <UserCheck className="w-5 h-5 text-blue-600" />
+            Saved Co-Travelers & Family Members
+          </h3>
+          <p className="text-xs text-slate-500">
+            Autofill passenger details in 1-click during high-speed Tatkal booking windows
+          </p>
+        </div>
+
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => setIsAddModalOpen(true)}
+          leftIcon={<Plus className="w-3.5 h-3.5" />}
+        >
+          Add Passenger
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        {passengers.map((p) => (
+          <div
+            key={p.id}
+            className="bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-2xl p-4 transition-all space-y-3 relative group"
+          >
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">
+                  {p.name.charAt(0)}
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900">{p.name}</h4>
+                  <span className="text-[11px] text-slate-500">{p.age} yrs • {p.gender}</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleRemove(p.id)}
+                className="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-slate-200/60 transition-colors cursor-pointer"
+                title="Remove"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="text-[11px] text-slate-600 pt-2 border-t border-slate-200/80 space-y-1">
+              <div className="flex justify-between">
+                <span>Berth Pref:</span>
+                <span className="font-bold text-slate-900">{p.berthPreference?.replace('_', ' ')}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Meal Pref:</span>
+                <span className="font-bold text-slate-900">{p.foodPreference}</span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Add Modal */}
+      <Modal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        title="Add Co-Traveler"
+        subtitle="Save passenger profile for rapid 1-click booking checkout"
+      >
+        <form onSubmit={handleAddPassenger} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div className="sm:col-span-8">
+              <Input
+                label="Full Name *"
+                required
+                placeholder="e.g. Ananya Roy"
+                value={formData.name}
+                onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
+              />
+            </div>
+            <div className="sm:col-span-4">
+              <Input
+                label="Age *"
+                type="number"
+                required
+                min="1"
+                max="120"
+                placeholder="e.g. 26"
+                value={formData.age}
+                onChange={(e) => setFormData((p) => ({ ...p, age: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Select
+              label="Gender"
+              value={formData.gender}
+              onChange={(e) => setFormData((p) => ({ ...p, gender: e.target.value }))}
+              options={[
+                { value: 'MALE', label: 'Male' },
+                { value: 'FEMALE', label: 'Female' },
+                { value: 'TRANSGENDER', label: 'Transgender' }
+              ]}
+            />
+            <Select
+              label="Berth Preference"
+              value={formData.berthPreference}
+              onChange={(e) => setFormData((p) => ({ ...p, berthPreference: e.target.value }))}
+              options={Object.entries(BERTH_PREFERENCES).map(([k, v]) => ({
+                value: k,
+                label: v.label
+              }))}
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <Button variant="ghost" size="sm" onClick={() => setIsAddModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="sm">
+              Save Passenger
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+};

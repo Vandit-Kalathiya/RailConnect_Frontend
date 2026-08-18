@@ -1,0 +1,85 @@
+import React, { useState, useEffect } from 'react';
+import { adminService } from '../../services/api/adminService.js';
+import { useNotification } from '../../context/NotificationContext.jsx';
+import { Button } from '../../components/ui/Button.jsx';
+import { ShieldAlert, ShieldCheck, AlertTriangle, Eye, Ban, Check } from 'lucide-react';
+
+export const FraudRiskCenter = () => {
+  const { showToast } = useNotification();
+  const [alerts, setAlerts] = useState([]);
+
+  useEffect(() => {
+    adminService.getFraudAlerts().then((res) => {
+      setAlerts(res.data || []);
+    });
+  }, []);
+
+  const handleResolve = (id, action) => {
+    setAlerts((prev) => prev.filter((a) => a.id !== id));
+    showToast('info', 'Alert Resolved', `Action ${action} applied to incident ${id}.`);
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+        <div>
+          <h3 className="text-sm font-bold text-slate-900">Fraud & Tatkal Bot Risk Intelligence</h3>
+          <p className="text-xs text-slate-500">Automated bot detection, card velocity anomalies, and unauthorized seat scalping</p>
+        </div>
+        <span className="text-xs font-mono text-rose-700 bg-rose-50 border border-rose-200 px-3 py-1 rounded-full font-bold">
+          {alerts.length} Active Anomaly Alerts
+        </span>
+      </div>
+
+      <div className="space-y-3">
+        {alerts.map((item) => (
+          <div
+            key={item.id}
+            className="p-5 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 transition-all space-y-3 shadow-xs"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`font-mono text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                    item.score > 80
+                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                      : 'bg-amber-50 text-amber-800 border border-amber-200'
+                  }`}
+                >
+                  RISK SCORE: {item.score}/100
+                </span>
+                <span className="font-mono text-xs text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">{item.id}</span>
+                <span className="text-xs text-slate-500 font-mono">PNR: {item.pnr}</span>
+              </div>
+
+              <span className="text-[11px] text-slate-400">{item.time}</span>
+            </div>
+
+            <p className="text-xs text-slate-700 leading-relaxed">
+              <strong className="text-amber-700">Detection Trigger:</strong> {item.reason}
+            </p>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
+              <span className="text-slate-500">User: <strong className="text-slate-900 font-mono">{item.user}</strong></span>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => handleResolve(item.id, 'APPROVED')}
+                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <Check className="w-3.5 h-3.5 text-emerald-600" /> Approve Legitimacy
+                </button>
+                <button
+                  onClick={() => handleResolve(item.id, 'BLOCKED')}
+                  className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1 cursor-pointer shadow-xs transition-colors"
+                >
+                  <Ban className="w-3.5 h-3.5" /> Block & Cancel PNR
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};

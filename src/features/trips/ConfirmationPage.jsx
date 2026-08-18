@@ -1,0 +1,133 @@
+import React from 'react';
+import { useBooking } from '../../context/BookingContext.jsx';
+import { useUI } from '../../context/UIContext.jsx';
+import { TicketCard } from './TicketCard.jsx';
+import { Button } from '../../components/ui/Button.jsx';
+import { 
+  CheckCircle2, 
+  Sparkles, 
+  Download, 
+  Share2, 
+  Home, 
+  Ticket,
+  Calendar,
+  MessageSquare,
+  ShieldCheck,
+  Bot
+} from 'lucide-react';
+
+export const ConfirmationPage = () => {
+  const { lastConfirmedBooking, resetBookingFlow } = useBooking();
+  const { navigateTo } = useUI();
+
+  const handleReturnHome = () => {
+    resetBookingFlow();
+    navigateTo('HOME');
+  };
+
+  const handleViewAllTrips = () => {
+    resetBookingFlow();
+    navigateTo('MY_TRIPS');
+  };
+
+  const handleOpenAICopilot = () => {
+    resetBookingFlow();
+    navigateTo('AI_COPILOT');
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 pb-20">
+      {/* Success Celebration Header */}
+      <div className="bg-white border border-emerald-200 rounded-3xl p-6 sm:p-8 shadow-xs text-center space-y-3">
+        <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-xs animate-bounce">
+          <CheckCircle2 className="w-10 h-10" />
+        </div>
+
+        <div className="space-y-1">
+          <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider inline-block">
+            Booking Confirmed by Indian Railways PRS
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+            Your Journey is Confirmed!
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
+            PNR generated and SMS confirmation dispatched. Your e-ticket is active and ready for travel.
+          </p>
+        </div>
+
+        {/* Quick Share / Download bar */}
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => alert(`Official IRS e-Ticket PDF saved for PNR ${lastConfirmedBooking?.pnr}`)}
+            leftIcon={<Download className="w-3.5 h-3.5" />}
+          >
+            Download Official E-Ticket
+          </Button>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => alert('Booking link copied to clipboard!')}
+            leftIcon={<Share2 className="w-3.5 h-3.5" />}
+          >
+            Share Ticket
+          </Button>
+        </div>
+      </div>
+
+      {/* Confirmed Ticket Card */}
+      <TicketCard
+        booking={lastConfirmedBooking}
+        onOpenCancelModal={() => {}}
+        onOpenRefundTracker={() => {}}
+        showActions={false}
+      />
+
+      {/* Travel Assistant Next Step Helper */}
+      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-3xl p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">
+            <Sparkles className="w-5 h-5 text-amber-300" />
+          </div>
+          <div>
+            <h4 className="text-xs font-bold text-slate-900">Need platform maps, cabs or meal advice?</h4>
+            <p className="text-[11px] text-slate-600">Open your dedicated AI Travel Copilot workspace with persistent session history.</p>
+          </div>
+        </div>
+
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={handleOpenAICopilot}
+          className="border-blue-200 text-blue-700 hover:bg-blue-50 font-bold"
+          leftIcon={<Bot className="w-4 h-4 text-blue-600" />}
+        >
+          Open AI Copilot
+        </Button>
+      </div>
+
+      {/* Navigation Return Buttons */}
+      <div className="flex items-center justify-between pt-2">
+        <Button
+          variant="ghost"
+          size="md"
+          onClick={handleReturnHome}
+          leftIcon={<Home className="w-4 h-4" />}
+        >
+          Return to Home
+        </Button>
+
+        <Button
+          variant="secondary"
+          size="md"
+          onClick={handleViewAllTrips}
+          rightIcon={<Ticket className="w-4 h-4" />}
+        >
+          View in My Trips
+        </Button>
+      </div>
+    </div>
+  );
+};
