@@ -24,35 +24,35 @@ export const FareBreakdownSummary = ({
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-7 shadow-xs space-y-5">
-      <h4 className="text-sm font-bold text-slate-900">Fare Summary & Payment</h4>
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-7 shadow-xs space-y-5 transition-colors">
+      <h4 className="text-sm font-bold text-slate-900 dark:text-white">Fare Summary & Payment</h4>
 
       {/* Itemized Fare List */}
-      <div className="space-y-2.5 text-xs divide-y divide-slate-100">
+      <div className="space-y-2.5 text-xs divide-y divide-slate-100 dark:divide-slate-800">
         <div className="flex justify-between pt-1">
-          <span className="text-slate-600">Base Railway Ticket Fare:</span>
-          <span className="font-mono font-bold text-slate-900">₹{fareBreakdown.baseFare}</span>
+          <span className="text-slate-600 dark:text-slate-400">Base Railway Ticket Fare:</span>
+          <span className="font-mono font-bold text-slate-900 dark:text-white">₹{fareBreakdown.baseFare}</span>
         </div>
 
         {fareBreakdown.cancellationFee > 0 && (
           <div className="flex justify-between pt-2">
-            <span className="text-slate-600">Zero-Deduction Cancellation Protection:</span>
-            <span className="font-mono font-bold text-emerald-600">₹{fareBreakdown.cancellationFee}</span>
+            <span className="text-slate-600 dark:text-slate-400">Zero-Deduction Cancellation Protection:</span>
+            <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">₹{fareBreakdown.cancellationFee}</span>
           </div>
         )}
 
         <div className="flex justify-between pt-2">
-          <span className="text-slate-600">IRCTC PRS Gateway & Convenience Fee:</span>
-          <span className="font-mono font-bold text-slate-900">₹{fareBreakdown.irctcConvenienceFee || 20}</span>
+          <span className="text-slate-600 dark:text-slate-400">IRCTC PRS Gateway & Convenience Fee:</span>
+          <span className="font-mono font-bold text-slate-900 dark:text-white">₹{fareBreakdown.irctcConvenienceFee || 20}</span>
         </div>
 
         <div className="flex justify-between pt-2">
-          <span className="text-slate-600">GST (Goods & Services Tax 5%):</span>
-          <span className="font-mono font-bold text-slate-900">₹{fareBreakdown.gst}</span>
+          <span className="text-slate-600 dark:text-slate-400">GST (Goods & Services Tax 5%):</span>
+          <span className="font-mono font-bold text-slate-900 dark:text-white">₹{fareBreakdown.gst}</span>
         </div>
 
         {fareBreakdown.discount > 0 && (
-          <div className="flex justify-between pt-2 text-emerald-600 font-bold">
+          <div className="flex justify-between pt-2 text-emerald-600 dark:text-emerald-400 font-bold">
             <span className="flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5" /> Promo Discount ({appliedCoupon}):
             </span>
@@ -60,9 +60,9 @@ export const FareBreakdownSummary = ({
           </div>
         )}
 
-        <div className="flex justify-between pt-3 text-sm font-extrabold text-slate-900 border-t-2 border-slate-200">
+        <div className="flex justify-between pt-3 text-sm font-extrabold text-slate-900 dark:text-white border-t-2 border-slate-200 dark:border-slate-800">
           <span>Total Amount Payable:</span>
-          <span className="font-mono text-base text-blue-600">₹{fareBreakdown.total}</span>
+          <span className="font-mono text-base text-blue-600 dark:text-blue-400">₹{fareBreakdown.total}</span>
         </div>
       </div>
 
@@ -70,18 +70,18 @@ export const FareBreakdownSummary = ({
       <form onSubmit={handleApplyPromo} className="pt-2">
         <div className="flex gap-2">
           <div className="relative flex-1">
-            <Tag className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+            <Tag className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-3 pointer-events-none" />
             <input
               type="text"
               placeholder="Enter Promo Code (e.g. FIRSTTRAIN, DIWALI100)"
               value={promoInput}
               onChange={(e) => setPromoInput(e.target.value)}
-              className="w-full bg-slate-50 text-slate-900 placeholder-slate-400 uppercase text-xs border border-slate-200 rounded-xl pl-8 pr-3 py-2.5 outline-none focus:border-blue-600 focus:bg-white"
+              className="w-full bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 uppercase text-xs border border-slate-200 dark:border-slate-700 rounded-xl pl-8 pr-3 py-2.5 outline-none focus:border-blue-600 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-slate-800"
             />
           </div>
           <button
             type="submit"
-            className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors cursor-pointer"
+            className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
           >
             Apply
           </button>
@@ -90,7 +90,7 @@ export const FareBreakdownSummary = ({
         {promoMessage && (
           <p
             className={`text-xs font-semibold mt-1.5 ${
-              promoMessage.type === 'success' ? 'text-emerald-600' : 'text-rose-600'
+              promoMessage.type === 'success' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
             }`}
           >
             {promoMessage.text}
@@ -99,7 +99,7 @@ export const FareBreakdownSummary = ({
       </form>
 
       {/* Action CTA Buttons */}
-      <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+      <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
         <Button
           variant="secondary"
           size="md"

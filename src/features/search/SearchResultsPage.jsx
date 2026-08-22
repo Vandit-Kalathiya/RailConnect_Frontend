@@ -8,6 +8,7 @@ import { TrainDetailsModal } from './TrainDetailsModal.jsx';
 import { TrainCompareModal } from './TrainCompareModal.jsx';
 import { SkeletonLoader, EmptyState } from '../../components/ui/SkeletonLoader.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { Select } from '../../components/ui/Select.jsx';
 import { 
   ArrowUpDown, 
   Sparkles, 
@@ -15,7 +16,11 @@ import {
   Train, 
   CheckCircle2, 
   Filter,
-  X
+  X,
+  Clock,
+  Zap,
+  TrendingDown,
+  ShieldCheck
 } from 'lucide-react';
 
 export const SearchResultsPage = () => {
@@ -45,7 +50,8 @@ export const SearchResultsPage = () => {
     trainService
       .searchTrains(searchParams)
       .then((res) => {
-        setTrains(res.data || []);
+        const trainList = Array.isArray(res) ? res : res?.data || [];
+        setTrains(trainList);
         setIsLoading(false);
       })
       .catch(() => {
@@ -159,32 +165,31 @@ export const SearchResultsPage = () => {
         {/* Right Train Cards List */}
         <div className="lg:col-span-8 space-y-4">
           {/* Sorting & Result Count Bar */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-slate-700 font-bold">
-              Showing <strong className="text-blue-600">{sortedTrains.length}</strong> trains between{' '}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-3 transition-colors">
+            <span className="text-xs text-slate-700 dark:text-slate-300 font-bold">
+              Showing <strong className="text-blue-600 dark:text-blue-400">{sortedTrains.length}</strong> trains between{' '}
               {searchParams.fromStation.city} and {searchParams.toStation.city}
             </span>
 
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-400 font-medium hidden sm:inline">
-                Sort by:
-              </span>
-              <select
+            <div className="flex items-center gap-2 min-w-[220px]">
+              <Select
+                size="sm"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-3 py-1.5 text-xs font-bold outline-none cursor-pointer focus:border-blue-600"
-              >
-                <option value="DEPARTURE_EARLIEST">Earliest Departure</option>
-                <option value="DURATION_SHORTEST">Fastest (Shortest Duration)</option>
-                <option value="PRICE_LOWEST">Lowest Price First</option>
-                <option value="ON_TIME">Highest Punctuality (On-Time)</option>
-              </select>
+                options={[
+                  { value: 'DEPARTURE_EARLIEST', label: 'Earliest Departure', icon: <Clock className="w-3.5 h-3.5 text-blue-500" /> },
+                  { value: 'DURATION_SHORTEST', label: 'Fastest (Duration)', icon: <Zap className="w-3.5 h-3.5 text-amber-500" /> },
+                  { value: 'PRICE_LOWEST', label: 'Lowest Price First', icon: <TrendingDown className="w-3.5 h-3.5 text-emerald-500" /> },
+                  { value: 'ON_TIME', label: 'Highest Punctuality', icon: <ShieldCheck className="w-3.5 h-3.5 text-indigo-500" /> }
+                ]}
+                leftIcon={<ArrowUpDown className="w-3.5 h-3.5" />}
+              />
             </div>
           </div>
 
           {/* Compare Floating Bar */}
           {compareTrains.length > 0 && (
-            <div className="bg-blue-600 text-white rounded-2xl p-3 px-4 shadow-lg flex items-center justify-between gap-3 animate-fade-in">
+            <div className="bg-blue-600 dark:bg-blue-700 text-white rounded-2xl p-3 px-4 shadow-lg flex items-center justify-between gap-3 animate-fade-in">
               <div className="flex items-center gap-2 text-xs font-bold">
                 <Scale className="w-4 h-4" />
                 <span>{compareTrains.length} Trains selected to compare</span>
@@ -201,7 +206,7 @@ export const SearchResultsPage = () => {
                   variant="secondary"
                   size="sm"
                   onClick={() => setIsCompareModalOpen(true)}
-                  className="bg-white text-blue-700 border-none font-bold"
+                  className="bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 border-none font-bold"
                 >
                   Open Comparison ({compareTrains.length}/3)
                 </Button>

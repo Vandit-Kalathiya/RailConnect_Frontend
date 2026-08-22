@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Modal } from '../../components/ui/Modal.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { Select } from '../../components/ui/Select.jsx';
 import { useNotification } from '../../context/NotificationContext.jsx';
 import { bookingService } from '../../services/api/bookingService.js';
 import { 
@@ -9,8 +10,9 @@ import {
   Wallet, 
   Building2, 
   ShieldCheck, 
-  CheckCircle2,
-  Sparkles
+  CheckCircle2, 
+  Sparkles,
+  HelpCircle
 } from 'lucide-react';
 
 export const CancellationModal = ({
@@ -37,6 +39,13 @@ export const CancellationModal = ({
 
   const bonusWalletAmount = Math.round(estimatedRefund * 0.05); // 5% extra on wallet refund
 
+  const reasonOptions = [
+    { value: 'CHANGE_OF_PLANS', label: 'Change of travel plans', badge: 'Common', sublabel: 'Personal scheduling change' },
+    { value: 'TRAIN_DELAYED', label: 'Train delayed / schedule change', badge: 'Full Refund Eligible', sublabel: '> 3 hours delay waiver' },
+    { value: 'ALTERNATIVE_TRANSPORT', label: 'Alternative flight/transport chosen', sublabel: 'Switched mode of transit' },
+    { value: 'MEDICAL_EMERGENCY', label: 'Medical emergency', badge: 'Priority', sublabel: 'Medical certificate applicable' }
+  ];
+
   const handleTogglePassenger = (id) => {
     setSelectedPassengers((prev) =>
       prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
@@ -51,10 +60,10 @@ export const CancellationModal = ({
 
     setIsProcessing(true);
     try {
-      const res = await bookingService.cancelBooking(booking.id, selectedReason, selectedPassengers);
+      const res = await bookingService.cancelBooking(booking.pnr || booking.id, { reason: selectedReason, passengerIds: selectedPassengers });
       setIsProcessing(false);
       showToast('success', 'Ticket Cancelled', `Refund of ₹${estimatedRefund} initiated.`);
-      onCancelled(res.data);
+      onCancelled(res?.data || res);
       onClose();
     } catch (err) {
       setIsProcessing(false);
@@ -74,7 +83,7 @@ export const CancellationModal = ({
       <div className="space-y-5">
         {/* Passenger Selection */}
         <div className="space-y-2">
-          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
             Select Passengers to Cancel
           </label>
           <div className="space-y-1.5">
@@ -86,8 +95,8 @@ export const CancellationModal = ({
                   onClick={() => handleTogglePassenger(p.id)}
                   className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between ${
                     isSelected
-                      ? 'bg-blue-50 border-blue-300 shadow-2xs'
-                      : 'bg-white border-slate-200 hover:bg-slate-50'
+                      ? 'bg-blue-50 dark:bg-blue-950/70 border-blue-300 dark:border-blue-700 shadow-2xs'
+                      : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
@@ -98,11 +107,11 @@ export const CancellationModal = ({
                       className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
                     />
                     <div>
-                      <span className="text-xs font-bold text-slate-900 block">{p.name}</span>
-                      <span className="text-[11px] text-slate-500">{p.age} yrs • {p.gender}</span>
+                      <span className="text-xs font-bold text-slate-900 dark:text-white block">{p.name}</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">{p.age} yrs • {p.gender}</span>
                     </div>
                   </div>
-                  <span className="text-xs font-mono font-bold text-blue-700">
+                  <span className="text-xs font-mono font-bold text-blue-700 dark:text-blue-400">
                     Coach {p.allocatedSeat?.coach || 'B1'}
                   </span>
                 </div>
@@ -111,26 +120,20 @@ export const CancellationModal = ({
           </div>
         </div>
 
-        {/* Reason for Cancellation */}
-        <div className="space-y-2">
-          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-            Reason for Cancellation
-          </label>
-          <select
+        {/* Reason for Cancellation - Custom Select */}
+        <div>
+          <Select
+            label="Reason for Cancellation"
             value={selectedReason}
             onChange={(e) => setSelectedReason(e.target.value)}
-            className="w-full bg-white border border-slate-200 text-slate-900 rounded-xl p-2.5 text-xs font-semibold outline-none focus:border-blue-600"
-          >
-            <option value="CHANGE_OF_PLANS">Change of travel plans</option>
-            <option value="TRAIN_DELAYED">Train delayed / schedule change</option>
-            <option value="ALTERNATIVE_FLIGHT">Alternative flight/transport chosen</option>
-            <option value="MEDICAL_EMERGENCY">Medical emergency</option>
-          </select>
+            options={reasonOptions}
+            leftIcon={<HelpCircle className="w-4 h-4" />}
+          />
         </div>
 
         {/* Refund Destination Selection */}
         <div className="space-y-2">
-          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
             Refund Payout Method
           </label>
           <div className="grid grid-cols-2 gap-2.5">
@@ -139,15 +142,15 @@ export const CancellationModal = ({
               onClick={() => setRefundDestination('WALLET')}
               className={`p-3 rounded-2xl border transition-all cursor-pointer ${
                 refundDestination === 'WALLET'
-                  ? 'bg-blue-50/80 border-blue-500 ring-1 ring-blue-500/20'
-                  : 'bg-white border-slate-200 hover:bg-slate-50'
+                  ? 'bg-blue-50/80 dark:bg-blue-950/70 border-blue-500 ring-1 ring-blue-500/20'
+                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
               <div className="flex items-center gap-2">
-                <Wallet className="w-4 h-4 text-blue-600" />
-                <span className="text-xs font-bold text-slate-900">RailConnect Wallet</span>
+                <Wallet className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <span className="text-xs font-bold text-slate-900 dark:text-white">RailConnect Wallet</span>
               </div>
-              <span className="text-[10px] text-emerald-600 font-bold block mt-1">
+              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block mt-1">
                 Instant + ₹{bonusWalletAmount} (5% Extra Bonus)
               </span>
             </div>
@@ -157,15 +160,15 @@ export const CancellationModal = ({
               onClick={() => setRefundDestination('SOURCE')}
               className={`p-3 rounded-2xl border transition-all cursor-pointer ${
                 refundDestination === 'SOURCE'
-                  ? 'bg-blue-50/80 border-blue-500 ring-1 ring-blue-500/20'
-                  : 'bg-white border-slate-200 hover:bg-slate-50'
+                  ? 'bg-blue-50/80 dark:bg-blue-950/70 border-blue-500 ring-1 ring-blue-500/20'
+                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
               <div className="flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-slate-600" />
-                <span className="text-xs font-bold text-slate-900">Original Bank / UPI</span>
+                <Building2 className="w-4 h-4 text-slate-600 dark:text-slate-400" />
+                <span className="text-xs font-bold text-slate-900 dark:text-white">Original Bank / UPI</span>
               </div>
-              <span className="text-[10px] text-slate-500 block mt-1">
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 block mt-1">
                 Settled in 2 to 4 hours
               </span>
             </div>
@@ -173,31 +176,31 @@ export const CancellationModal = ({
         </div>
 
         {/* Refund Calculation Summary Box */}
-        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs space-y-1.5">
-          <div className="flex justify-between text-slate-600">
+        <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-xs space-y-1.5">
+          <div className="flex justify-between text-slate-600 dark:text-slate-400">
             <span>Ticket Fare (Selected Passengers):</span>
-            <span className="font-mono font-bold text-slate-900">₹{totalPaid}</span>
+            <span className="font-mono font-bold text-slate-900 dark:text-white">₹{totalPaid}</span>
           </div>
-          <div className="flex justify-between text-slate-600">
+          <div className="flex justify-between text-slate-600 dark:text-slate-400">
             <span>IRCTC Clerkage & Cancellation Deduction:</span>
-            <span className="font-mono text-rose-600 font-bold">-₹{totalPaid - estimatedRefund}</span>
+            <span className="font-mono text-rose-600 dark:text-rose-400 font-bold">-₹{totalPaid - estimatedRefund}</span>
           </div>
           {refundDestination === 'WALLET' && (
-            <div className="flex justify-between text-emerald-600 font-bold">
+            <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-bold">
               <span>RailConnect Instant Bonus Credit:</span>
               <span className="font-mono">+₹{bonusWalletAmount}</span>
             </div>
           )}
-          <div className="flex justify-between pt-2 border-t border-slate-200 text-sm font-bold text-slate-900">
+          <div className="flex justify-between pt-2 border-t border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white">
             <span>Total Refund to be Credited:</span>
-            <span className="font-mono text-base font-extrabold text-emerald-600">
+            <span className="font-mono text-base font-extrabold text-emerald-600 dark:text-emerald-400">
               ₹{refundDestination === 'WALLET' ? estimatedRefund + bonusWalletAmount : estimatedRefund}
             </span>
           </div>
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
           <Button variant="ghost" size="sm" onClick={onClose} disabled={isProcessing}>
             Dismiss
           </Button>

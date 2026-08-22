@@ -13,7 +13,7 @@ export const AdminDashboardPage = () => {
   const { activeAdminTab } = useUI();
 
   return (
-    <div className="flex min-h-screen bg-slate-100 text-slate-900">
+    <div className="flex min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
       {/* Left Operations Sidebar */}
       <AdminSidebar />
 
@@ -28,26 +28,26 @@ export const AdminDashboardPage = () => {
         {/* Stations & Route Network */}
         {activeAdminTab === 'ROUTES' && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <div className="flex items-center justify-between bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs transition-colors">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Station Network & Platform Allocation</h3>
-                <p className="text-xs text-slate-500">Active Indian Railway hubs and platform capacity</p>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Station Network & Platform Allocation</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Active Indian Railway hubs and platform capacity</p>
               </div>
-              <span className="text-xs font-mono text-blue-700 font-bold">{STATIONS.length} Stations Active</span>
+              <span className="text-xs font-mono text-blue-700 dark:text-blue-400 font-bold">{STATIONS.length} Stations Active</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
               {STATIONS.map((stn) => (
-                <div key={stn.code} className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2">
+                <div key={stn.code} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2 transition-colors">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-bold bg-slate-100 text-slate-800 px-2 py-0.5 rounded border border-slate-200">
+                    <span className="text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">
                       {stn.code}
                     </span>
-                    <span className="text-[10px] text-slate-500 font-bold">Zone: {stn.zone}</span>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold">Zone: {stn.zone}</span>
                   </div>
-                  <h4 className="text-sm font-bold text-slate-900">{stn.name}</h4>
-                  <p className="text-xs text-slate-500">{stn.city}, {stn.state}</p>
-                  <p className="text-[11px] text-emerald-600 font-bold pt-2 border-t border-slate-100">
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">{stn.name}</h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{stn.city}, {stn.state}</p>
+                  <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold pt-2 border-t border-slate-100 dark:border-slate-800">
                     {stn.platforms} Operational Platforms
                   </p>
                 </div>
@@ -59,28 +59,28 @@ export const AdminDashboardPage = () => {
         {/* Inventory & Coach Heatmap */}
         {activeAdminTab === 'INVENTORY' && (
           <div className="space-y-6">
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-              <h3 className="text-sm font-bold text-slate-900">Coach Inventory & Real-Time Capacity Heatmap</h3>
-              <p className="text-xs text-slate-500">Live berth occupancy across active trains</p>
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs transition-colors">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Coach Inventory & Real-Time Capacity Heatmap</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Live berth occupancy across active trains</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {MOCK_TRAINS.slice(0, 4).map((train) => (
-                <div key={train.id} className="p-5 rounded-3xl bg-white border border-slate-200 space-y-4 shadow-xs">
+                <div key={train.id} className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-xs transition-colors">
                   <div className="flex justify-between items-center">
                     <div>
-                      <span className="font-mono text-xs font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">{train.trainNumber}</span>
-                      <h4 className="text-sm font-bold text-slate-900 mt-1">{train.trainName}</h4>
+                      <span className="font-mono text-xs font-bold text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">{train.trainNumber}</span>
+                      <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-1">{train.trainName}</h4>
                     </div>
-                    <span className="text-xs font-bold text-emerald-600">94% Occupied</span>
+                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">94% Occupied</span>
                   </div>
 
                   <div className="grid grid-cols-4 gap-2">
                     {train.coaches.map((c) => (
-                      <div key={c.coachId} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
-                        <span className="text-xs font-mono font-bold text-blue-700">{c.coachId}</span>
-                        <span className="block text-[10px] text-slate-500">{c.travelClass}</span>
-                        <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2 overflow-hidden">
+                      <div key={c.coachId} className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-center">
+                        <span className="text-xs font-mono font-bold text-blue-700 dark:text-blue-400">{c.coachId}</span>
+                        <span className="block text-[10px] text-slate-500 dark:text-slate-400">{c.travelClass}</span>
+                        <div className="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full mt-2 overflow-hidden">
                           <div className="bg-emerald-500 h-full w-[88%]" />
                         </div>
                       </div>
@@ -95,17 +95,17 @@ export const AdminDashboardPage = () => {
         {/* Observability & Logs */}
         {activeAdminTab === 'OBSERVABILITY' && (
           <div className="space-y-4">
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-between transition-colors">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Observability & Trace Telemetry</h3>
-                <p className="text-xs text-slate-500">Distributed traces with correlation ID tracking across microservices</p>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Observability & Trace Telemetry</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Distributed traces with correlation ID tracking across microservices</p>
               </div>
-              <span className="text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full font-bold border border-emerald-200">
+              <span className="text-xs font-mono text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 px-3 py-1 rounded-full font-bold border border-emerald-200 dark:border-emerald-900">
                 ● 100% Healthy
               </span>
             </div>
 
-            <div className="bg-slate-900 p-4 rounded-2xl border border-slate-800 font-mono text-xs text-slate-300 space-y-2">
+            <div className="bg-slate-900 dark:bg-slate-950 p-4 rounded-2xl border border-slate-800 font-mono text-xs text-slate-300 space-y-2">
               <p className="text-emerald-400">[INFO] 2026-08-18T10:20:12Z [rc-9a81f] Spring Cloud Gateway: Route /api/v1/trains 200 OK (32ms)</p>
               <p className="text-blue-400">[INFO] 2026-08-18T10:20:14Z [rc-4b72e] Kafka BookingProducer: Emitted BookingConfirmedEvent to topic 'booking.confirmed'</p>
               <p className="text-emerald-400">[INFO] 2026-08-18T10:20:15Z [rc-4b72e] NotificationService: SMS & WhatsApp dispatched for PNR 8427195632</p>

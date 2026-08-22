@@ -10,7 +10,7 @@ export const FraudRiskCenter = () => {
 
   useEffect(() => {
     adminService.getFraudAlerts().then((res) => {
-      setAlerts(res.data || []);
+      setAlerts(Array.isArray(res) ? res : res?.data || []);
     });
   }, []);
 
@@ -21,12 +21,12 @@ export const FraudRiskCenter = () => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs transition-colors">
         <div>
-          <h3 className="text-sm font-bold text-slate-900">Fraud & Tatkal Bot Risk Intelligence</h3>
-          <p className="text-xs text-slate-500">Automated bot detection, card velocity anomalies, and unauthorized seat scalping</p>
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">Fraud & Tatkal Bot Risk Intelligence</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Automated bot detection, card velocity anomalies, and unauthorized seat scalping</p>
         </div>
-        <span className="text-xs font-mono text-rose-700 bg-rose-50 border border-rose-200 px-3 py-1 rounded-full font-bold">
+        <span className="text-xs font-mono text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-900 px-3 py-1 rounded-full font-bold">
           {alerts.length} Active Anomaly Alerts
         </span>
       </div>
@@ -35,39 +35,39 @@ export const FraudRiskCenter = () => {
         {alerts.map((item) => (
           <div
             key={item.id}
-            className="p-5 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 transition-all space-y-3 shadow-xs"
+            className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-all space-y-3 shadow-xs"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span
                   className={`font-mono text-xs font-bold px-2.5 py-0.5 rounded-full ${
                     item.score > 80
-                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                      : 'bg-amber-50 text-amber-800 border border-amber-200'
+                      ? 'bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900'
+                      : 'bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900'
                   }`}
                 >
                   RISK SCORE: {item.score}/100
                 </span>
-                <span className="font-mono text-xs text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">{item.id}</span>
-                <span className="text-xs text-slate-500 font-mono">PNR: {item.pnr}</span>
+                <span className="font-mono text-xs text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">{item.id}</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">PNR: {item.pnr}</span>
               </div>
 
-              <span className="text-[11px] text-slate-400">{item.time}</span>
+              <span className="text-[11px] text-slate-400 dark:text-slate-500">{item.time}</span>
             </div>
 
-            <p className="text-xs text-slate-700 leading-relaxed">
-              <strong className="text-amber-700">Detection Trigger:</strong> {item.reason}
+            <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+              <strong className="text-amber-700 dark:text-amber-400">Detection Trigger:</strong> {item.reason}
             </p>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
-              <span className="text-slate-500">User: <strong className="text-slate-900 font-mono">{item.user}</strong></span>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+              <span className="text-slate-500 dark:text-slate-400">User: <strong className="text-slate-900 dark:text-white font-mono">{item.user}</strong></span>
 
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => handleResolve(item.id, 'APPROVED')}
-                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                  className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
                 >
-                  <Check className="w-3.5 h-3.5 text-emerald-600" /> Approve Legitimacy
+                  <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Approve Legitimacy
                 </button>
                 <button
                   onClick={() => handleResolve(item.id, 'BLOCKED')}

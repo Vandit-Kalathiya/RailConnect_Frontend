@@ -31,7 +31,7 @@ export const BookingFlowPage = () => {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-20">
       {/* Top Stepper Breadcrumb Header */}
-      <div className="bg-white border border-slate-200/90 rounded-3xl p-5 shadow-xs space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 shadow-xs space-y-4 transition-colors">
         {/* Step Progress Pills */}
         <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1">
           {steps.map((step, idx) => {
@@ -45,21 +45,25 @@ export const BookingFlowPage = () => {
                     isCompleted
                       ? 'bg-emerald-600 text-white'
                       : isCurrent
-                      ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30 ring-4 ring-blue-100'
-                      : 'bg-slate-100 text-slate-500'
+                      ? 'bg-blue-600 dark:bg-blue-500 text-white shadow-sm shadow-blue-500/30 ring-4 ring-blue-100 dark:ring-blue-900/50'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   {isCompleted ? <Check className="w-3.5 h-3.5" /> : idx + 1}
                 </div>
                 <span
                   className={`text-xs font-bold ${
-                    isCurrent ? 'text-blue-600' : isCompleted ? 'text-slate-900' : 'text-slate-400'
+                    isCurrent 
+                      ? 'text-blue-600 dark:text-blue-400' 
+                      : isCompleted 
+                      ? 'text-slate-900 dark:text-white' 
+                      : 'text-slate-400 dark:text-slate-500'
                   }`}
                 >
                   {step.label}
                 </span>
                 {idx < steps.length - 1 && (
-                  <div className="w-8 sm:w-16 h-[2px] bg-slate-200 mx-1 hidden sm:block"></div>
+                  <div className="w-8 sm:w-16 h-[2px] bg-slate-200 dark:bg-slate-800 mx-1 hidden sm:block"></div>
                 )}
               </div>
             );

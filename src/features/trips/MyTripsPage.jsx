@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useUI } from '../../context/UIContext.jsx';
 import { INITIAL_BOOKINGS } from '../../data/mockData.js';
+import { bookingService } from '../../services/api/bookingService.js';
 import { Tabs } from '../../components/ui/Tabs.jsx';
 import { EmptyState } from '../../components/ui/SkeletonLoader.jsx';
 import { TripsHeaderToolbar } from './components/TripsHeaderToolbar.jsx';
@@ -17,6 +18,25 @@ export const MyTripsPage = () => {
   const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
   const [searchTerm, setSearchTerm] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    const loadTrips = async () => {
+      setIsLoading(true);
+      try {
+        const res = await bookingService.getUserBookings(0, 50);
+        const list = Array.isArray(res) ? res : res?.content || res?.data?.content || [];
+        if (list.length > 0) {
+          setBookings(list);
+        }
+      } catch (err) {
+        console.warn('Using local bookings fallback', err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    loadTrips();
+  }, []);
 
   // Selected Booking for Full Ticket Inspection
   const [selectedBookingForDetail, setSelectedBookingForDetail] = useState(null);
@@ -104,7 +124,7 @@ export const MyTripsPage = () => {
       />
 
       {/* Filter Tabs */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-2 shadow-xs">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2 shadow-xs transition-colors">
         <Tabs
           tabs={tabs}
           activeTab={activeTab}

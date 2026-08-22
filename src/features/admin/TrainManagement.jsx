@@ -27,14 +27,14 @@ export const TrainManagement = () => {
 
   useEffect(() => {
     adminService.getTrains().then((res) => {
-      setTrains(res.data || []);
+      setTrains(Array.isArray(res) ? res : res?.data || []);
     });
   }, []);
 
   const filtered = trains.filter(
     (t) =>
-      t.trainNumber.includes(searchTerm) ||
-      t.trainName.toLowerCase().includes(searchTerm.toLowerCase())
+      t.trainNumber?.includes(searchTerm) ||
+      t.trainName?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const handleCreateTrain = async (e) => {
@@ -64,7 +64,8 @@ export const TrainManagement = () => {
       ]
     });
 
-    setTrains((prev) => [res.data, ...prev]);
+    const newTrain = res?.data || res;
+    setTrains((prev) => [newTrain, ...prev]);
     showToast('success', 'Train Created', `${formData.trainName} (${formData.trainNumber}) added to catalog.`);
     setIsAddModalOpen(false);
   };
@@ -76,15 +77,15 @@ export const TrainManagement = () => {
   return (
     <div className="space-y-5">
       {/* Search & Action Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs transition-colors">
         <div className="relative flex-1 max-w-sm w-full">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+          <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-3 pointer-events-none" />
           <input
             type="text"
             placeholder="Search by train number or name..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-slate-50 text-xs text-slate-900 placeholder-slate-400 border border-slate-200 rounded-xl pl-9 pr-3 py-2 outline-none focus:border-blue-600 focus:bg-white transition-all"
+            className="w-full bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-3 py-2 outline-none focus:border-blue-600 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900 transition-all"
           />
         </div>
 

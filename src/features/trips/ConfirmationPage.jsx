@@ -9,11 +9,11 @@ import {
   Download, 
   Share2, 
   Home, 
-  Ticket,
-  Calendar,
-  MessageSquare,
-  ShieldCheck,
-  Bot
+  Ticket, 
+  Calendar, 
+  MessageSquare, 
+  ShieldCheck, 
+  Bot 
 } from 'lucide-react';
 
 export const ConfirmationPage = () => {
@@ -38,19 +38,19 @@ export const ConfirmationPage = () => {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 pb-20">
       {/* Success Celebration Header */}
-      <div className="bg-white border border-emerald-200 rounded-3xl p-6 sm:p-8 shadow-xs text-center space-y-3">
-        <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-xs animate-bounce">
+      <div className="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/80 rounded-3xl p-6 sm:p-8 shadow-xs text-center space-y-3 transition-colors">
+        <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto shadow-xs animate-bounce">
           <CheckCircle2 className="w-10 h-10" />
         </div>
 
         <div className="space-y-1">
-          <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider inline-block">
+          <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 uppercase tracking-wider inline-block">
             Booking Confirmed by Indian Railways PRS
           </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
             Your Journey is Confirmed!
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto">
             PNR generated and SMS confirmation dispatched. Your e-ticket is active and ready for travel.
           </p>
         </div>
@@ -86,14 +86,14 @@ export const ConfirmationPage = () => {
       />
 
       {/* Travel Assistant Next Step Helper */}
-      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-3xl p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/40 dark:to-indigo-950/40 border border-blue-200 dark:border-blue-900 rounded-3xl p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">
+          <div className="w-10 h-10 rounded-2xl bg-blue-600 dark:bg-blue-500 text-white flex items-center justify-center font-bold shrink-0">
             <Sparkles className="w-5 h-5 text-amber-300" />
           </div>
           <div>
-            <h4 className="text-xs font-bold text-slate-900">Need platform maps, cabs or meal advice?</h4>
-            <p className="text-[11px] text-slate-600">Open your dedicated AI Travel Copilot workspace with persistent session history.</p>
+            <h4 className="text-xs font-bold text-slate-900 dark:text-white">Need platform maps, cabs or meal advice?</h4>
+            <p className="text-[11px] text-slate-600 dark:text-slate-300">Open your dedicated AI Travel Copilot workspace with persistent session history.</p>
           </div>
         </div>
 
@@ -101,8 +101,8 @@ export const ConfirmationPage = () => {
           variant="secondary"
           size="sm"
           onClick={handleOpenAICopilot}
-          className="border-blue-200 text-blue-700 hover:bg-blue-50 font-bold"
-          leftIcon={<Bot className="w-4 h-4 text-blue-600" />}
+          className="border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/50 font-bold"
+          leftIcon={<Bot className="w-4 h-4 text-blue-600 dark:text-blue-400" />}
         >
           Open AI Copilot
         </Button>

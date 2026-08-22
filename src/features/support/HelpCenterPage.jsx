@@ -53,28 +53,28 @@ export const HelpCenterPage = () => {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 pb-20">
       {/* Header Banner */}
       <div className="text-center space-y-3 max-w-2xl mx-auto">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/70 border border-blue-200 dark:border-blue-900 text-blue-700 dark:text-blue-300 text-xs font-bold">
           <HelpCircle className="w-3.5 h-3.5" />
           <span>24/7 Passenger Support & Travel Guide</span>
         </div>
 
-        <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900">
+        <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
           How can we help with your journey today?
         </h1>
 
-        <p className="text-xs sm:text-sm text-slate-500">
+        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
           Find instant answers regarding ticket cancellations, refund SLAs, Tatkal quotas, and coach layouts.
         </p>
 
         {/* Search Bar */}
         <div className="relative max-w-md mx-auto pt-2">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-5 pointer-events-none" />
+          <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-5 pointer-events-none" />
           <input
             type="text"
             placeholder="Search questions, refund policies, Tatkal rules..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white border border-slate-200 text-slate-900 placeholder-slate-400 rounded-2xl pl-10 pr-4 py-3 text-xs font-medium outline-none focus:border-blue-600 shadow-xs transition-all"
+            className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 rounded-2xl pl-10 pr-4 py-3 text-xs font-medium outline-none focus:border-blue-600 dark:focus:border-blue-500 shadow-xs transition-all"
           />
         </div>
       </div>
@@ -83,46 +83,46 @@ export const HelpCenterPage = () => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div
           onClick={() => navigateTo('AI_COPILOT')}
-          className="bg-white border border-slate-200 hover:border-blue-300 rounded-3xl p-5 shadow-xs hover:shadow-md transition-all cursor-pointer space-y-2 group"
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-600 rounded-3xl p-5 shadow-xs hover:shadow-md transition-all cursor-pointer space-y-2 group"
         >
-          <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+          <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 flex items-center justify-center group-hover:scale-105 transition-transform">
             <Sparkles className="w-5 h-5 text-amber-500" />
           </div>
-          <h3 className="text-sm font-bold text-slate-900">AI Travel Copilot Workspace</h3>
-          <p className="text-xs text-slate-500">Open full workspace with stored conversation history & live train cards.</p>
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">AI Travel Copilot Workspace</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Open full workspace with stored conversation history & live train cards.</p>
         </div>
 
         <div
           onClick={() => alert('Support helpline: 139 (Indian Railways) or +91 1800-111-139')}
-          className="bg-white border border-slate-200 hover:border-slate-300 rounded-3xl p-5 shadow-xs hover:shadow-md transition-all cursor-pointer space-y-2 group"
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-3xl p-5 shadow-xs hover:shadow-md transition-all cursor-pointer space-y-2 group"
         >
-          <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+          <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-105 transition-transform">
             <Phone className="w-5 h-5" />
           </div>
-          <h3 className="text-sm font-bold text-slate-900">24x7 Rail Helpline</h3>
-          <p className="text-xs text-slate-500">Official toll-free priority line for passenger assistance.</p>
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">24x7 Rail Helpline</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Official toll-free priority line for passenger assistance.</p>
         </div>
 
         <div
           onClick={() => alert('Email support: support@railconnect.gov.in')}
-          className="bg-white border border-slate-200 hover:border-slate-300 rounded-3xl p-5 shadow-xs hover:shadow-md transition-all cursor-pointer space-y-2 group"
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-3xl p-5 shadow-xs hover:shadow-md transition-all cursor-pointer space-y-2 group"
         >
-          <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+          <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center group-hover:scale-105 transition-transform">
             <Mail className="w-5 h-5" />
           </div>
-          <h3 className="text-sm font-bold text-slate-900">Email Grievance Desk</h3>
-          <p className="text-xs text-slate-500">Dedicated desk for complex refund and booking claims.</p>
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">Email Grievance Desk</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Dedicated desk for complex refund and booking claims.</p>
         </div>
       </div>
 
       {/* FAQ Accordion Section */}
-      <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs space-y-4">
-        <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-          <HelpCircle className="w-5 h-5 text-blue-600" />
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xs space-y-4 transition-colors">
+        <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <HelpCircle className="w-5 h-5 text-blue-600 dark:text-blue-400" />
           Frequently Asked Questions
         </h2>
 
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {filteredFaqs.map((faq, index) => {
             const isOpen = openIndex === index;
             return (
@@ -130,18 +130,18 @@ export const HelpCenterPage = () => {
                 <button
                   type="button"
                   onClick={() => setOpenIndex(isOpen ? -1 : index)}
-                  className="w-full flex items-center justify-between text-left text-xs sm:text-sm font-bold text-slate-900 hover:text-blue-600 transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-between text-left text-xs sm:text-sm font-bold text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
                 >
                   <span>{faq.q}</span>
                   {isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-blue-600 shrink-0 ml-2" />
+                    <ChevronUp className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 ml-2" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-slate-400 shrink-0 ml-2" />
+                    <ChevronDown className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0 ml-2" />
                   )}
                 </button>
 
                 {isOpen && (
-                  <p className="text-xs text-slate-600 leading-relaxed pt-1 animate-fade-in">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pt-1 animate-fade-in">
                     {faq.a}
                   </p>
                 )}

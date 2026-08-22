@@ -25,11 +25,11 @@ export const PopularRoutes = () => {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-blue-600" />
+          <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-blue-600 dark:text-blue-400" />
             Popular Railway Corridors & Vande Bharat Routes
           </h3>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             High-frequency routes with maximum confirmed seat availability
           </p>
         </div>
@@ -44,20 +44,20 @@ export const PopularRoutes = () => {
             <div
               key={idx}
               onClick={() => handleRouteClick(fromCityName, toCityName)}
-              className="bg-white hover:bg-slate-50/90 border border-slate-200/90 hover:border-blue-300 rounded-2xl p-4 transition-all duration-200 cursor-pointer shadow-xs hover:shadow-md group"
+              className="bg-white dark:bg-slate-900 hover:bg-slate-50/90 dark:hover:bg-slate-800/80 border border-slate-200/90 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-700 rounded-2xl p-4 transition-all duration-200 cursor-pointer shadow-xs hover:shadow-md group"
             >
               <div className="flex items-center justify-between mb-2.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
                   <span>{fromCityName}</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-blue-600 group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 group-hover:translate-x-1 transition-transform" />
                   <span>{toCityName}</span>
                 </div>
-                <span className="text-xs font-mono font-bold text-blue-600">
+                <span className="text-xs font-mono font-bold text-blue-600 dark:text-blue-400">
                   {route.price}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
+              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <span className="flex items-center gap-1">
                   <Zap className="w-3 h-3 text-amber-500" /> {route.count}
                 </span>

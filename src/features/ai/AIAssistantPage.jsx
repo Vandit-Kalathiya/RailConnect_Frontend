@@ -169,9 +169,9 @@ export const AIAssistantPage = () => {
   return (
     <div className="w-full h-full flex-1 min-h-0 flex flex-col max-w-7xl mx-auto px-2 sm:px-4 lg:px-6 pt-1.5 pb-20 md:py-3 overflow-hidden">
       {/* Workspace Full-Height Container */}
-      <div className="flex-1 min-h-0 bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl shadow-sm overflow-hidden flex flex-col lg:grid lg:grid-cols-12 relative h-full">
+      <div className="flex-1 min-h-0 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl sm:rounded-3xl shadow-sm overflow-hidden flex flex-col lg:grid lg:grid-cols-12 relative h-full transition-colors">
         {/* Desktop Sidebar Panel */}
-        <div className="hidden lg:flex lg:col-span-4 xl:col-span-3 border-r border-slate-200 bg-slate-50/70 flex-col justify-between h-full min-h-0">
+        <div className="hidden lg:flex lg:col-span-4 xl:col-span-3 border-r border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90 flex-col justify-between h-full min-h-0">
           <AIChatSidebar
             sessions={sessions}
             activeSessionId={activeSession?.id}
@@ -189,10 +189,10 @@ export const AIAssistantPage = () => {
         {isMobileHistoryOpen && (
           <div className="fixed inset-0 z-50 lg:hidden flex">
             <div
-              className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
+              className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
               onClick={() => setIsMobileHistoryOpen(false)}
             />
-            <div className="relative w-80 max-w-full bg-white h-full shadow-2xl flex flex-col z-10 animate-slide-right">
+            <div className="relative w-80 max-w-full bg-white dark:bg-slate-900 h-full shadow-2xl flex flex-col z-10 animate-slide-right">
               <AIChatSidebar
                 sessions={sessions}
                 activeSessionId={activeSession?.id}
@@ -210,24 +210,24 @@ export const AIAssistantPage = () => {
         )}
 
         {/* Main Chat Workspace */}
-        <div className="flex-1 lg:col-span-8 xl:col-span-9 flex flex-col h-full min-h-0 bg-slate-50/30">
+        <div className="flex-1 lg:col-span-8 xl:col-span-9 flex flex-col h-full min-h-0 bg-slate-50/30 dark:bg-slate-950/40">
           {/* Active Conversation Top Toolbar */}
-          <div className="shrink-0 px-4 sm:px-6 py-3 bg-white border-b border-slate-200/90 flex items-center justify-between gap-3 shadow-2xs">
+          <div className="shrink-0 px-4 sm:px-6 py-3 bg-white dark:bg-slate-900 border-b border-slate-200/90 dark:border-slate-800 flex items-center justify-between gap-3 shadow-2xs">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setIsMobileHistoryOpen(true)}
-                className="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors border border-slate-200 shrink-0"
+                className="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border border-slate-200 dark:border-slate-700 shrink-0"
                 title="Open Chat History"
               >
                 <PanelLeft className="w-4 h-4" />
               </button>
 
               <div className="min-w-0">
-                <h3 className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
                   {activeSession?.title || 'Travel Intelligence Enquiry'}
                 </h3>
-                <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
+                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                   Active PRS Session • {activeSession?.messages?.length || 0} messages
                 </span>
@@ -238,7 +238,7 @@ export const AIAssistantPage = () => {
               <button
                 type="button"
                 onClick={handleCreateNewChat}
-                className="p-1.5 sm:px-3 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="p-1.5 sm:px-3 sm:py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">New Thread</span>
@@ -258,15 +258,15 @@ export const AIAssistantPage = () => {
 
             {/* AI Typing Indicator */}
             {isTyping && (
-              <div className="flex gap-3 items-center text-xs text-slate-500 animate-pulse">
-                <div className="w-7 h-7 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-blue-600 shadow-xs">
+              <div className="flex gap-3 items-center text-xs text-slate-500 dark:text-slate-400 animate-pulse">
+                <div className="w-7 h-7 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-blue-600 dark:text-blue-400 shadow-xs">
                   <Bot className="w-4 h-4" />
                 </div>
-                <div className="bg-white border border-slate-200 px-4 py-2.5 rounded-2xl flex items-center gap-1.5 shadow-2xs">
-                  <div className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-bounce"></div>
-                  <div className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-bounce [animation-delay:0.2s]"></div>
-                  <div className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-bounce [animation-delay:0.4s]"></div>
-                  <span className="ml-1 text-[11px] font-medium text-slate-500">
+                <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-4 py-2.5 rounded-2xl flex items-center gap-1.5 shadow-2xs">
+                  <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 animate-bounce"></div>
+                  <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 animate-bounce [animation-delay:0.2s]"></div>
+                  <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 animate-bounce [animation-delay:0.4s]"></div>
+                  <span className="ml-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
                     Querying PRS Gateway & ML Forecaster...
                   </span>
                 </div>

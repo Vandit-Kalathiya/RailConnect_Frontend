@@ -33,15 +33,15 @@ export const PassengerTestimonials = () => {
     <div className="space-y-8">
       {/* Title */}
       <div className="text-center max-w-2xl mx-auto space-y-2">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold shadow-2xs">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/70 border border-amber-200 dark:border-amber-900 text-amber-800 dark:text-amber-300 text-xs font-bold shadow-2xs">
           <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
           <span>Verified Traveler Experiences</span>
         </div>
 
-        <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+        <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
           Loved by Over 1,200,000+ Passengers
         </h2>
-        <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
           Read why travelers across India choose RailConnect for every business, family, and leisure journey.
         </p>
       </div>
@@ -51,7 +51,7 @@ export const PassengerTestimonials = () => {
         {testimonials.map((t, idx) => (
           <div
             key={idx}
-            className="bg-white border border-slate-200/90 rounded-3xl p-6 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between space-y-4 relative"
+            className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between space-y-4 relative"
           >
             <div className="space-y-3">
               {/* Star Rating */}
@@ -61,23 +61,23 @@ export const PassengerTestimonials = () => {
                 ))}
               </div>
 
-              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed italic">
+              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed italic">
                 "{t.comment}"
               </p>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">
+                <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-bold flex items-center justify-center text-xs">
                   {t.name.charAt(0)}
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900 leading-tight">{t.name}</h4>
-                  <span className="text-[10px] text-slate-400 block">{t.role}</span>
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white leading-tight">{t.name}</h4>
+                  <span className="text-[10px] text-slate-400 dark:text-slate-500 block">{t.role}</span>
                 </div>
               </div>
 
-              <span className="text-[10px] font-mono text-blue-600 bg-blue-50 px-2 py-0.5 rounded font-bold">
+              <span className="text-[10px] font-mono text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/70 px-2 py-0.5 rounded font-bold">
                 {t.route}
               </span>
             </div>

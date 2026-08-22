@@ -37,26 +37,26 @@ export const AIPromptManagement = () => {
   return (
     <div className="space-y-6">
       {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs transition-colors">
         <div>
-          <h3 className="text-sm font-bold text-slate-900">AI Prompt Engineering & Model Studio</h3>
-          <p className="text-xs text-slate-500">Manage prompt templates, token budgets, temperature tuning, and fallback LLMs</p>
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">AI Prompt Engineering & Model Studio</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Manage prompt templates, token budgets, temperature tuning, and fallback LLMs</p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full font-bold flex items-center gap-1">
+          <span className="text-xs font-mono text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-900 px-3 py-1 rounded-full font-bold flex items-center gap-1">
             <Activity className="w-3.5 h-3.5" /> 120ms Avg Latency
           </span>
         </div>
       </div>
 
       {/* Prompts Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-        <div className="p-3.5 bg-slate-50 text-xs font-bold text-slate-700 uppercase tracking-wider border-b border-slate-200">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs transition-colors">
+        <div className="p-3.5 bg-slate-50 dark:bg-slate-800/80 text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
           Active Production System Prompts
         </div>
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-slate-200 text-slate-500 font-semibold bg-slate-50/50">
+            <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold bg-slate-50/50 dark:bg-slate-800/40">
               <th className="p-3.5">Prompt Name</th>
               <th className="p-3.5">Version</th>
               <th className="p-3.5">Inference Engine</th>
@@ -65,16 +65,16 @@ export const AIPromptManagement = () => {
               <th className="p-3.5 text-right">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 text-slate-800">
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
             {prompts.map((p) => (
-              <tr key={p.id} className="hover:bg-slate-50/80">
-                <td className="p-3.5 font-bold text-blue-700">{p.name}</td>
-                <td className="p-3.5 font-mono text-slate-600">{p.version}</td>
+              <tr key={p.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
+                <td className="p-3.5 font-bold text-blue-700 dark:text-blue-400">{p.name}</td>
+                <td className="p-3.5 font-mono text-slate-600 dark:text-slate-400">{p.version}</td>
                 <td className="p-3.5 font-medium">{p.model}</td>
-                <td className="p-3.5 font-mono text-emerald-600 font-bold">{p.latency}</td>
-                <td className="p-3.5 font-bold text-emerald-600">{p.accuracy}</td>
+                <td className="p-3.5 font-mono text-emerald-600 dark:text-emerald-400 font-bold">{p.latency}</td>
+                <td className="p-3.5 font-bold text-emerald-600 dark:text-emerald-400">{p.accuracy}</td>
                 <td className="p-3.5 text-right">
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-900 px-2 py-0.5 rounded-full">
                     {p.status}
                   </span>
                 </td>
@@ -87,29 +87,30 @@ export const AIPromptManagement = () => {
       {/* LLM Provider Configuration & Live Playground */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Provider Settings */}
-        <form onSubmit={handleSaveSettings} className="bg-white border border-slate-200 rounded-3xl p-6 space-y-4 shadow-xs">
-          <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5 pb-2 border-b border-slate-100">
-            <Sliders className="w-4 h-4 text-blue-600" /> Model Hyperparameters
+        <form onSubmit={handleSaveSettings} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-4 shadow-xs transition-colors">
+          <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <Sliders className="w-4 h-4 text-blue-600 dark:text-blue-400" /> Model Hyperparameters
           </h4>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Primary LLM Provider</label>
-            <select
+            <Select
+              label="Primary LLM Provider"
               value={provider}
               onChange={(e) => setProvider(e.target.value)}
-              className="w-full bg-slate-50 text-xs text-slate-900 border border-slate-200 rounded-xl p-2.5 outline-none cursor-pointer focus:border-blue-600"
-            >
-              <option value="GEMINI">Google Gemini 2.0 Flash (Recommended)</option>
-              <option value="OPENAI">OpenAI GPT-4o Mini</option>
-              <option value="CLAUDE">Anthropic Claude 3.5 Sonnet</option>
-              <option value="LOCAL_OLLAMA">Local DeepSeek-R1 (Self-Hosted Fallback)</option>
-            </select>
+              options={[
+                { value: 'GEMINI', label: 'Google Gemini 2.0 Flash', badge: 'Recommended', sublabel: 'Low latency & multimodal' },
+                { value: 'OPENAI', label: 'OpenAI GPT-4o Mini', badge: 'Fast', sublabel: 'General reasoning' },
+                { value: 'CLAUDE', label: 'Anthropic Claude 3.5 Sonnet', sublabel: 'Complex analysis' },
+                { value: 'LOCAL_OLLAMA', label: 'Local DeepSeek-R1', badge: 'Self-Hosted', sublabel: 'Privacy air-gapped fallback' }
+              ]}
+              leftIcon={<Cpu className="w-4 h-4 text-blue-500" />}
+            />
           </div>
 
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-700 font-semibold">Temperature (Creativity vs Determinism)</span>
-              <span className="text-blue-600 font-mono font-bold">{temperature}</span>
+              <span className="text-slate-700 dark:text-slate-300 font-semibold">Temperature (Creativity vs Determinism)</span>
+              <span className="text-blue-600 dark:text-blue-400 font-mono font-bold">{temperature}</span>
             </div>
             <input
               type="range"
@@ -124,8 +125,8 @@ export const AIPromptManagement = () => {
 
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-700 font-semibold">Max Output Tokens</span>
-              <span className="text-emerald-600 font-mono font-bold">{maxTokens} tokens</span>
+              <span className="text-slate-700 dark:text-slate-300 font-semibold">Max Output Tokens</span>
+              <span className="text-emerald-600 dark:text-emerald-400 font-mono font-bold">{maxTokens} tokens</span>
             </div>
             <input
               type="range"
@@ -144,10 +145,10 @@ export const AIPromptManagement = () => {
         </form>
 
         {/* Test Playground */}
-        <div className="bg-white border border-slate-200 rounded-3xl p-6 space-y-3 shadow-xs flex flex-col justify-between">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-3 shadow-xs flex flex-col justify-between transition-colors">
           <div className="space-y-3">
-            <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5 pb-2 border-b border-slate-100">
-              <Play className="w-4 h-4 text-emerald-600" /> Interactive Prompt Sandbox
+            <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <Play className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> Interactive Prompt Sandbox
             </h4>
 
             <textarea
@@ -155,7 +156,7 @@ export const AIPromptManagement = () => {
               value={testInput}
               onChange={(e) => setTestInput(e.target.value)}
               placeholder="Type test query here..."
-              className="w-full bg-slate-50 text-xs text-slate-900 border border-slate-200 rounded-xl p-3 outline-none focus:border-blue-600 focus:bg-white"
+              className="w-full bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl p-3 outline-none focus:border-blue-600 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-slate-800"
             />
 
             <Button
@@ -163,13 +164,13 @@ export const AIPromptManagement = () => {
               size="sm"
               isLoading={isTesting}
               onClick={handleTestPrompt}
-              leftIcon={<Sparkles className="w-3.5 h-3.5 text-blue-600" />}
+              leftIcon={<Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />}
             >
               Test Model Execution
             </Button>
 
             {testOutput && (
-              <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs font-mono text-slate-800 whitespace-pre-wrap">
+              <div className="bg-slate-50 dark:bg-slate-800/80 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-800 dark:text-slate-200 whitespace-pre-wrap">
                 {testOutput}
               </div>
             )}

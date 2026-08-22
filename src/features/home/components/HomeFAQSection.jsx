@@ -31,15 +31,15 @@ export const HomeFAQSection = () => {
     <div className="space-y-8 max-w-4xl mx-auto">
       {/* Title */}
       <div className="text-center space-y-2">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold shadow-2xs">
-          <HelpCircle className="w-3.5 h-3.5 text-blue-600" />
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/70 border border-blue-200 dark:border-blue-900 text-blue-700 dark:text-blue-300 text-xs font-bold shadow-2xs">
+          <HelpCircle className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
           <span>Frequently Asked Questions</span>
         </div>
 
-        <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+        <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
           Everything You Need to Know
         </h2>
-        <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
           Transparent answers about our booking engine, seat hold locks, and refund SLAs.
         </p>
       </div>
@@ -53,8 +53,8 @@ export const HomeFAQSection = () => {
               key={idx}
               className={`rounded-2xl border transition-all overflow-hidden ${
                 isOpen
-                  ? 'bg-white border-blue-400 shadow-md ring-1 ring-blue-500/20'
-                  : 'bg-white/80 hover:bg-white border-slate-200 shadow-xs'
+                  ? 'bg-white dark:bg-slate-900 border-blue-400 dark:border-blue-500 shadow-md ring-1 ring-blue-500/20'
+                  : 'bg-white/80 dark:bg-slate-900/80 hover:bg-white dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-xs'
               }`}
             >
               <button
@@ -62,18 +62,18 @@ export const HomeFAQSection = () => {
                 onClick={() => setOpenIndex(isOpen ? null : idx)}
                 className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-4 cursor-pointer"
               >
-                <h4 className={`text-xs sm:text-sm font-bold ${isOpen ? 'text-blue-700' : 'text-slate-900'}`}>
+                <h4 className={`text-xs sm:text-sm font-bold ${isOpen ? 'text-blue-700 dark:text-blue-400' : 'text-slate-900 dark:text-white'}`}>
                   {faq.q}
                 </h4>
                 <div className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                  isOpen ? 'bg-blue-50 text-blue-600' : 'bg-slate-100 text-slate-400'
+                  isOpen ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
                 }`}>
                   {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 </div>
               </button>
 
               {isOpen && (
-                <div className="px-4 sm:px-5 pb-5 pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100/80 animate-fade-in">
+                <div className="px-4 sm:px-5 pb-5 pt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-800 animate-fade-in">
                   {faq.a}
                 </div>
               )}

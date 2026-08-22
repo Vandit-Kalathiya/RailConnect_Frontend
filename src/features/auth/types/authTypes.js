@@ -1,0 +1,43 @@
+/**
+ * Authentication & Security Types and Constants
+ * Aligned with backend `user-service` contracts
+ */
+
+export const AUTH_ROLES = {
+  PASSENGER: 'ROLE_PASSENGER',
+  ADMIN: 'ROLE_ADMIN',
+  STATION_STAFF: 'ROLE_STATION_STAFF',
+  DISPATCHER: 'ROLE_DISPATCHER',
+  TRAIN_MANAGER: 'ROLE_TRAIN_MANAGER'
+};
+
+export const AUTH_VIEWS = {
+  LOGIN: 'LOGIN',
+  REGISTER: 'REGISTER',
+  FORGOT_PASSWORD: 'FORGOT_PASSWORD',
+  RESET_PASSWORD: 'RESET_PASSWORD',
+  VERIFY_EMAIL: 'VERIFY_EMAIL',
+  MFA_CHALLENGE: 'MFA_CHALLENGE',
+  ACTIVE_SESSIONS: 'ACTIVE_SESSIONS'
+};
+
+export const MFA_TYPES = {
+  TOTP: 'TOTP',
+  BACKUP_CODE: 'BACKUP_CODE'
+};
+
+export const PASSWORD_POLICY = {
+  MIN_LENGTH: 12,
+  MAX_LENGTH: 128,
+  REQUIRE_UPPERCASE: true,
+  REQUIRE_LOWERCASE: true,
+  REQUIRE_NUMBER: true,
+  REQUIRE_SPECIAL: true
+};
+
+export default {
+  AUTH_ROLES,
+  AUTH_VIEWS,
+  MFA_TYPES,
+  PASSWORD_POLICY
+};

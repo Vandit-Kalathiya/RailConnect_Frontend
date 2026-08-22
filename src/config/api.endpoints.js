@@ -1,0 +1,91 @@
+/**
+ * Central API Gateway Endpoints Directory
+ * Maps every REST service and route prefix according to the microservices gateway routing table.
+ */
+
+export const API_ENDPOINTS = {
+  // 1. Authentication & Session Security Service (/api/v1/auth)
+  AUTH: {
+    REGISTER: '/api/v1/auth/register',
+    VERIFY_EMAIL: '/api/v1/auth/verify-email',
+    LOGIN: '/api/v1/auth/login',
+    MFA_VERIFY: '/api/v1/auth/mfa/verify',
+    OTP_REQUEST: '/api/v1/auth/otp/request',
+    OTP_VERIFY: '/api/v1/auth/otp/verify',
+    REFRESH: '/api/v1/auth/refresh',
+    LOGOUT: '/api/v1/auth/logout',
+    LOGOUT_ALL: '/api/v1/auth/logout-all',
+    SESSIONS: '/api/v1/auth/sessions',
+    REVOKE_SESSION: (sessionId) => `/api/v1/auth/sessions/${sessionId}`,
+    FORGOT_PASSWORD: '/api/v1/auth/forgot-password',
+    RESET_PASSWORD: '/api/v1/auth/reset-password',
+    MFA_SETUP: '/api/v1/auth/mfa/setup',
+    MFA_CONFIRM: '/api/v1/auth/mfa/confirm',
+    MFA_DISABLE: '/api/v1/auth/mfa/disable'
+  },
+
+  // 2. User Profile & Saved Entity Management (/api/v1/users)
+  USERS: {
+    PROFILE: (id) => `/api/v1/users/${id}`,
+    PROFILE_PICTURE: (id) => `/api/v1/users/${id}/profile-picture`,
+    PASSENGERS: (userId) => `/api/v1/users/${userId}/passengers`,
+    PASSENGER_BY_ID: (userId, passengerId) => `/api/v1/users/${userId}/passengers/${passengerId}`,
+    ADDRESSES: (userId) => `/api/v1/users/${userId}/addresses`,
+    ADDRESS_BY_ID: (userId, addressId) => `/api/v1/users/${userId}/addresses/${addressId}`,
+    EMERGENCY_CONTACTS: (userId) => `/api/v1/users/${userId}/emergency-contacts`,
+    EMERGENCY_CONTACT_BY_ID: (userId, contactId) => `/api/v1/users/${userId}/emergency-contacts/${contactId}`,
+    PREFERENCES: (userId) => `/api/v1/users/${userId}/preferences`
+  },
+
+  // 3. Train Catalog, Stations & Inventory Service (/api/v1/*)
+  TRAINS: {
+    SEARCH: '/api/v1/trains',
+    BY_NUMBER: (trainNumber) => `/api/v1/trains/number/${trainNumber}`,
+    SCHEDULE: (id) => `/api/v1/trains/${id}/schedule`,
+    STATIONS: '/api/v1/stations',
+    AVAILABILITY: '/api/v1/availability',
+    HOLD_SEATS: '/api/v1/inventory/hold',
+    RELEASE_SEAT_HOLD: (holdReference) => `/api/v1/inventory/hold/${holdReference}`,
+    WAITLIST: (pnr) => `/api/v1/waitlist/${pnr}`,
+    RAC: (pnr) => `/api/v1/rac/${pnr}`
+  },
+
+  // 4. Booking & PNR Reservation Service (/api/v1/bookings)
+  BOOKINGS: {
+    CREATE: '/api/v1/bookings',
+    PNR_STATUS: (pnr) => `/api/v1/bookings/pnr/${pnr}`,
+    USER_BOOKINGS: '/api/v1/bookings/user',
+    CANCEL: (pnr) => `/api/v1/bookings/${pnr}/cancel`
+  },
+
+  // 5. Payment, Refund & Gateway Service (/api/v1/payments)
+  PAYMENTS: {
+    INITIATE: '/api/v1/payments/initiate',
+    VERIFY: '/api/v1/payments/verify',
+    REFUND: '/api/v1/payments/refund'
+  },
+
+  // 6. Notification & Device Token Service (/api/v1/notifications)
+  NOTIFICATIONS: {
+    INBOX: '/api/v1/notifications/inbox',
+    MARK_READ: (id) => `/api/v1/notifications/${id}/read`,
+    DEVICE_TOKEN: '/api/v1/notifications/device-token'
+  },
+
+  // 7. Feedback & Review Service (/api/v1/feedback)
+  FEEDBACK: {
+    SUBMIT: '/api/v1/feedback',
+    TRAIN_RATINGS: (trainId) => `/api/v1/feedback/train/${trainId}/ratings`
+  },
+
+  // 8. AI Concierge & Predictive Insights Service (/api/v1/ai)
+  AI: {
+    CHAT: '/api/v1/ai/chat',
+    RECOMMENDATIONS: '/api/v1/ai/recommendations',
+    PREDICT_PRICE: '/api/v1/ai/predict/price',
+    PREDICT_DELAY: '/api/v1/ai/predict/delay',
+    DASHBOARD: '/api/v1/ai/analytics/dashboard'
+  }
+};
+
+export default API_ENDPOINTS;

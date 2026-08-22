@@ -251,10 +251,11 @@ export const BookingProvider = ({ children }) => {
         paymentMethod: method
       });
 
-      setLastConfirmedBooking(res.data);
+      const confirmedData = res.data || res;
+      setLastConfirmedBooking(confirmedData);
       setIsProcessingPayment(false);
       setCurrentStep(BOOKING_STEPS.CONFIRMED);
-      return res.data;
+      return confirmedData;
     } catch (err) {
       setIsProcessingPayment(false);
       setPaymentError({
