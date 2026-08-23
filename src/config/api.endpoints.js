@@ -68,8 +68,15 @@ export const API_ENDPOINTS = {
   // 6. Notification & Device Token Service (/api/v1/notifications)
   NOTIFICATIONS: {
     INBOX: '/api/v1/notifications/inbox',
+    UNREAD_COUNT: '/api/v1/notifications/unread-count',
     MARK_READ: (id) => `/api/v1/notifications/${id}/read`,
-    DEVICE_TOKEN: '/api/v1/notifications/device-token'
+    MARK_ALL_READ: '/api/v1/notifications/read-all',
+    CLEAR_READ: '/api/v1/notifications/clear-read',
+    CLEAR_ALL: '/api/v1/notifications/clear-all',
+    DELETE: (id) => `/api/v1/notifications/${id}`,
+    DEVICE_TOKEN: '/api/v1/notifications/device-token',
+    SEND: '/api/v1/notifications/send',
+    BROADCAST: '/api/v1/notifications/broadcast'
   },
 
   // 7. Feedback & Review Service (/api/v1/feedback)

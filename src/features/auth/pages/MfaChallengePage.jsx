@@ -8,7 +8,7 @@ import { AuthAlert } from '../components/AuthAlert.jsx';
 import { ShieldCheck, Key, ArrowLeft, CheckCircle2, Lock } from 'lucide-react';
 
 export const MfaChallengePage = ({ mfaSessionToken, returnUrl }) => {
-  const { verifyMfa } = useAuth();
+  const { verifyMfa, mfaSessionToken: contextSessionToken } = useAuth();
   const { navigateTo } = useUI();
 
   const [useBackupCode, setUseBackupCode] = useState(false);
@@ -17,6 +17,8 @@ export const MfaChallengePage = ({ mfaSessionToken, returnUrl }) => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  const effectiveSessionToken = mfaSessionToken || contextSessionToken;
 
   const handleVerify = async (e) => {
     e.preventDefault();
@@ -32,7 +34,7 @@ export const MfaChallengePage = ({ mfaSessionToken, returnUrl }) => {
     setIsLoading(true);
     try {
       await verifyMfa({
-        mfaSessionToken,
+        mfaSessionToken: effectiveSessionToken,
         code: codeToVerify
       });
       if (returnUrl) {

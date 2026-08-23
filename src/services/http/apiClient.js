@@ -48,11 +48,27 @@ export const apiClient = axios.create({
   }
 });
 
+const isPublicAuthEndpoint = (url = '') => {
+  const publicPaths = [
+    '/api/v1/auth/login',
+    '/api/v1/auth/register',
+    '/api/v1/auth/mfa/verify',
+    '/api/v1/auth/otp/request',
+    '/api/v1/auth/otp/verify',
+    '/api/v1/auth/verify-email',
+    '/api/v1/auth/forgot-password',
+    '/api/v1/auth/reset-password',
+    '/api/v1/auth/refresh'
+  ];
+  return publicPaths.some((p) => url.includes(p));
+};
+
 // 2. Request Interceptor: Attach JWT Token & Tracing Headers
 apiClient.interceptors.request.use(
   (config) => {
+    const isPublic = isPublicAuthEndpoint(config.url);
     const token = tokenManager.getAccessToken();
-    if (token && config.headers) {
+    if (token && !isPublic && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
 

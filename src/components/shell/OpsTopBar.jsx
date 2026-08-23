@@ -309,14 +309,22 @@ export const OpsTopBar = () => {
             )}
           </div>
 
+          {/* Active Operator Role Clearance Badge */}
+          {user && (
+            <div className="hidden lg:flex items-center gap-1.5 px-2 py-1 rounded-md bg-blue-950/80 border border-blue-800/60 text-[10px] font-mono text-blue-300">
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+              <span className="font-bold uppercase tracking-wider">{user.role || 'ROLE_OPERATOR'}</span>
+            </div>
+          )}
+
           {/* Switch to Consumer View */}
           <button
             onClick={() => setCurrentView('HOME')}
             className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold transition-colors cursor-pointer border border-slate-700/60"
-            title="Switch to Passenger / Booking UI"
+            title="Return to Passenger / Booking Portal"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Passenger View</span>
+            <span>Passenger Portal</span>
           </button>
         </div>
       </div>

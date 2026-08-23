@@ -1,14 +1,18 @@
 /**
  * Authentication & Security Types and Constants
- * Aligned with backend `user-service` contracts
+ * Fully aligned with RailConnect Role-Based Access Control (RBAC) Specification
  */
 
 export const AUTH_ROLES = {
-  PASSENGER: 'ROLE_PASSENGER',
   ADMIN: 'ROLE_ADMIN',
-  STATION_STAFF: 'ROLE_STATION_STAFF',
+  OPERATOR: 'ROLE_OPERATOR',
   DISPATCHER: 'ROLE_DISPATCHER',
-  TRAIN_MANAGER: 'ROLE_TRAIN_MANAGER'
+  STATION_MASTER: 'ROLE_STATION_MASTER',
+  SUPPORT: 'ROLE_SUPPORT',
+  ANALYST: 'ROLE_ANALYST',
+  USER: 'ROLE_USER',
+  PASSENGER: 'ROLE_USER', // Alias for USER
+  SYSTEM: 'ROLE_SYSTEM'
 };
 
 export const AUTH_VIEWS = {

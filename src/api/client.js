@@ -22,12 +22,30 @@ export const simulationApiClient = axios.create({
   }
 });
 
+const isPublicAuthEndpoint = (url = '') => {
+  const publicPaths = [
+    '/api/v1/auth/login',
+    '/api/v1/auth/register',
+    '/api/v1/auth/mfa/verify',
+    '/api/v1/auth/otp/request',
+    '/api/v1/auth/otp/verify',
+    '/api/v1/auth/verify-email',
+    '/api/v1/auth/forgot-password',
+    '/api/v1/auth/reset-password',
+    '/api/v1/auth/refresh'
+  ];
+  return publicPaths.some((p) => url.includes(p));
+};
+
 const attachInterceptors = (client) => {
   // Request interceptor: Attach JWT token and Correlation ID
   client.interceptors.request.use(
     (config) => {
+      const isPublic = isPublicAuthEndpoint(config.url);
       const token = tokenManager.getAccessToken();
-      if (token) {
+
+      // Only attach Authorization header for authenticated endpoints
+      if (token && !isPublic) {
         config.headers.Authorization = `Bearer ${token}`;
       }
 

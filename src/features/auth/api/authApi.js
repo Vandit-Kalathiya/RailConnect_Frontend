@@ -28,12 +28,14 @@ export const authApi = {
 
   /**
    * POST /api/v1/auth/mfa/verify
-   * @param {{ mfaSessionToken: string, code: string }} payload
+   * @param {{ mfaSessionToken: string, code: string, totpCode?: string }} payload
    */
   verifyMfa: async (payload) => {
+    const code = (payload.code || payload.totpCode || '').toString().trim();
     return apiClient.post('/api/v1/auth/mfa/verify', {
       mfaSessionToken: payload.mfaSessionToken,
-      code: payload.code
+      code,
+      totpCode: code
     });
   },
 
@@ -138,22 +140,30 @@ export const authApi = {
 
   /**
    * POST /api/v1/auth/mfa/confirm
-   * @param {{ code: string }} payload
+   * @param {{ code?: string, totpCode?: string } | string} payload
    */
   confirmMfa: async (payload) => {
+    const code = typeof payload === 'string' 
+      ? payload.trim() 
+      : (payload?.code || payload?.totpCode || '').toString().trim();
+
     return apiClient.post('/api/v1/auth/mfa/confirm', {
-      code: payload.code
+      code,
+      totpCode: code
     });
   },
 
   /**
    * POST /api/v1/auth/mfa/disable
-   * @param {{ password: string, code: string }} payload
+   * @param {{ password?: string, code?: string, verification?: string }} payload
    */
   disableMfa: async (payload) => {
+    const verification = payload.verification || payload.code || payload.password;
     return apiClient.post('/api/v1/auth/mfa/disable', {
       password: payload.password,
-      code: payload.code
+      code: payload.code || verification,
+      totpCode: payload.code || verification,
+      verification
     });
   }
 };

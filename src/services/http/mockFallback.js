@@ -54,7 +54,7 @@ let mockPreferences = {
   whatsappNotifications: true,
   promotionalNotifications: false
 };
-let mockNotifications = [...INITIAL_NOTIFS];
+let mockNotifications = [];
 let mockHeldSeats = new Map();
 
 export const mockFallback = {

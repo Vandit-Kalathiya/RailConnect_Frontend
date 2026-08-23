@@ -63,7 +63,7 @@ export const LoginPage = ({ returnUrl }) => {
     try {
       const res = await login({ identifier: identifier.trim(), password, rememberMe });
       if (res && res.mfaRequired) {
-        // Navigates to MFA Challenge view handled by AuthContext
+        navigateTo('MFA_CHALLENGE');
         return;
       }
       // Successful login -> Redirect
