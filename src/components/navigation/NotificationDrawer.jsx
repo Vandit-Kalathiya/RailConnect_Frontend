@@ -39,6 +39,26 @@ export const NotificationDrawer = () => {
     const cat = (category || '').toUpperCase();
     const lowerTitle = (title || '').toLowerCase();
 
+    // Engagement Trigger Categories (Insight Service)
+    if (cat === 'DELAY_IMPACT') {
+      return <Clock className="w-4 h-4 text-amber-500" />;
+    }
+    if (cat === 'WAITLIST_PROMOTION') {
+      return <Sparkles className="w-4 h-4 text-emerald-500" />;
+    }
+    if (cat === 'ABANDONED_SEAT_HOLD') {
+      return <ShieldAlert className="w-4 h-4 text-blue-500" />;
+    }
+    if (cat === 'POST_CANCELLATION_REBOOK') {
+      return <Train className="w-4 h-4 text-purple-500" />;
+    }
+    if (cat === 'POST_JOURNEY_REVIEW') {
+      return <Sparkles className="w-4 h-4 text-indigo-400" />;
+    }
+    if (cat === 'INSIGHT_BROADCAST') {
+      return <Sparkles className="w-4 h-4 text-amber-400" />;
+    }
+
     if (lowerTitle.includes('login') || lowerTitle.includes('welcome') || cat === 'LOGIN_SUCCEEDED') {
       return <UserCheck className="w-4 h-4 text-emerald-500" />;
     }
@@ -73,6 +93,14 @@ export const NotificationDrawer = () => {
     const cat = (category || '').toUpperCase();
     const lowerTitle = (title || '').toLowerCase();
 
+    // Engagement Trigger Enums
+    if (cat === 'DELAY_IMPACT') return 'DELAY ASSIST';
+    if (cat === 'WAITLIST_PROMOTION') return 'SEAT CONFIRMED';
+    if (cat === 'ABANDONED_SEAT_HOLD') return 'EXPIRING HOLD';
+    if (cat === 'POST_CANCELLATION_REBOOK') return 'REBOOK ALTERNATIVE';
+    if (cat === 'POST_JOURNEY_REVIEW') return 'TRIP FEEDBACK';
+    if (cat === 'INSIGHT_BROADCAST') return 'NETWORK ADVISORY';
+
     if (lowerTitle.includes('login') || cat === 'LOGIN_SUCCEEDED' || lowerTitle.includes('welcome')) return 'SECURITY';
     if (lowerTitle.includes('mfa') || lowerTitle.includes('password') || cat === 'MFA_ENABLED' || cat === 'PASSWORD_CHANGED') return 'SECURITY';
     if (lowerTitle.includes('verify')) return 'ACCOUNT';
@@ -84,14 +112,22 @@ export const NotificationDrawer = () => {
 
   const getCategoryBadgeClass = (category, title = '') => {
     const label = getCategoryLabel(category, title);
-    if (label === 'ALERT' || label === 'URGENT') {
+    const cat = (category || '').toUpperCase();
+
+    if (cat === 'DELAY_IMPACT' || label === 'ALERT' || label === 'URGENT') {
       return 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20';
     }
-    if (label === 'REFUNDS' || label === 'PAYMENT') {
+    if (cat === 'WAITLIST_PROMOTION' || label === 'REFUNDS' || label === 'PAYMENT' || label === 'SECURITY') {
       return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20';
     }
-    if (label === 'SECURITY') {
-      return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20';
+    if (cat === 'POST_CANCELLATION_REBOOK') {
+      return 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20';
+    }
+    if (cat === 'ABANDONED_SEAT_HOLD') {
+      return 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20';
+    }
+    if (cat === 'POST_JOURNEY_REVIEW') {
+      return 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20';
     }
     if (label === 'FRAUD') {
       return 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20';

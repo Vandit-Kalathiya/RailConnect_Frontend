@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useBooking } from '../../context/BookingContext.jsx';
 import { useUI } from '../../context/UIContext.jsx';
 import { useNotification } from '../../context/NotificationContext.jsx';
-import { aiService } from '../../services/api/aiService.js';
+import { aiService } from '../../services/api/ai.service.js';
+import { ENV_CONFIG } from '../../config/env.config.js';
 import { AIChatSidebar } from './components/AIChatSidebar.jsx';
 import { AIChatMessage } from './components/AIChatMessage.jsx';
 import { AIChatInput } from './components/AIChatInput.jsx';
@@ -29,18 +30,47 @@ export const AIAssistantPage = () => {
   const messagesEndRef = useRef(null);
   const textareaRef = useRef(null);
 
-  // Initialize and load sessions from storage
+  // Initialize and load sessions from storage / server
   useEffect(() => {
-    const loaded = aiService.getChatSessions();
-    setSessions(loaded);
-    if (loaded && loaded.length > 0) {
-      setActiveSessionId(loaded[0].id);
-    } else {
-      const brandNew = aiService.createNewSession();
-      setSessions([brandNew]);
-      setActiveSessionId(brandNew.id);
-      aiService.saveChatSessions([brandNew]);
-    }
+    const loadSessions = async () => {
+      const localSessions = aiService.getChatSessions();
+      let initialSessions = localSessions && localSessions.length > 0 ? localSessions : [aiService.createNewSession()];
+
+      if (ENV_CONFIG.USE_LIVE_BACKEND) {
+        try {
+          const res = await aiService.getConversations();
+          const remoteList = res?.data || res;
+          if (Array.isArray(remoteList) && remoteList.length > 0) {
+            initialSessions = remoteList.map((item, idx) => ({
+              id: item.id || item.conversationId || `conv-${idx}`,
+              title: item.title || item.firstMessage?.substring(0, 36) || `Enquiry #${idx + 1}`,
+              category: item.category || 'GENERAL',
+              timestamp: item.timestamp || item.updatedAt || 'Recent',
+              messages: Array.isArray(item.messages) && item.messages.length > 0
+                ? item.messages
+                : [
+                    {
+                      id: `m-${item.id || idx}`,
+                      sender: 'AI',
+                      text: item.lastMessage || "Hello! I'm **RailConnect Copilot**, your dedicated AI travel assistant.",
+                      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                      meta: { confidence: 99, model: 'Gemini 2.0 Flash' }
+                    }
+                  ]
+            }));
+          }
+        } catch (err) {
+          console.warn('Could not fetch server-side conversations, using local history:', err);
+        }
+      }
+
+      setSessions(initialSessions);
+      if (initialSessions.length > 0) {
+        setActiveSessionId(initialSessions[0].id);
+      }
+    };
+
+    loadSessions();
   }, []);
 
   const saveUpdatedSessions = (newSessions) => {
@@ -113,7 +143,7 @@ export const AIAssistantPage = () => {
       sessionTitle = text.length > 36 ? text.substring(0, 36) + '...' : text;
     }
 
-    const updatedMessages = [...activeSession.messages, userMsg];
+    const updatedMessages = [...(activeSession.messages || []), userMsg];
     const updatedSession = {
       ...activeSession,
       title: sessionTitle,
@@ -126,9 +156,9 @@ export const AIAssistantPage = () => {
     setInputValue('');
     setIsTyping(true);
 
-    // Call AI inference service
+    // Call AI inference service with conversationId
     try {
-      const res = await aiService.queryCopilot(text);
+      const res = await aiService.queryCopilot(text, activeSession.id);
       setIsTyping(false);
 
       const aiMsg = {
@@ -138,6 +168,7 @@ export const AIAssistantPage = () => {
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         trainPayload: res.data?.trainPayload,
         probabilityGauge: res.data?.probabilityGauge,
+        toolsExecuted: res.data?.toolsExecuted || [],
         followUps: res.data?.followUps || [],
         meta: res.data?.meta || { confidence: 98, latency: '82ms', model: 'Gemini 2.0 Flash' }
       };

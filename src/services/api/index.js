@@ -12,6 +12,7 @@ export { notificationService } from './notification.service.js';
 export { feedbackService } from './feedback.service.js';
 export { aiService } from './ai.service.js';
 export { adminService } from './admin.service.js';
+export { engagementService } from './engagement.service.js';
 
 // HTTP Client & Error instances
 export { apiClient, executeRequest, generateUUID, getDeviceId } from '../http/apiClient.js';

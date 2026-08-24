@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Modal } from '../../components/ui/Modal.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { StatusBadge } from '../../components/ui/Badge.jsx';
-import { Train, Clock, MapPin, CheckCircle2, Utensils, Zap, ArrowRight } from 'lucide-react';
+import { DelayRiskBadge } from '../../components/ai/DelayRiskBadge.jsx';
+import { aiService } from '../../services/api/ai.service.js';
+import { Train, Clock, MapPin, CheckCircle2, Utensils, Zap, ArrowRight, Sparkles } from 'lucide-react';
 
 export const TrainDetailsModal = ({
   train,
@@ -10,6 +12,32 @@ export const TrainDetailsModal = ({
   onClose,
   onSelectBooking
 }) => {
+  const [delayPrediction, setDelayPrediction] = useState(null);
+  const [loadingDelay, setLoadingDelay] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && train?.trainNumber) {
+      setLoadingDelay(true);
+      aiService
+        .predictDelay({
+          trainNumber: train.trainNumber,
+          origin: train.fromStation?.code || train.origin,
+          destination: train.toStation?.code || train.destination
+        })
+        .then((res) => {
+          setDelayPrediction(res?.data || res || null);
+        })
+        .catch((err) => {
+          console.warn('Could not fetch delay prediction:', err);
+        })
+        .finally(() => {
+          setLoadingDelay(false);
+        });
+    } else {
+      setDelayPrediction(null);
+    }
+  }, [isOpen, train]);
+
   if (!train) return null;
 
   return (
@@ -17,7 +45,7 @@ export const TrainDetailsModal = ({
       isOpen={isOpen}
       onClose={onClose}
       title={`${train.trainName} (${train.trainNumber})`}
-      subtitle={`Complete timetable, route stops, and amenities`}
+      subtitle="Complete timetable, route stops, live punctuality and amenities"
       size="lg"
     >
       <div className="space-y-6">
@@ -37,12 +65,32 @@ export const TrainDetailsModal = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-900 px-2.5 py-1 rounded-full flex items-center gap-1">
-              <Zap className="w-3.5 h-3.5" /> {train.onTimeRating}% On-Time Rating
-            </span>
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Real-time Delay Risk Badge */}
+            {delayPrediction ? (
+              <DelayRiskBadge
+                risk={delayPrediction.delayRisk}
+                estimatedDelayMinutes={delayPrediction.estimatedDelayMinutes}
+                onTimeProbability={delayPrediction.onTimeProbability}
+                showProbability={true}
+              />
+            ) : (
+              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-900 px-2.5 py-1 rounded-full flex items-center gap-1">
+                <Zap className="w-3.5 h-3.5" /> {train.onTimeRating}% On-Time Rating
+              </span>
+            )}
           </div>
         </div>
+
+        {/* AI Punctuality & Delay Analysis Note if available */}
+        {delayPrediction?.explanation && (
+          <div className="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/60 dark:border-blue-900 flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
+            <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              <strong>ML Punctuality Forecast:</strong> {delayPrediction.explanation}
+            </p>
+          </div>
+        )}
 
         {/* Timetable Schedule Table */}
         <div className="space-y-2">
@@ -115,3 +163,5 @@ export const TrainDetailsModal = ({
     </Modal>
   );
 };
+
+export default TrainDetailsModal;

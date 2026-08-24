@@ -1,5 +1,6 @@
 import React from 'react';
-import { Server, CheckCircle2, Activity, Database, Radio, Layers } from 'lucide-react';
+import { Server, CheckCircle2, Activity, Database, Radio, Layers, Bot } from 'lucide-react';
+import { AiProviderStatusBadge } from '../../components/ai/AiProviderStatusBadge.jsx';
 
 export const SystemHealthPage = () => {
   const microservices = [
@@ -35,9 +36,14 @@ export const SystemHealthPage = () => {
           </p>
         </div>
 
-        <span className="px-3 py-1 rounded-xl bg-emerald-950 text-emerald-300 font-bold font-mono text-xs border border-emerald-800">
-          ● All Systems Operational
-        </span>
+        <div className="flex items-center gap-3 flex-wrap">
+          {/* AI Provider Status */}
+          <AiProviderStatusBadge />
+
+          <span className="px-3 py-1 rounded-xl bg-emerald-950 text-emerald-300 font-bold font-mono text-xs border border-emerald-800">
+            ● All Systems Operational
+          </span>
+        </div>
       </div>
 
       {/* Microservices Grid */}

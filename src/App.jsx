@@ -33,10 +33,9 @@ import { MfaChallengePage } from './features/auth/pages/MfaChallengePage.jsx';
 import { ActiveSessionsPage } from './features/auth/pages/ActiveSessionsPage.jsx';
 import { ProtectedRoute } from './features/auth/components/ProtectedRoute.jsx';
 import { SessionExpiredModal } from './features/auth/components/SessionExpiredModal.jsx';
-
 import { Footer } from './components/layout/Footer.jsx';
-
 import { BOOKING_STEPS } from './constants/index.js';
+import { getRoleDisplayName } from './utils/rbac.js';
 
 const MainAppContent = () => {
   const { currentView } = useUI();
@@ -145,8 +144,8 @@ const MainAppContent = () => {
             <div className="space-y-2">
               <h2 className="text-xl font-extrabold text-white">Operational Clearance Required</h2>
               <p className="text-sm text-slate-400 leading-relaxed">
-                The <span className="text-blue-400 font-bold">Operations Control Room</span> requires <span className="font-mono text-amber-400 font-semibold">ROLE_ADMIN</span>, <span className="font-mono text-amber-400 font-semibold">ROLE_OPERATOR</span>, <span className="font-mono text-amber-400 font-semibold">ROLE_DISPATCHER</span>, or <span className="font-mono text-amber-400 font-semibold">ROLE_ANALYST</span> credentials.
-                <br />Your passenger account does not have operational clearance.
+                The <span className="text-blue-400 font-bold">Operations Control Room</span> is restricted to Railway Operations Staff (Administrators, Operations Controllers, Train Dispatchers, or Data Analysts).
+                <br />Your current account does not have operational staff clearance.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -157,7 +156,7 @@ const MainAppContent = () => {
                 ← Return to Passenger Portal
               </button>
             </div>
-            <p className="text-xs text-slate-600 font-mono">Current Account Role: {user?.role || 'ROLE_USER'}</p>
+            <p className="text-xs text-slate-500">Current Account: <span className="text-slate-300 font-medium">{getRoleDisplayName(user?.role)}</span></p>
           </div>
           <ToastContainer />
         </div>

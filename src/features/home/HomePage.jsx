@@ -9,6 +9,7 @@ import { AICopilotBanner } from './components/AICopilotBanner.jsx';
 import { TrustCertificationsSection } from './components/TrustCertificationsSection.jsx';
 import { PassengerTestimonials } from './components/PassengerTestimonials.jsx';
 import { HomeFAQSection } from './components/HomeFAQSection.jsx';
+import { ForYouPanel } from '../../components/engagement/ForYouPanel.jsx';
 import { useUI } from '../../context/UIContext.jsx';
 import { Sparkles, ArrowRight, Bot } from 'lucide-react';
 
@@ -53,6 +54,11 @@ export const HomePage = () => {
 
         {/* Hero Live Performance Stats Ticker */}
         <HeroLiveStatsTicker />
+      </section>
+
+      {/* Proactive "For You" Recommendations Shelf (Section 8.4) */}
+      <section className="px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <ForYouPanel />
       </section>
 
       {/* 2. Popular Corridors & Vande Bharat Routes */}

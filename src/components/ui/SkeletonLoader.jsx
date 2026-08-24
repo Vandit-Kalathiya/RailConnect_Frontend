@@ -35,10 +35,15 @@ export const TrainCardSkeleton = () => {
   );
 };
 
-export const SkeletonLoader = ({ count = 3 }) => {
+export const SkeletonLoader = ({ count, className, children }) => {
+  if (className) {
+    return <div className={`bg-slate-200 dark:bg-slate-800 animate-pulse ${className}`} />;
+  }
+
+  const itemsCount = count || 3;
   return (
     <div className="space-y-4">
-      {Array.from({ length: count }).map((_, i) => (
+      {Array.from({ length: itemsCount }).map((_, i) => (
         <TrainCardSkeleton key={i} />
       ))}
     </div>
@@ -69,3 +74,5 @@ export const EmptyState = ({
     </div>
   );
 };
+
+export default SkeletonLoader;

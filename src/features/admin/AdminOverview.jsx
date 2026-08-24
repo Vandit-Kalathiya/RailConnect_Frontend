@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { adminService } from '../../services/api/adminService.js';
+import { aiService } from '../../services/api/ai.service.js';
+import { AiProviderStatusBadge } from '../../components/ai/AiProviderStatusBadge.jsx';
 import { ADMIN_KPIS } from '../../data/mockData.js';
 import { 
   TrendingUp, 
@@ -16,18 +18,27 @@ import {
 
 export const AdminOverview = () => {
   const [kpis, setKpis] = useState(ADMIN_KPIS);
+  const [aiAnalytics, setAiAnalytics] = useState(null);
 
   useEffect(() => {
     adminService.getKPIs().then((res) => {
       if (res) setKpis(res.data || res);
     });
+
+    aiService.getAnalyticsDashboard().then((res) => {
+      if (res) setAiAnalytics(res.data || res);
+    });
   }, []);
 
+  const bookingsCount = aiAnalytics?.activeBookingsCount || kpis.bookingsToday || 48920;
+  const onTimeRate = aiAnalytics?.onTimePerformanceRate || 94.8;
+  const occupancy = aiAnalytics?.systemOccupancyPercent || 88.3;
+
   const cards = [
-    { label: "Today's Bookings", value: kpis.bookingsToday?.toLocaleString() || '48,920', growth: kpis.bookingsGrowth, icon: <Train className="w-5 h-5 text-blue-600 dark:text-blue-400" />, sub: '12.4% vs last week' },
-    { label: "Gross Revenue", value: kpis.revenueToday || '₹6.82 Cr', growth: kpis.revenueGrowth, icon: <CreditCard className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />, sub: '18.1% surge' },
-    { label: "Gateway Success Rate", value: `${kpis.paymentSuccessRate || 99.42}%`, growth: 'High SLA', icon: <ShieldCheck className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />, sub: '256-Bit TLS' },
-    { label: "Active Train Fleet", value: `${kpis.activeFleetTrains || 1428} Trains`, growth: '94.6% Occupancy', icon: <Activity className="w-5 h-5 text-sky-600 dark:text-sky-400" />, sub: 'Zero route blocks' }
+    { label: "Today's Bookings", value: bookingsCount.toLocaleString(), growth: kpis.bookingsGrowth || '+12.4%', icon: <Train className="w-5 h-5 text-blue-600 dark:text-blue-400" />, sub: '12.4% vs last week' },
+    { label: "Gross Revenue", value: kpis.revenueToday || '₹6.82 Cr', growth: kpis.revenueGrowth || '+18.1%', icon: <CreditCard className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />, sub: '18.1% surge' },
+    { label: "Network Punctuality", value: `${onTimeRate}%`, growth: 'High SLA', icon: <ShieldCheck className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />, sub: 'Dynamic regulation' },
+    { label: "System Occupancy", value: `${occupancy}%`, growth: `${kpis.activeFleetTrains || 1428} Trains`, icon: <Activity className="w-5 h-5 text-sky-600 dark:text-sky-400" />, sub: 'Zero route blocks' }
   ];
 
   return (
@@ -35,7 +46,7 @@ export const AdminOverview = () => {
       {/* Top Operations Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-xs transition-colors">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
               Railway Operations Command Center
             </h2>
@@ -48,7 +59,10 @@ export const AdminOverview = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {/* AI Provider Status Pill (Section 7) */}
+          <AiProviderStatusBadge />
+
           <span className="text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
             Last Synced: {new Date().toLocaleTimeString()}
           </span>

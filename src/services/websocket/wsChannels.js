@@ -74,6 +74,24 @@ export const wsChannels = {
    */
   subscribeToAnnouncements(callback) {
     return wsService.subscribe(WS_CHANNELS.TOPIC_ANNOUNCEMENTS, callback);
+  },
+
+  /**
+   * Subscribe to Private User Insights & Recommendations (/user/queue/insights)
+   * @param {(insight: any) => void} callback
+   * @returns {string} subId
+   */
+  subscribeToUserInsights(callback) {
+    return wsService.subscribe(WS_CHANNELS.USER_INSIGHTS, callback);
+  },
+
+  /**
+   * Subscribe to System-Wide Broadcast Insights (/topic/insights)
+   * @param {(insight: any) => void} callback
+   * @returns {string} subId
+   */
+  subscribeToInsightBroadcasts(callback) {
+    return wsService.subscribe(WS_CHANNELS.TOPIC_INSIGHTS, callback);
   }
 };
 

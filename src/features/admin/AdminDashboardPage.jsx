@@ -1,16 +1,20 @@
 import React from 'react';
 import { useUI } from '../../context/UIContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { AdminSidebar } from '../../components/navigation/AdminSidebar.jsx';
 import { AdminOverview } from './AdminOverview.jsx';
+import { AiStrategicBriefing } from '../../components/admin/AiStrategicBriefing.jsx';
 import { TrainManagement } from './TrainManagement.jsx';
 import { RefundOperations } from './RefundOperations.jsx';
 import { FraudRiskCenter } from './FraudRiskCenter.jsx';
 import { AIPromptManagement } from './AIPromptManagement.jsx';
 import { STATIONS, MOCK_TRAINS } from '../../data/mockData.js';
-import { Layers, MapPin, Activity, Calendar, Ticket, CreditCard } from 'lucide-react';
+import { Layers, MapPin, Activity, Calendar, Ticket, CreditCard, ShieldAlert, Sparkles } from 'lucide-react';
 
 export const AdminDashboardPage = () => {
   const { activeAdminTab } = useUI();
+  const { isAdmin, isOperator, isAnalyst, isAuthenticated } = useAuth();
+  const isAuthorized = isAdmin || isOperator || isAnalyst;
 
   return (
     <div className="flex min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
@@ -19,7 +23,42 @@ export const AdminDashboardPage = () => {
 
       {/* Main Admin Operations Work Area */}
       <main className="flex-1 p-6 lg:p-8 overflow-y-auto max-w-7xl">
+        {/* Role Gate Guardrail */}
+        {!isAuthorized && (
+          <div className="mb-6 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-3">
+            <ShieldAlert className="w-5 h-5 shrink-0 text-amber-500" />
+            <div>
+              <p className="font-bold">Privileged Operations Workspace</p>
+              <p className="opacity-90">
+                You are viewing simulated operational metrics. Live write actions require verified ADMIN or OPERATOR credentials.
+              </p>
+            </div>
+          </div>
+        )}
+
         {activeAdminTab === 'OVERVIEW' && <AdminOverview />}
+        {activeAdminTab === 'AI_INSIGHTS' && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs transition-colors">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                    Operations Intelligence & Dispatch Insights
+                  </h2>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  AI-synthesized telemetry, bottleneck identification, and actionable train regulation directives
+                </p>
+              </div>
+              <span className="px-3 py-1 text-xs font-mono font-bold rounded-full bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                LLM Analysis Grounded
+              </span>
+            </div>
+
+            <AiStrategicBriefing />
+          </div>
+        )}
         {activeAdminTab === 'TRAINS' && <TrainManagement />}
         {activeAdminTab === 'REFUNDS' && <RefundOperations />}
         {activeAdminTab === 'FRAUD' && <FraudRiskCenter />}

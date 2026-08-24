@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useUI } from '../../context/UIContext.jsx';
 import { SavedPassengersManager } from './SavedPassengersManager.jsx';
 import { TravelInsights } from './TravelInsights.jsx';
+import { ForYouPanel } from '../../components/engagement/ForYouPanel.jsx';
 import { MfaSetupModal } from '../auth/components/MfaSetupModal.jsx';
 import { 
   User, 
@@ -119,6 +120,9 @@ export const ProfilePage = () => {
 
       {/* Travel Analytics */}
       <TravelInsights />
+
+      {/* Real-time Proactive Recommendations (Section 8.4) */}
+      <ForYouPanel />
 
       {/* Co-Travelers */}
       <SavedPassengersManager />

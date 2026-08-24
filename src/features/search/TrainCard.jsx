@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useBooking } from '../../context/BookingContext.jsx';
 import { StatusBadge } from '../../components/ui/Badge.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { DelayRiskBadge } from '../../components/ai/DelayRiskBadge.jsx';
 import { 
   Clock, 
   ArrowRight, 
@@ -54,9 +55,12 @@ export const TrainCard = ({
           <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 mt-1 flex-wrap">
             <span>Runs on: <strong className="text-slate-700 dark:text-slate-300 font-semibold">{train.runningDays?.join(', ')}</strong></span>
             <span>•</span>
-            <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold">
-              <Zap className="w-3.5 h-3.5" /> {train.onTimeRating}% On-Time Rating
-            </span>
+            <DelayRiskBadge
+              risk={train.delayRisk || (train.onTimeRating < 80 ? 'HIGH' : train.onTimeRating < 90 ? 'MEDIUM' : 'LOW')}
+              estimatedDelayMinutes={train.estimatedDelayMinutes || (train.onTimeRating < 80 ? 25 : train.onTimeRating < 90 ? 10 : 0)}
+              onTimeProbability={train.onTimeRating ? train.onTimeRating / 100 : 0.95}
+              showProbability={false}
+            />
             {train.pantryAvailable && (
               <>
                 <span>•</span>

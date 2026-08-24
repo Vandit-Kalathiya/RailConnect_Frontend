@@ -89,9 +89,23 @@ export const API_ENDPOINTS = {
   AI: {
     CHAT: '/api/v1/ai/chat',
     RECOMMENDATIONS: '/api/v1/ai/recommendations',
+    GENERATE_RECOMMENDATIONS: '/api/v1/ai/recommendations/generate',
     PREDICT_PRICE: '/api/v1/ai/predict/price',
     PREDICT_DELAY: '/api/v1/ai/predict/delay',
-    DASHBOARD: '/api/v1/ai/analytics/dashboard'
+    DASHBOARD: '/api/v1/ai/analytics/dashboard',
+    CONVERSATIONS: '/api/v1/ai/conversations',
+    CONVERSATION_MESSAGES: (id) => `/api/v1/ai/conversations/${id}/messages`,
+    PROVIDER_STATUS: '/api/v1/ai/providers/status',
+    ANALYTICS_INSIGHTS: '/api/v1/ai/analytics/insights'
+  },
+
+  // 9. Real-Time Proactive Engagement & Recommendations Service (/api/v1/recommendations)
+  ENGAGEMENT: {
+    RECOMMENDATIONS_ME: '/api/v1/recommendations/me',
+    IMPRESSION: (id) => `/api/v1/recommendations/${id}/impression`,
+    CLICK: (id) => `/api/v1/recommendations/${id}/click`,
+    DISMISS: (id) => `/api/v1/recommendations/${id}/dismiss`,
+    EXPLANATION: (id) => `/api/v1/recommendations/${id}/explanation`
   }
 };
 

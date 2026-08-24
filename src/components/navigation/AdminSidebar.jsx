@@ -20,6 +20,7 @@ export const AdminSidebar = () => {
 
   const navItems = [
     { id: 'OVERVIEW', label: 'Operations Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'AI_INSIGHTS', label: 'AI Strategic Insights', icon: <Sparkles className="w-4 h-4 text-amber-400" /> },
     { id: 'TRAINS', label: 'Train Fleet & Timetable', icon: <Train className="w-4 h-4" /> },
     { id: 'REFUNDS', label: 'Refund SLA Operations', icon: <RotateCcw className="w-4 h-4" /> },
     { id: 'FRAUD', label: 'Fraud & Risk Intelligence', icon: <ShieldAlert className="w-4 h-4" /> },

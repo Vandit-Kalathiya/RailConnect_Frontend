@@ -5,7 +5,6 @@
  * Implements 2-tier defense-in-depth authorization matching all 9 microservices.
  */
 
-// ─── 1. Role Taxonomy & Constants (Section 2) ─────────────────────────────────
 export const ROLES = Object.freeze({
   ADMIN:          'ROLE_ADMIN',          // Superuser — 100% Unrestricted Access
   OPERATOR:       'ROLE_OPERATOR',       // Simulation lifecycle, train generation, catalog mutations
@@ -17,6 +16,57 @@ export const ROLES = Object.freeze({
   SYSTEM:         'ROLE_SYSTEM',         // Internal automated processor
   ANONYMOUS:      'ANONYMOUS'            // Public guest
 });
+
+/**
+ * Maps raw backend Spring Security role strings to human-friendly display titles
+ */
+export function getRoleDisplayName(role) {
+  if (!role) return 'Passenger';
+  const cleanRole = role.startsWith('ROLE_') ? role : `ROLE_${role}`;
+  switch (cleanRole) {
+    case ROLES.ADMIN:
+      return 'Administrator';
+    case ROLES.OPERATOR:
+      return 'Operations Controller';
+    case ROLES.DISPATCHER:
+      return 'Train Dispatcher';
+    case ROLES.STATION_MASTER:
+      return 'Station Master';
+    case ROLES.SUPPORT:
+      return 'Support Officer';
+    case ROLES.ANALYST:
+      return 'Data Analyst';
+    case ROLES.USER:
+    default:
+      return 'Passenger';
+  }
+}
+
+/**
+ * Returns a short label suitable for compact badges/tags
+ */
+export function getRoleShortBadge(role) {
+  if (!role) return 'Passenger';
+  const cleanRole = role.startsWith('ROLE_') ? role : `ROLE_${role}`;
+  switch (cleanRole) {
+    case ROLES.ADMIN:
+      return 'Admin';
+    case ROLES.OPERATOR:
+      return 'Ops';
+    case ROLES.DISPATCHER:
+      return 'Dispatch';
+    case ROLES.STATION_MASTER:
+      return 'Station';
+    case ROLES.SUPPORT:
+      return 'Support';
+    case ROLES.ANALYST:
+      return 'Analyst';
+    case ROLES.USER:
+    default:
+      return 'Passenger';
+  }
+}
+
 
 // ─── 2. Microservice Endpoint & Feature Access Matrix (Section 3) ──────────────
 export const PERMISSIONS = Object.freeze({

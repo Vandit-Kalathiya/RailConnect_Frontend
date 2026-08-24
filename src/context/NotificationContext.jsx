@@ -135,6 +135,15 @@ export const NotificationProvider = ({ children }) => {
     loadInbox();
   }, [isAuthenticated]);
 
+  // Severity mapping helper for Insight service payloads
+  const severityToToastType = useCallback((severity) => {
+    const s = String(severity || '').toUpperCase();
+    if (s === 'CRITICAL') return 'error';
+    if (s === 'WARNING') return 'warning';
+    if (s === 'SUCCESS') return 'success';
+    return 'info';
+  }, []);
+
   // Subscribe to real-time WebSocket notifications & alerts — only when authenticated
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -181,12 +190,51 @@ export const NotificationProvider = ({ children }) => {
       }
     });
 
+    // 4. Private user insights stream (/user/queue/insights) - Section 8.2
+    const subUserInsightsId = wsChannels.subscribeToUserInsights((insight) => {
+      const formatted = formatNotificationItem({
+        id: insight.insightId || insight.id || `insight_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+        title: insight.title || insight.subject || 'Travel Intelligence Insight',
+        message: insight.summary || insight.message || insight.body || '',
+        category: (insight.category || insight.type || 'DELAY_IMPACT').toUpperCase(),
+        eventType: insight.type || insight.category,
+        priority: insight.severity === 'CRITICAL' ? 'HIGH' : 'NORMAL',
+        createdAt: insight.createdAt,
+        read: false
+      });
+      if (formatted) {
+        setNotifications((prev) => [formatted, ...prev.filter((n) => n.id !== formatted.id)]);
+        const toastType = severityToToastType(insight.severity);
+        showToast(toastType, formatted.title, formatted.message);
+      }
+    });
+
+    // 5. Public system-wide broadcast insights (/topic/insights) - Section 8.2
+    const subTopicInsightsId = wsChannels.subscribeToInsightBroadcasts((insight) => {
+      const formatted = formatNotificationItem({
+        id: insight.insightId || insight.id || `broadcast_insight_${Date.now()}`,
+        title: insight.title || 'Network Operational Advisory',
+        message: insight.summary || insight.message || '',
+        category: (insight.category || insight.type || 'INSIGHT_BROADCAST').toUpperCase(),
+        priority: insight.severity === 'CRITICAL' ? 'HIGH' : 'NORMAL',
+        createdAt: insight.createdAt,
+        read: false
+      });
+      if (formatted) {
+        setNotifications((prev) => [formatted, ...prev.filter((n) => n.id !== formatted.id)]);
+        const toastType = severityToToastType(insight.severity);
+        showToast(toastType, `💡 ${formatted.title}`, formatted.message);
+      }
+    });
+
     return () => {
       wsService.unsubscribe(subUserNotifId);
       wsService.unsubscribe(subAnnounceId);
       wsService.unsubscribe(subAlertsId);
+      wsService.unsubscribe(subUserInsightsId);
+      wsService.unsubscribe(subTopicInsightsId);
     };
-  }, [isAuthenticated, handleIncomingNotification, showToast]);
+  }, [isAuthenticated, handleIncomingNotification, showToast, severityToToastType]);
 
   // Clear notifications on logout
   useEffect(() => {

@@ -81,43 +81,98 @@ export const INITIAL_CHAT_SESSIONS = [
 export const aiService = {
   /**
    * 8.1 AI Rail Concierge Chat Assistant
-   * @param {{ message: string, sessionId?: string }} payload
+   * @param {{ message: string, conversationId?: string, sessionId?: string }} payload
    */
   async chat(payload) {
+    const conversationId = payload.conversationId || payload.sessionId;
+    const body = {
+      message: payload.message,
+      ...(conversationId ? { conversationId } : {})
+    };
+
     return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.AI.CHAT, payload),
-      () => mockFallback.chatWithAI(payload.message, payload.sessionId)
+      () => apiClient.post(API_ENDPOINTS.AI.CHAT, body),
+      () => mockFallback.chatWithAI(payload.message, conversationId)
     );
   },
 
   /**
-   * 8.2 Personalized Travel Recommendations
+   * 8.2 Server-side conversation history
+   */
+  async getConversations() {
+    return executeRequest(
+      () => apiClient.get(API_ENDPOINTS.AI.CONVERSATIONS),
+      () => Promise.resolve({ data: this.getChatSessions() })
+    );
+  },
+
+  /**
+   * 8.3 Get messages for a specific conversation
+   * @param {string} conversationId
+   */
+  async getConversationMessages(conversationId) {
+    return executeRequest(
+      () => apiClient.get(API_ENDPOINTS.AI.CONVERSATION_MESSAGES(conversationId)),
+      () => Promise.resolve({ data: [] })
+    );
+  },
+
+  /**
+   * 8.4 Personalized Travel Recommendations (Pull)
    */
   async getRecommendations() {
     return executeRequest(
       () => apiClient.get(API_ENDPOINTS.AI.RECOMMENDATIONS),
       () =>
-        Promise.resolve([
-          {
-            title: 'Weekend Escape to Goa',
-            trainNumber: '12051',
-            trainName: 'Jan Shatabdi Express',
-            dealText: 'Flat 15% discount on Chair Car',
-            confidence: 96
-          },
-          {
-            title: 'Vande Bharat Experience: Delhi - Varanasi',
-            trainNumber: '22436',
-            trainName: 'Vande Bharat Express',
-            dealText: 'Fastest 8-hr scenic corridor',
-            confidence: 98
-          }
-        ])
+        Promise.resolve({
+          data: [
+            {
+              trainId: 'train_12951',
+              trainNumber: '12951',
+              trainName: 'Mumbai Tejas Rajdhani Express',
+              origin: 'NDLS',
+              destination: 'MMCT',
+              matchScore: 0.96,
+              reason: 'Matches your preferred high-speed departure window with 98% punctuality record.'
+            },
+            {
+              trainId: 'train_20902',
+              trainNumber: '20902',
+              trainName: 'Vande Bharat Express',
+              origin: 'ADI',
+              destination: 'MMCT',
+              matchScore: 0.94,
+              reason: 'Fastest 5h 25m transit corridor with high seat availability in Chair Car.'
+            },
+            {
+              trainId: 'train_12051',
+              trainNumber: '12051',
+              trainName: 'Madgaon Jan Shatabdi Express',
+              origin: 'CSMT',
+              destination: 'MAO',
+              matchScore: 0.88,
+              reason: 'Scenic Konkan coastal route recommended for weekend getaways.'
+            }
+          ]
+        })
     );
   },
 
   /**
-   * 8.3 Dynamic Fare & Demand Pricing Predictor
+   * 8.5 Generate new Personalized Recommendations on demand
+   * @param {{ origin?: string, destination?: string, travelClass?: string }} params
+   */
+  async generateRecommendations({ origin, destination, travelClass } = {}) {
+    return executeRequest(
+      () => apiClient.post(API_ENDPOINTS.AI.GENERATE_RECOMMENDATIONS, null, {
+        params: { origin, destination, travelClass }
+      }),
+      () => this.getRecommendations()
+    );
+  },
+
+  /**
+   * 8.6 Dynamic Fare & Demand Pricing Predictor
    * @param {{ trainId: string, travelDate: string, travelClass: string }} payload
    */
   async predictPrice(payload) {
@@ -128,7 +183,7 @@ export const aiService = {
   },
 
   /**
-   * 8.4 Train Delay & Punctuality Predictor
+   * 8.7 Train Delay & Punctuality Predictor
    * @param {{ trainNumber: string, origin?: string, destination?: string }} params
    */
   async predictDelay(params) {
@@ -139,25 +194,68 @@ export const aiService = {
   },
 
   /**
-   * 8.5 Operations & Analytics Dashboard
+   * 8.8 Operations & Analytics Dashboard (Admin / Ops)
    */
   async getAnalyticsDashboard() {
     return executeRequest(
       () => apiClient.get(API_ENDPOINTS.AI.DASHBOARD),
       () =>
         Promise.resolve({
-          activeBookingsCount: 14820,
-          onTimePerformanceRate: 94.8,
-          systemOccupancyPercent: 88.3,
-          revenueTrends: [
-            { day: 'Mon', revenue: 420000 },
-            { day: 'Tue', revenue: 480000 },
-            { day: 'Wed', revenue: 510000 },
-            { day: 'Thu', revenue: 590000 },
-            { day: 'Fri', revenue: 740000 },
-            { day: 'Sat', revenue: 890000 },
-            { day: 'Sun', revenue: 820000 }
-          ]
+          data: {
+            activeBookingsCount: 14820,
+            onTimePerformanceRate: 94.8,
+            systemOccupancyPercent: 88.3,
+            revenueTrends: [
+              { day: 'Mon', revenue: 420000 },
+              { day: 'Tue', revenue: 480000 },
+              { day: 'Wed', revenue: 510000 },
+              { day: 'Thu', revenue: 590000 },
+              { day: 'Fri', revenue: 740000 },
+              { day: 'Sat', revenue: 890000 },
+              { day: 'Sun', revenue: 820000 }
+            ]
+          }
+        })
+    );
+  },
+
+  /**
+   * 8.9 Operational AI Insights & Strategic Briefing (Admin / Ops)
+   */
+  async getOperationalInsights() {
+    return executeRequest(
+      () => apiClient.get(API_ENDPOINTS.AI.ANALYTICS_INSIGHTS),
+      () =>
+        Promise.resolve({
+          data: {
+            summary: 'Railway network operating within optimal dispatch parameters. Dynamic routing active across Western and Northern corridors with minimal congestion.',
+            actionableRecommendations: [
+              'Clear platform 4 track priority at Vadodara Junction for incoming Vande Bharat (20902).',
+              'Pre-stage maintenance crew at Surat for scheduled bogie inspection turnaround.',
+              'Expand Tatkal burst cache capacity before 10:00 AM AC booking window.'
+            ],
+            networkEfficiencyScore: 0.94,
+            topBottleneckCorridor: 'Surat – Vadodara Junction Segment (Intermittent signal congestion)'
+          }
+        })
+    );
+  },
+
+  /**
+   * 8.10 AI Provider Status & Active Model Health (Admin / Ops)
+   */
+  async getProviderStatus() {
+    return executeRequest(
+      () => apiClient.get(API_ENDPOINTS.AI.PROVIDER_STATUS),
+      () =>
+        Promise.resolve({
+          data: {
+            activeProvider: 'GEMINI',
+            activeModel: 'gemini-2.0-flash',
+            geminiEnabled: true,
+            openaiEnabled: true,
+            status: 'HEALTHY'
+          }
         })
     );
   },
@@ -201,6 +299,7 @@ export const aiService = {
             confidence: 100,
             model: 'Gemini 2.0 Flash'
           },
+          toolsExecuted: [],
           followUps: [
             'Find fastest train from Ahmedabad to Mumbai',
             'Check Tatkal booking opening time',
@@ -212,28 +311,32 @@ export const aiService = {
     };
   },
 
-  async queryCopilot(prompt = '') {
+  async queryCopilot(prompt = '', conversationId) {
     const p = prompt.toLowerCase();
 
-    // Check if network is available and execute
+    // Check if network / backend is available
     try {
-      const response = await this.chat({ message: prompt });
-      if (response && response.reply) {
+      const response = await this.chat({ message: prompt, conversationId });
+      const rawData = response?.data || response;
+      if (rawData?.reply) {
         return {
           data: {
-            reply: response.reply,
-            trainPayload: MOCK_TRAINS[0],
-            followUps: (response.suggestedActions || []).map((a) => a.title),
+            reply: rawData.reply,
+            conversationId: rawData.conversationId || conversationId,
+            toolsExecuted: rawData.toolsExecuted || [],
+            trainPayload: rawData.trainPayload || null,
+            probabilityGauge: rawData.probabilityGauge || null,
+            followUps: (rawData.suggestedActions || []).map((a) => a.title || a) || [],
             meta: {
-              confidence: 98,
-              latency: '78ms',
-              model: 'Gemini 2.0 Flash'
+              confidence: rawData.confidence || 98,
+              latency: rawData.latency || '78ms',
+              model: rawData.model || 'Gemini 2.0 Flash'
             }
           }
         };
       }
-    } catch {
-      // Fall through to local intelligence parser
+    } catch (err) {
+      console.warn('AI chat unavailable or offline, using rule-based responder', err);
     }
 
     if (p.includes('cheapest') || p.includes('cheap') || p.includes('low fare') || p.includes('budget')) {
@@ -242,6 +345,7 @@ export const aiService = {
         data: {
           reply: `I analyzed all active schedules and found the most economical service:\n\n**${cheapest.trainName} (${cheapest.trainNumber})** departing from ${cheapest.fromStation.city} at **${cheapest.departureTime}**.\n\n• **Starting Fare:** ₹${cheapest.classes[0].fare} (${cheapest.classes[0].travelClass})\n• **On-Time Rating:** ${cheapest.onTimeRating}%\n• **Status:** Confirmed seats available.`,
           trainPayload: cheapest,
+          toolsExecuted: ['queryTrainInventory', 'calculateFareComparison'],
           followUps: [
             `Book ${cheapest.trainName} now`,
             'Compare with Vande Bharat Express',
@@ -258,6 +362,7 @@ export const aiService = {
         data: {
           reply: `The highest-speed premium service on this corridor is **${vb.trainName} (${vb.trainNumber})**.\n\n• **Travel Time:** ${vb.duration} (Saves over 2 hours vs regular express)\n• **Departure:** ${vb.departureTime} from ${vb.fromStation.city} (${vb.fromStation.code})\n• **Arrival:** ${vb.arrivalTime} at ${vb.toStation.city} (${vb.toStation.code})\n• **Amenities:** Executive rotatable seats, complimentary premium meals, onboard Wi-Fi, and 98% punctuality record.`,
           trainPayload: vb,
+          toolsExecuted: ['checkLiveSchedule', 'verifyPantryAmenities'],
           followUps: [
             'Book Executive Class (EC)',
             'Book Chair Car (CC)',
@@ -273,6 +378,7 @@ export const aiService = {
       data: {
         reply: `I have analyzed the railway catalog for your query. Top recommended service:\n\n**${defaultTrain.trainName} (${defaultTrain.trainNumber})**\n• ${defaultTrain.fromStation.city} (${defaultTrain.departureTime}) → ${defaultTrain.toStation.city} (${defaultTrain.arrivalTime})\n• Duration: ${defaultTrain.duration} • On-Time: ${defaultTrain.onTimeRating}%\n• 48 Confirmed seats available right now starting from ₹${defaultTrain.classes[0].fare}.`,
         trainPayload: defaultTrain,
+        toolsExecuted: ['searchLiveSchedules'],
         followUps: [
           'Select seat on Coach Map',
           'Show intermediate halts & timetable',

@@ -15,11 +15,13 @@ import {
   Sun, 
   Moon, 
   ShieldAlert, 
+  Shield,
   ArrowLeft,
   Server,
   Radio,
   Clock
 } from 'lucide-react';
+import { getRoleDisplayName } from '../../utils/rbac.js';
 
 export const OpsTopBar = () => {
   const { 
@@ -311,9 +313,9 @@ export const OpsTopBar = () => {
 
           {/* Active Operator Role Clearance Badge */}
           {user && (
-            <div className="hidden lg:flex items-center gap-1.5 px-2 py-1 rounded-md bg-blue-950/80 border border-blue-800/60 text-[10px] font-mono text-blue-300">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-              <span className="font-bold uppercase tracking-wider">{user.role || 'ROLE_OPERATOR'}</span>
+            <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-950/80 border border-blue-800/60 text-[11px] font-semibold text-blue-200">
+              <Shield className="w-3 h-3 text-blue-400" />
+              <span>{getRoleDisplayName(user.role)}</span>
             </div>
           )}
 
