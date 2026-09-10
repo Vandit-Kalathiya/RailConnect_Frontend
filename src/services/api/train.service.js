@@ -4,7 +4,112 @@
 
 import { apiClient, executeRequest } from '../http/apiClient.js';
 import { API_ENDPOINTS } from '../../config/api.endpoints.js';
-import { mockFallback } from '../http/mockFallback.js';
+
+const MOCK_TRAINS = [
+  {
+    id: 'tr-20901',
+    trainNumber: '20901',
+    trainName: 'Vande Bharat Express',
+    type: 'VANDE_BHARAT',
+    fromStation: { code: 'ADI', name: 'Ahmedabad Junction', city: 'Ahmedabad' },
+    toStation: { code: 'MMCT', name: 'Mumbai Central', city: 'Mumbai' },
+    departureTime: '06:10',
+    arrivalTime: '11:35',
+    duration: '5h 25m',
+    distanceKm: 493,
+    runningDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    onTimeRating: 98,
+    classes: [
+      { travelClass: 'CC', className: 'AC Chair Car', fare: 1365, availableSeats: 48, status: 'AVAILABLE', tatkalAvailable: 12 },
+      { travelClass: 'EC', className: 'Exec. Chair Car', fare: 2485, availableSeats: 14, status: 'AVAILABLE', tatkalAvailable: 4 }
+    ],
+    routeStops: [
+      { stationCode: 'ADI', stationName: 'Ahmedabad Junction', arrival: 'Source', departure: '06:10', haltMinutes: 0, distanceKm: 0 },
+      { stationCode: 'BRC', stationName: 'Vadodara Junction', arrival: '07:00', departure: '07:05', haltMinutes: 5, distanceKm: 100 },
+      { stationCode: 'ST', stationName: 'Surat', arrival: '08:50', departure: '08:53', haltMinutes: 3, distanceKm: 230 },
+      { stationCode: 'BVI', stationName: 'Borivali', arrival: '11:00', departure: '11:02', haltMinutes: 2, distanceKm: 463 },
+      { stationCode: 'MMCT', stationName: 'Mumbai Central', arrival: '11:35', departure: 'Destination', haltMinutes: 0, distanceKm: 493 }
+    ]
+  },
+  {
+    id: 'tr-12952',
+    trainNumber: '12952',
+    trainName: 'Mumbai Tejas Rajdhani',
+    type: 'RAJDHANI',
+    fromStation: { code: 'ADI', name: 'Ahmedabad Junction', city: 'Ahmedabad' },
+    toStation: { code: 'MMCT', name: 'Mumbai Central', city: 'Mumbai' },
+    departureTime: '08:20',
+    arrivalTime: '14:40',
+    duration: '6h 20m',
+    distanceKm: 493,
+    runningDays: ['Daily'],
+    onTimeRating: 96,
+    classes: [
+      { travelClass: '3A', className: 'AC 3 Tier', fare: 1280, availableSeats: 62, status: 'AVAILABLE', tatkalAvailable: 18 },
+      { travelClass: '2A', className: 'AC 2 Tier', fare: 1840, availableSeats: 22, status: 'AVAILABLE', tatkalAvailable: 8 },
+      { travelClass: '1A', className: 'AC 1st Class', fare: 3120, availableSeats: 6, status: 'AVAILABLE', tatkalAvailable: 2 }
+    ],
+    routeStops: [
+      { stationCode: 'ADI', stationName: 'Ahmedabad Junction', arrival: 'Source', departure: '08:20', haltMinutes: 0, distanceKm: 0 },
+      { stationCode: 'ND', stationName: 'Nadiad Junction', arrival: '09:02', departure: '09:04', haltMinutes: 2, distanceKm: 46 },
+      { stationCode: 'BRC', stationName: 'Vadodara Junction', arrival: '09:50', departure: '09:55', haltMinutes: 5, distanceKm: 100 },
+      { stationCode: 'ST', stationName: 'Surat', arrival: '11:35', departure: '11:40', haltMinutes: 5, distanceKm: 230 },
+      { stationCode: 'BVI', stationName: 'Borivali', arrival: '14:05', departure: '14:07', haltMinutes: 2, distanceKm: 463 },
+      { stationCode: 'MMCT', stationName: 'Mumbai Central', arrival: '14:40', departure: 'Destination', haltMinutes: 0, distanceKm: 493 }
+    ]
+  },
+  {
+    id: 'tr-12010',
+    trainNumber: '12010',
+    trainName: 'Shatabdi Express',
+    type: 'SHATABDI',
+    fromStation: { code: 'ADI', name: 'Ahmedabad Junction', city: 'Ahmedabad' },
+    toStation: { code: 'MMCT', name: 'Mumbai Central', city: 'Mumbai' },
+    departureTime: '15:10',
+    arrivalTime: '21:45',
+    duration: '6h 35m',
+    distanceKm: 493,
+    runningDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    onTimeRating: 94,
+    classes: [
+      { travelClass: 'CC', className: 'AC Chair Car', fare: 1120, availableSeats: 35, status: 'AVAILABLE', tatkalAvailable: 10 },
+      { travelClass: 'EC', className: 'Exec. Chair Car', fare: 2150, availableSeats: 8, status: 'AVAILABLE', tatkalAvailable: 2 }
+    ],
+    routeStops: [
+      { stationCode: 'ADI', stationName: 'Ahmedabad Junction', arrival: 'Source', departure: '15:10', haltMinutes: 0, distanceKm: 0 },
+      { stationCode: 'ANND', stationName: 'Anand Junction', arrival: '15:52', departure: '15:54', haltMinutes: 2, distanceKm: 65 },
+      { stationCode: 'BRC', stationName: 'Vadodara Junction', arrival: '16:30', departure: '16:35', haltMinutes: 5, distanceKm: 100 },
+      { stationCode: 'ST', stationName: 'Surat', arrival: '18:15', departure: '18:20', haltMinutes: 5, distanceKm: 230 },
+      { stationCode: 'MMCT', stationName: 'Mumbai Central', arrival: '21:45', departure: 'Destination', haltMinutes: 0, distanceKm: 493 }
+    ]
+  },
+  {
+    id: 'tr-12926',
+    trainNumber: '12926',
+    trainName: 'Paschim Superfast Express',
+    type: 'EXPRESS',
+    fromStation: { code: 'ADI', name: 'Ahmedabad Junction', city: 'Ahmedabad' },
+    toStation: { code: 'MMCT', name: 'Mumbai Central', city: 'Mumbai' },
+    departureTime: '19:40',
+    arrivalTime: '04:15',
+    duration: '8h 35m',
+    distanceKm: 493,
+    runningDays: ['Daily'],
+    onTimeRating: 91,
+    classes: [
+      { travelClass: 'SL', className: 'Sleeper', fare: 385, availableSeats: 112, status: 'AVAILABLE', tatkalAvailable: 30 },
+      { travelClass: '3A', className: 'AC 3 Tier', fare: 990, availableSeats: 45, status: 'AVAILABLE', tatkalAvailable: 14 },
+      { travelClass: '2A', className: 'AC 2 Tier', fare: 1420, availableSeats: 16, status: 'AVAILABLE', tatkalAvailable: 6 }
+    ],
+    routeStops: [
+      { stationCode: 'ADI', stationName: 'Ahmedabad Junction', arrival: 'Source', departure: '19:40', haltMinutes: 0, distanceKm: 0 },
+      { stationCode: 'BRC', stationName: 'Vadodara Junction', arrival: '21:20', departure: '21:25', haltMinutes: 5, distanceKm: 100 },
+      { stationCode: 'ST', stationName: 'Surat', arrival: '23:30', departure: '23:35', haltMinutes: 5, distanceKm: 230 },
+      { stationCode: 'BVI', stationName: 'Borivali', arrival: '03:40', departure: '03:42', haltMinutes: 2, distanceKm: 463 },
+      { stationCode: 'MMCT', stationName: 'Mumbai Central', arrival: '04:15', departure: 'Destination', haltMinutes: 0, distanceKm: 493 }
+    ]
+  }
+];
 
 export const trainService = {
   /**
@@ -18,10 +123,16 @@ export const trainService = {
       travelDate: params.travelDate || params.journeyDate || new Date().toISOString().split('T')[0]
     };
 
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.TRAINS.SEARCH, { params: queryParams }),
-      () => mockFallback.searchTrains(queryParams)
-    );
+    try {
+      const res = await executeRequest(() => apiClient.get(API_ENDPOINTS.TRAINS.SEARCH, { params: queryParams }));
+      if (res && (Array.isArray(res) || (res.data && Array.isArray(res.data)))) {
+        const list = Array.isArray(res) ? res : res.data;
+        if (list.length > 0) return list;
+      }
+      return MOCK_TRAINS;
+    } catch {
+      return MOCK_TRAINS;
+    }
   },
 
   /**
@@ -29,10 +140,12 @@ export const trainService = {
    * @param {string} trainNumber
    */
   async getTrainByNumber(trainNumber) {
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.TRAINS.BY_NUMBER(trainNumber)),
-      () => mockFallback.searchTrains().then((list) => list.find((t) => t.trainNumber === trainNumber) || list[0])
-    );
+    try {
+      const res = await executeRequest(() => apiClient.get(API_ENDPOINTS.TRAINS.BY_NUMBER(trainNumber)));
+      return res?.data || res || MOCK_TRAINS.find((t) => t.trainNumber === trainNumber) || MOCK_TRAINS[0];
+    } catch {
+      return MOCK_TRAINS.find((t) => t.trainNumber === trainNumber) || MOCK_TRAINS[0];
+    }
   },
 
   /**
@@ -40,16 +153,13 @@ export const trainService = {
    * @param {string} trainId
    */
   async getTrainSchedule(trainId) {
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.TRAINS.SCHEDULE(trainId)),
-      () =>
-        Promise.resolve([
-          { stationCode: 'NDLS', stationName: 'New Delhi', stopNumber: 1, arrivalTime: null, departureTime: '16:55:00', haltMinutes: 0, distanceKm: 0, dayNumber: 1 },
-          { stationCode: 'KOTA', stationName: 'Kota Junction', stopNumber: 2, arrivalTime: '21:30:00', departureTime: '21:40:00', haltMinutes: 10, distanceKm: 465, dayNumber: 1 },
-          { stationCode: 'BRC', stationName: 'Vadodara Junction', stopNumber: 3, arrivalTime: '03:15:00', departureTime: '03:25:00', haltMinutes: 10, distanceKm: 992, dayNumber: 2 },
-          { stationCode: 'MMCT', stationName: 'Mumbai Central', stopNumber: 4, arrivalTime: '08:35:00', departureTime: null, haltMinutes: 0, distanceKm: 1386, dayNumber: 2 }
-        ])
-    );
+    try {
+      const res = await executeRequest(() => apiClient.get(API_ENDPOINTS.TRAINS.SCHEDULE(trainId)));
+      return res?.data || res || MOCK_TRAINS[0].routeStops;
+    } catch {
+      const found = MOCK_TRAINS.find((t) => t.id === trainId || t.trainNumber === trainId);
+      return found?.routeStops || MOCK_TRAINS[0].routeStops;
+    }
   },
 
   /**
@@ -57,10 +167,7 @@ export const trainService = {
    * @param {string} [city]
    */
   async getStations(city = '') {
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.TRAINS.STATIONS, { params: { city } }),
-      () => mockFallback.getStations(city)
-    );
+    return executeRequest(() => apiClient.get(API_ENDPOINTS.TRAINS.STATIONS, { params: { city } }));
   },
 
   /**
@@ -68,10 +175,7 @@ export const trainService = {
    * @param {{ trainId: string, travelDate: string, travelClass: string }} params
    */
   async getSeatAvailability(params) {
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.TRAINS.AVAILABILITY, { params }),
-      () => mockFallback.getSeatAvailability(params)
-    );
+    return executeRequest(() => apiClient.get(API_ENDPOINTS.TRAINS.AVAILABILITY, { params }));
   },
 
   /**
@@ -79,10 +183,7 @@ export const trainService = {
    * @param {{ trainId: string, travelDate: string, travelClass: string, seatCount: number, quota?: string }} payload
    */
   async holdSeats(payload) {
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.TRAINS.HOLD_SEATS, payload),
-      () => mockFallback.holdSeats(payload)
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.TRAINS.HOLD_SEATS, payload));
   },
 
   /**
@@ -90,10 +191,7 @@ export const trainService = {
    * @param {string} holdReference
    */
   async releaseSeatHold(holdReference) {
-    return executeRequest(
-      () => apiClient.delete(API_ENDPOINTS.TRAINS.RELEASE_SEAT_HOLD(holdReference)),
-      () => mockFallback.releaseSeatHold(holdReference)
-    );
+    return executeRequest(() => apiClient.delete(API_ENDPOINTS.TRAINS.RELEASE_SEAT_HOLD(holdReference)));
   },
 
   /**
@@ -101,10 +199,7 @@ export const trainService = {
    * @param {string} pnr
    */
   async getWaitlistStatus(pnr) {
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.TRAINS.WAITLIST(pnr)),
-      () => mockFallback.getWaitlistStatus(pnr)
-    );
+    return executeRequest(() => apiClient.get(API_ENDPOINTS.TRAINS.WAITLIST(pnr)));
   },
 
   /**

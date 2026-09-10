@@ -51,7 +51,7 @@ export const ProfilePage = () => {
         <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-right">
           <span className="text-xs text-slate-500 dark:text-slate-400 block">RailConnect Wallet</span>
           <span className="text-xl font-mono font-extrabold text-emerald-600 dark:text-emerald-400 block">
-            ₹{user?.railCredits || 1450}
+            ₹{user?.railCredits ?? 0}
           </span>
           <span className="text-[10px] text-blue-600 dark:text-blue-400 font-bold block mt-0.5">Instant Refund Balance</span>
         </div>

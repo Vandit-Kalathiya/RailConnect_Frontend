@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 export const GenerationDashboardPage = ({ onNavigateTab }) => {
-  const { activeSimulation } = useSimulation();
+  const { activeSimulation, runGeneration } = useSimulation();
 
   const [horizonDays, setHorizonDays] = useState(7);
   const [mode, setMode] = useState('ON');
@@ -27,30 +27,26 @@ export const GenerationDashboardPage = ({ onNavigateTab }) => {
     e.preventDefault();
     setIsRunning(true);
     try {
-      const res = await generationApi.runGeneration(activeSimulation.id, {
+      const res = await runGeneration({
         horizonDays,
         mode,
         seed
       });
-      setGenerationResult(res);
+      setGenerationResult(res?.data || res);
     } catch (err) {
-      // Local fallback mock generation run
-      setGenerationResult({
-        id: `GEN-${Date.now().toString().slice(-4)}`,
-        status: 'COMPLETED',
-        totalCandidates: 84,
-        generatedOperations: 78,
-        rejectedOperations: 6,
-        conflictsDetected: 14,
-        conflictsResolved: 14,
-        horizonDays,
-        seed,
-        durationMs: 1420
-      });
+      setGenerationResult(null);
     } finally {
       setIsRunning(false);
     }
   };
+
+  const generatedDisplay = generationResult
+    ? `${generationResult.generatedOperations || generationResult.generatedCount || 0} / ${generationResult.totalCandidates || generationResult.candidatesCount || 0}`
+    : '--';
+
+  const conflictsDisplay = generationResult
+    ? `${generationResult.conflictsResolved || 0} / ${generationResult.conflictsDetected || generationResult.conflictsResolved || 0}`
+    : '--';
 
   return (
     <div className="space-y-6 animate-fade-in text-slate-100">
@@ -81,8 +77,8 @@ export const GenerationDashboardPage = ({ onNavigateTab }) => {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <MetricCard
           title="Generated Trains"
-          value="78 / 84"
-          subtitle="92.8% Yield"
+          value={generatedDisplay}
+          subtitle={generationResult ? 'Live Run Output' : 'Awaiting Run'}
           icon={<Cpu className="w-4 h-4" />}
           accentColor="emerald"
         />
@@ -95,8 +91,8 @@ export const GenerationDashboardPage = ({ onNavigateTab }) => {
         />
         <MetricCard
           title="Conflicts Auto-Resolved"
-          value="14 / 14"
-          subtitle="100% Resolved"
+          value={conflictsDisplay}
+          subtitle={generationResult ? 'Resolved / Detected' : 'Awaiting Run'}
           icon={<CheckCircle2 className="w-4 h-4" />}
           accentColor="purple"
         />

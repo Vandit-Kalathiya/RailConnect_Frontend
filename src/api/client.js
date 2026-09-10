@@ -12,9 +12,9 @@ export const apiClient = axios.create({
   }
 });
 
-// Simulation Service direct client (Port 4008 or Gateway fallback)
+// Simulation Service Gateway client (All traffic routes strictly through API Gateway on Port 4000)
 export const simulationApiClient = axios.create({
-  baseURL: ENV_CONFIG.SIMULATION_API_URL || ENV_CONFIG.API_BASE_URL,
+  baseURL: ENV_CONFIG.API_BASE_URL,
   timeout: ENV_CONFIG.REQUEST_TIMEOUT_MS || 15000,
   headers: {
     'Content-Type': 'application/json',
@@ -22,8 +22,11 @@ export const simulationApiClient = axios.create({
   }
 });
 
-const isPublicAuthEndpoint = (url = '') => {
-  const publicPaths = [
+export const isPublicEndpoint = (url = '') => {
+  if (!url) return false;
+  const path = url.split('?')[0];
+
+  const publicPrefixes = [
     '/api/v1/auth/login',
     '/api/v1/auth/register',
     '/api/v1/auth/mfa/verify',
@@ -32,20 +35,38 @@ const isPublicAuthEndpoint = (url = '') => {
     '/api/v1/auth/verify-email',
     '/api/v1/auth/forgot-password',
     '/api/v1/auth/reset-password',
-    '/api/v1/auth/refresh'
+    '/api/v1/auth/refresh',
+    '/api/v1/trains',
+    '/api/v1/stations',
+    '/api/v1/availability',
+    '/api/v1/catalog',
+    '/api/v1/waitlist',
+    '/api/v1/rac',
+    '/api/v1/inventory',
+    '/api/v1/feedback/train',
+    '/actuator'
   ];
-  return publicPaths.some((p) => url.includes(p));
+
+  return publicPrefixes.some((prefix) => path.startsWith(prefix) || path.includes(prefix));
 };
 
 const attachInterceptors = (client) => {
-  // Request interceptor: Attach JWT token and Correlation ID
+  // Request interceptor: Attach JWT token, correlation ID, and guard unauthenticated calls to protected routes
   client.interceptors.request.use(
     (config) => {
-      const isPublic = isPublicAuthEndpoint(config.url);
+      const isPublic = isPublicEndpoint(config.url);
       const token = tokenManager.getAccessToken();
 
-      // Only attach Authorization header for authenticated endpoints
-      if (token && !isPublic) {
+      // If endpoint requires authentication and user has no access token, prevent network request
+      if (!isPublic && !token) {
+        const authGuardErr = new Error(`[AuthGuard] Protected request to '${config.url}' cancelled: User is not authenticated.`);
+        authGuardErr.isAuthGuard = true;
+        authGuardErr.status = 401;
+        return Promise.reject(authGuardErr);
+      }
+
+      // Attach Authorization header for authenticated endpoints
+      if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
 
@@ -73,10 +94,15 @@ const attachInterceptors = (client) => {
       return response.data;
     },
     async (error) => {
+      // If error was intercepted by client AuthGuard, reject cleanly without attempting refresh
+      if (error?.isAuthGuard) {
+        return Promise.reject(error);
+      }
+
       const originalRequest = error.config;
 
       // Handle 401 Unauthorized for token refresh
-      if (error.response && error.response.status === 401 && !originalRequest._retry) {
+      if (error.response && error.response.status === 401 && originalRequest && !originalRequest._retry) {
         originalRequest._retry = true;
         const refreshToken = tokenManager.getRefreshToken();
         if (refreshToken) {

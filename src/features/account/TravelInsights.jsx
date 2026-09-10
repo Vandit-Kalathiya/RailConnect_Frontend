@@ -3,9 +3,11 @@ import { aiService } from '../../services/api/ai.service.js';
 import { Sparkles, RefreshCw, Train, ArrowRight, MapPin, TrendingUp, Zap, Award } from 'lucide-react';
 import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
 import { useUI } from '../../context/UIContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 
 export const TravelInsights = () => {
   const { navigateTo } = useUI();
+  const { isAuthenticated } = useAuth();
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -18,6 +20,11 @@ export const TravelInsights = () => {
   ];
 
   const fetchRecommendations = useCallback(async () => {
+    if (!isAuthenticated) {
+      setLoading(false);
+      setRecommendations([]);
+      return;
+    }
     try {
       setLoading(true);
       const res = await aiService.getRecommendations();
@@ -29,11 +36,16 @@ export const TravelInsights = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAuthenticated]);
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      setLoading(false);
+      setRecommendations([]);
+      return;
+    }
     fetchRecommendations();
-  }, [fetchRecommendations]);
+  }, [isAuthenticated, fetchRecommendations]);
 
   const handleRefresh = async () => {
     try {

@@ -3,6 +3,7 @@ import { tokenManager } from '../services/http/tokenManager.js';
 import { authApi } from '../features/auth/api/authApi.js';
 import { userService } from '../services/api/user.service.js';
 import { wsService } from '../services/websocket/stompClient.js';
+import { toast } from '../utils/toast.js';
 import {
   isAdmin as _isAdmin,
   isOperator as _isOperator,
@@ -186,6 +187,7 @@ export const AuthProvider = ({ children }) => {
       if (response && response.mfaRequired) {
         setIsMfaRequired(true);
         setMfaSessionToken(response.mfaSessionToken);
+        toast.info('2FA Verification Required', 'Please enter your TOTP authenticator code.');
         return response;
       }
 
@@ -252,54 +254,11 @@ export const AuthProvider = ({ children }) => {
         }
 
         wsService.connect();
+        toast.success('Welcome back!', `Signed in as ${displayName}`);
       }
       return response;
     } catch (err) {
-      // Fallback local demo login if backend is unreachable
-      if (credentials.password) {
-        const isAdminCreds = credentials.identifier && credentials.identifier.toLowerCase().includes('admin');
-        const isOperatorCreds = credentials.identifier && credentials.identifier.toLowerCase().includes('operator');
-        const isDispatcherCreds = credentials.identifier && credentials.identifier.toLowerCase().includes('dispatch');
-        const isSupportCreds = credentials.identifier && credentials.identifier.toLowerCase().includes('support');
-        const isAnalystCreds = credentials.identifier && credentials.identifier.toLowerCase().includes('analyst');
-
-        const fallbackRole = isAdminCreds
-          ? ROLES.ADMIN
-          : isOperatorCreds
-          ? ROLES.OPERATOR
-          : isDispatcherCreds
-          ? ROLES.DISPATCHER
-          : isSupportCreds
-          ? ROLES.SUPPORT
-          : isAnalystCreds
-          ? ROLES.ANALYST
-          : ROLES.USER;
-
-        const fallbackRoles = fallbackRole === ROLES.USER
-          ? [ROLES.USER]
-          : [ROLES.USER, fallbackRole];
-
-        const email = credentials.identifier || 'passenger@railconnect.io';
-        const displayName = formatDisplayName(null, email);
-
-        const fallbackUser = {
-          id: 'usr_local_' + fallbackRole.toLowerCase().replace('role_', ''),
-          email,
-          fullName: displayName,
-          phoneNumber: '+919876543210',
-          roles: fallbackRoles,
-          role: fallbackRole,
-          status: 'ACTIVE',
-          emailVerified: true,
-          mfaEnabled: false
-        };
-        tokenManager.setTokens('mock_access_token_demo', 'mock_refresh_token_demo');
-        setUser(fallbackUser);
-        setIsAuthenticated(true);
-        localStorage.setItem('rc_user_profile', JSON.stringify(fallbackUser));
-        wsService.connect();
-        return { accessToken: 'mock_access_token_demo', user: fallbackUser };
-      }
+      toast.error('Login Failed', err.message || 'Invalid username or password.');
       throw err;
     } finally {
       setIsLoading(false);
@@ -371,8 +330,12 @@ export const AuthProvider = ({ children }) => {
         }
 
         wsService.connect();
+        toast.success('Two-Factor Authentication Succeeded', 'Identity verified.');
       }
       return response;
+    } catch (err) {
+      toast.error('2FA Verification Failed', err.message || 'Invalid or expired code.');
+      throw err;
     } finally {
       setIsLoading(false);
     }
@@ -382,14 +345,25 @@ export const AuthProvider = ({ children }) => {
     setIsLoading(true);
     try {
       const response = await authApi.register(payload);
+      toast.success('Registration Successful', 'Account created! You can now log in.');
       return response;
+    } catch (err) {
+      toast.error('Registration Failed', err.message || 'Unable to complete signup.');
+      throw err;
     } finally {
       setIsLoading(false);
     }
   };
 
   const requestOtp = async (payload) => {
-    return authApi.requestOtp(payload);
+    try {
+      const res = await authApi.requestOtp(payload);
+      toast.info('OTP Sent', 'One-time passcode has been sent to your device.');
+      return res;
+    } catch (err) {
+      toast.error('OTP Request Failed', err.message || 'Failed to dispatch OTP.');
+      throw err;
+    }
   };
 
   const verifyOtp = async (payload) => {
@@ -420,40 +394,83 @@ export const AuthProvider = ({ children }) => {
         setUser(updatedUser);
         localStorage.setItem('rc_user_profile', JSON.stringify(updatedUser));
         wsService.connect();
+        toast.success('OTP Verified', `Signed in as ${displayName}`);
       }
       return response;
+    } catch (err) {
+      toast.error('OTP Verification Failed', err.message || 'Invalid or expired OTP.');
+      throw err;
     } finally {
       setIsLoading(false);
     }
   };
 
   const verifyEmail = async (token) => {
-    const res = await authApi.verifyEmail(token);
-    setUser((prev) => (prev ? { ...prev, emailVerified: true } : null));
-    return res;
+    try {
+      const res = await authApi.verifyEmail(token);
+      setUser((prev) => (prev ? { ...prev, emailVerified: true } : null));
+      toast.success('Email Verified', 'Your email address is now verified.');
+      return res;
+    } catch (err) {
+      toast.error('Email Verification Failed', err.message || 'Invalid verification link.');
+      throw err;
+    }
   };
 
   const forgotPassword = async (email) => {
-    return authApi.forgotPassword(email);
+    try {
+      const res = await authApi.forgotPassword(email);
+      toast.info('Reset Instructions Sent', 'Please check your email for password reset instructions.');
+      return res;
+    } catch (err) {
+      toast.error('Password Reset Failed', err.message || 'Could not process password reset.');
+      throw err;
+    }
   };
 
   const resetPassword = async (payload) => {
-    return authApi.resetPassword(payload);
+    try {
+      const res = await authApi.resetPassword(payload);
+      toast.success('Password Reset Successful', 'Your password was updated. Please log in.');
+      return res;
+    } catch (err) {
+      toast.error('Password Reset Failed', err.message || 'Failed to update password.');
+      throw err;
+    }
   };
 
   const setupMfa = useCallback(async () => {
-    return authApi.setupMfa();
+    try {
+      const res = await authApi.setupMfa();
+      toast.info('MFA Secret Generated', 'Scan the QR code with your authenticator app.');
+      return res;
+    } catch (err) {
+      toast.error('MFA Setup Failed', err.message || 'Unable to generate MFA setup keys.');
+      throw err;
+    }
   }, []);
 
   const confirmMfa = useCallback(async (code) => {
-    const backupCodes = await authApi.confirmMfa({ code });
-    setUser((prev) => (prev ? { ...prev, mfaEnabled: true } : null));
-    return backupCodes;
+    try {
+      const backupCodes = await authApi.confirmMfa({ code });
+      setUser((prev) => (prev ? { ...prev, mfaEnabled: true } : null));
+      toast.success('Two-Factor Authentication Active', 'MFA has been enabled on your account.');
+      return backupCodes;
+    } catch (err) {
+      toast.error('MFA Confirmation Failed', err.message || 'Incorrect verification code.');
+      throw err;
+    }
   }, []);
 
   const disableMfa = useCallback(async (payload) => {
-    await authApi.disableMfa(payload);
-    setUser((prev) => (prev ? { ...prev, mfaEnabled: false } : null));
+    try {
+      await authApi.disableMfa(payload);
+      setUser((prev) => (prev ? { ...prev, mfaEnabled: false } : null));
+      toast.warning('2FA Disabled', 'Two-Factor Authentication has been removed.');
+    } catch (err) {
+      toast.error('Failed to Disable 2FA', err.message || 'Could not disable MFA.');
+      throw err;
+    }
   }, []);
 
   const logout = async () => {
@@ -472,6 +489,7 @@ export const AuthProvider = ({ children }) => {
         ch.postMessage('LOGOUT');
         ch.close();
       }
+      toast.info('Session Ended', 'You have been logged out.');
     }
   };
 
@@ -483,6 +501,7 @@ export const AuthProvider = ({ children }) => {
       setUser(null);
       setIsAuthenticated(false);
       wsService.disconnect();
+      toast.info('All Sessions Terminated', 'Signed out from all active devices.');
     }
   };
 

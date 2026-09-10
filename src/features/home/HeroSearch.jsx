@@ -3,35 +3,39 @@ import { useBooking } from '../../context/BookingContext.jsx';
 import { useUI } from '../../context/UIContext.jsx';
 import { StationAutocomplete } from './StationAutocomplete.jsx';
 import { Button } from '../../components/ui/Button.jsx';
-import { Select } from '../../components/ui/Select.jsx';
-import { TRAIN_CLASSES, QUOTAS } from '../../constants/index.js';
+import { TRAVEL_CLASSES, QUOTA_TYPES } from '../../constants/index.js';
 import { 
   ArrowLeftRight, 
   Calendar, 
-  Users, 
   ShieldCheck, 
   Sparkles, 
   Zap, 
   Search,
   CheckCircle2, 
   Clock,
-  Layers
+  Layers,
+  Flame,
+  TrendingDown,
+  TrendingUp
 } from 'lucide-react';
 
 export const HeroSearch = () => {
   const { searchParams, setSearchParams } = useBooking();
-  const { setCurrentView, setIsAICopilotOpen } = useUI();
+  const { setCurrentView } = useUI();
 
   const [fromStation, setFromStation] = useState(searchParams.fromStation);
   const [toStation, setToStation] = useState(searchParams.toStation);
-  const [journeyDate, setJourneyDate] = useState(searchParams.journeyDate || '2026-08-22');
+  const [journeyDate, setJourneyDate] = useState(searchParams.journeyDate || '2026-08-28');
   const [travelClass, setTravelClass] = useState(searchParams.travelClass || 'ALL');
   const [quota, setQuota] = useState(searchParams.quota || 'GN');
+  const [isSwapping, setIsSwapping] = useState(false);
 
   const handleSwapStations = () => {
+    setIsSwapping(true);
     const temp = fromStation;
     setFromStation(toStation);
     setToStation(temp);
+    setTimeout(() => setIsSwapping(false), 300);
   };
 
   const handleQuickDate = (offsetDays) => {
@@ -40,6 +44,21 @@ export const HeroSearch = () => {
     const dateStr = date.toISOString().split('T')[0];
     setJourneyDate(dateStr);
   };
+
+  // Determine dynamic demand badge for selected date
+  const getDemandSurgeInfo = (dateStr) => {
+    if (!dateStr) return { label: 'Regular Demand', badge: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300', icon: <Clock className="w-3 h-3 text-blue-500" /> };
+    const day = new Date(dateStr).getDay();
+    if (day === 5 || day === 0) { // Friday or Sunday
+      return { label: 'Peak Travel • Fast Filling', badge: 'bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900', icon: <Flame className="w-3 h-3 text-rose-500" /> };
+    } else if (day === 6) {
+      return { label: 'Weekend Rush', badge: 'bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900', icon: <TrendingUp className="w-3 h-3 text-amber-500" /> };
+    } else {
+      return { label: 'Optimal Availability • Low Surge', badge: 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900', icon: <TrendingDown className="w-3 h-3 text-emerald-500" /> };
+    }
+  };
+
+  const demandInfo = getDemandSurgeInfo(journeyDate);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -54,54 +73,44 @@ export const HeroSearch = () => {
     setCurrentView('SEARCH_RESULTS');
   };
 
-  const classOptions = [
-    { value: 'ALL', label: 'All Classes', badge: 'Popular', sublabel: 'Vande Bharat / AC / Sleeper' },
-    ...Object.entries(TRAIN_CLASSES).map(([code, val]) => ({
-      value: code,
-      label: `${val.name} (${code})`,
-      badge: code,
-      sublabel: `${val.berthsPerCoach || 72} berths capacity`
-    }))
-  ];
-
   return (
     <div className="w-full relative">
-      {/* Background Decorative Blur Orbs */}
-      <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-full max-w-4xl h-64 bg-gradient-to-r from-blue-400/10 dark:from-blue-600/10 via-indigo-400/10 dark:via-indigo-600/10 to-sky-400/10 dark:to-sky-600/10 blur-3xl pointer-events-none rounded-full" />
+      {/* Background Decorative Glow */}
+      <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-full max-w-4xl h-64 bg-gradient-to-r from-blue-500/15 dark:from-blue-600/15 via-indigo-500/15 dark:via-indigo-600/15 to-cyan-500/15 dark:to-cyan-600/15 blur-3xl pointer-events-none rounded-full" />
 
       <div className="relative max-w-5xl mx-auto">
-        {/* Main Search Panel Container */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-8 shadow-xl shadow-slate-200/50 dark:shadow-none transition-colors">
-          {/* Top Quick Quotas & Class Selector Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-6 border-b border-slate-100 dark:border-slate-800">
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-              <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mr-1">
-                Booking Type:
+        {/* Main Glassmorphic Search Panel */}
+        <div className="bg-white/95 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-8 shadow-2xl shadow-slate-200/50 dark:shadow-none transition-colors">
+          {/* Top Quota Selection Chips */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+              <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mr-1 shrink-0">
+                Quota:
               </span>
-              {Object.entries(QUOTAS).map(([key, val]) => (
+              {QUOTA_TYPES.map((q) => (
                 <button
-                  key={key}
+                  key={q.code}
                   type="button"
-                  onClick={() => setQuota(key)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    quota === key
-                      ? 'bg-blue-600 dark:bg-blue-500 text-white shadow-sm shadow-blue-500/20'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white'
+                  onClick={() => setQuota(q.code)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
+                    quota === q.code
+                      ? 'bg-blue-600 dark:bg-blue-500 text-white shadow-sm shadow-blue-500/30 ring-2 ring-blue-500/20'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
-                  {val.label}
+                  {q.label}
                 </button>
               ))}
             </div>
 
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">
               <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>100% Guaranteed Refund Protected</span>
+              <span>100% PRS Guaranteed Ticket Verification</span>
             </div>
           </div>
 
           {/* Form Content */}
-          <form onSubmit={handleSearchSubmit} className="mt-6 space-y-6">
+          <form onSubmit={handleSearchSubmit} className="mt-5 space-y-5">
             {/* Stations Row */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end relative">
               {/* Origin Station */}
@@ -110,19 +119,19 @@ export const HeroSearch = () => {
                   label="From Station"
                   value={fromStation}
                   onChange={setFromStation}
-                  placeholder="Departure city or station..."
+                  placeholder="Departure station or city..."
                 />
               </div>
 
-              {/* Swap Button (Centered cleanly with inputs) */}
+              {/* Swap Button (180deg animated rotation) */}
               <div className="lg:col-span-2 flex justify-center items-center py-1 lg:py-0 -my-2 lg:my-0 z-10">
                 <button
                   type="button"
                   onClick={handleSwapStations}
                   className="w-11 h-11 rounded-2xl bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 border-2 border-slate-200 dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-500 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 shadow-md flex items-center justify-center transition-all cursor-pointer group active:scale-90"
-                  title="Swap Origin and Destination"
+                  title="Swap Origin and Destination Stations"
                 >
-                  <ArrowLeftRight className="w-4 h-4 group-hover:rotate-180 transition-transform duration-300" />
+                  <ArrowLeftRight className={`w-4 h-4 transition-transform duration-300 ${isSwapping ? 'rotate-180 text-blue-600' : 'group-hover:rotate-180'}`} />
                 </button>
               </div>
 
@@ -132,18 +141,57 @@ export const HeroSearch = () => {
                   label="To Station"
                   value={toStation}
                   onChange={setToStation}
-                  placeholder="Destination city or station..."
+                  placeholder="Destination station or city..."
                 />
               </div>
             </div>
 
-            {/* Dates & Preferences Row */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
-              {/* Departure Date */}
-              <div className="lg:col-span-5">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">
-                  Date of Journey
-                </label>
+            {/* Travel Class Filter Chips */}
+            <div className="space-y-1.5 pt-1">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                Select Travel Class:
+              </label>
+              <div className="flex items-center gap-2 overflow-x-auto pb-1.5 scrollbar-none">
+                {TRAVEL_CLASSES.map((cls) => {
+                  const isSelected = travelClass === cls.code;
+                  return (
+                    <button
+                      key={cls.code}
+                      type="button"
+                      onClick={() => setTravelClass(cls.code)}
+                      className={`px-3.5 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 border ${
+                        isSelected
+                          ? 'bg-blue-600 dark:bg-blue-500 text-white border-blue-600 dark:border-blue-500 shadow-sm shadow-blue-500/30'
+                          : 'bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      <Layers className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : 'text-blue-500'}`} />
+                      <span>{cls.code === 'ALL' ? 'All Classes' : cls.code}</span>
+                      {cls.code !== 'ALL' && (
+                        <span className={`text-[10px] font-normal ${isSelected ? 'text-blue-100' : 'text-slate-400'}`}>
+                          ({cls.label.split(' ')[0]})
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Journey Date & Submit CTA Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end pt-1">
+              {/* Date of Journey with Dynamic Demand Badge */}
+              <div className="lg:col-span-8 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                    Date of Journey
+                  </label>
+                  <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${demandInfo.badge}`}>
+                    {demandInfo.icon}
+                    <span>{demandInfo.label}</span>
+                  </div>
+                </div>
+
                 <div className="relative">
                   <div className="absolute left-3.5 top-3.5 text-slate-400 dark:text-slate-500 pointer-events-none">
                     <Calendar className="w-4 h-4" />
@@ -158,20 +206,8 @@ export const HeroSearch = () => {
                 </div>
               </div>
 
-              {/* Travel Class - Custom Dropdown */}
-              <div className="lg:col-span-4">
-                <Select
-                  label="Preferred Class"
-                  size="lg"
-                  value={travelClass}
-                  onChange={(e) => setTravelClass(e.target.value)}
-                  options={classOptions}
-                  leftIcon={<Layers className="w-4 h-4" />}
-                />
-              </div>
-
               {/* Submit CTA */}
-              <div className="sm:col-span-2 lg:col-span-3">
+              <div className="sm:col-span-2 lg:col-span-4">
                 <Button
                   type="submit"
                   variant="primary"
@@ -179,12 +215,12 @@ export const HeroSearch = () => {
                   className="w-full h-12 shadow-lg shadow-blue-500/25 text-sm font-bold"
                   rightIcon={<Search className="w-4 h-4" />}
                 >
-                  Search Trains
+                  Search Available Trains
                 </Button>
               </div>
             </div>
 
-            {/* Quick Date Shortcut Pills */}
+            {/* Quick Date Shortcut Pills & PRS Sync Badge */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-slate-400 dark:text-slate-500 font-medium">Quick Dates:</span>
@@ -213,10 +249,10 @@ export const HeroSearch = () => {
 
               <div className="flex items-center gap-3 text-slate-500 dark:text-slate-400">
                 <span className="flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Free Cancellation Option
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Free Cancellation
                 </span>
-                <span className="hidden sm:flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" /> Live PRS Sync
+                <span className="flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5 text-violet-500" /> AI Intelligent Allocation
                 </span>
               </div>
             </div>
@@ -226,3 +262,5 @@ export const HeroSearch = () => {
     </div>
   );
 };
+
+export default HeroSearch;

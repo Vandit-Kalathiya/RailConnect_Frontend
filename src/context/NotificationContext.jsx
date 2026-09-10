@@ -5,6 +5,8 @@ import { wsService } from '../services/websocket/stompClient.js';
 import { useAuth } from './AuthContext.jsx';
 import { parseNotificationContent } from '../utils/notificationParser.js';
 
+import { toast } from '../utils/toast.js';
+
 const NotificationContext = createContext(null);
 
 // Helper to normalize and sanitize raw notification payloads from REST/WebSocket/Email templates
@@ -60,19 +62,24 @@ export const NotificationProvider = ({ children }) => {
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
-  const showToast = useCallback((type, title, description = '') => {
-    const id = `toast-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
-    const newToast = { id, type, title, description };
-    setToasts((prev) => [...prev, newToast]);
-
-    setTimeout(() => {
-      removeToast(id);
-    }, 4500);
-  }, []);
-
   const removeToast = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
+
+  const showToast = useCallback((type, title, description = '') => {
+    toast.show(type, title, description);
+  }, []);
+
+  // Listen to Global Toast Emitter
+  useEffect(() => {
+    const unsub = toast.subscribe((newToast) => {
+      setToasts((prev) => [...prev, newToast]);
+      setTimeout(() => {
+        removeToast(newToast.id);
+      }, 5000);
+    });
+    return unsub;
+  }, [removeToast]);
 
   // Dynamic Toast Dispatcher (Section 2.3)
   const handleIncomingNotification = useCallback((notification) => {
@@ -240,7 +247,6 @@ export const NotificationProvider = ({ children }) => {
   useEffect(() => {
     if (!isAuthenticated) {
       setNotifications([]);
-      setToasts([]);
     }
   }, [isAuthenticated]);
 

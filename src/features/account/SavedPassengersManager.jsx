@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/Button.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
 import { Input, Select } from '../../components/ui/Input.jsx';
 import { BERTH_PREFERENCES, FOOD_PREFERENCES } from '../../constants/index.js';
+import { toast } from '../../utils/toast.js';
 import { UserCheck, Plus, Trash2, Edit2, ShieldCheck, User } from 'lucide-react';
 
 export const SavedPassengersManager = () => {
@@ -23,7 +24,10 @@ export const SavedPassengersManager = () => {
 
   const handleAddPassenger = async (e) => {
     e.preventDefault();
-    if (!formData.name || !formData.age) return;
+    if (!formData.name || !formData.age) {
+      toast.error('Validation Error', 'Please enter passenger name and age.');
+      return;
+    }
 
     const newPsg = {
       id: `PSG-${Date.now()}`,
@@ -34,6 +38,7 @@ export const SavedPassengersManager = () => {
     if (addSavedPassenger) {
       await addSavedPassenger(newPsg);
     }
+    toast.success('Passenger Saved', `${formData.name} added to saved co-travelers.`);
     setIsAddModalOpen(false);
     setFormData({
       name: '',
@@ -47,10 +52,12 @@ export const SavedPassengersManager = () => {
   };
 
   const handleRemove = async (id) => {
+    const target = passengers.find((p) => p.id === id);
     setPassengers((prev) => prev.filter((p) => p.id !== id));
     if (removeSavedPassenger) {
       await removeSavedPassenger(id);
     }
+    toast.info('Passenger Removed', `${target?.name || 'Co-traveler'} removed from saved profiles.`);
   };
 
   return (
@@ -76,46 +83,56 @@ export const SavedPassengersManager = () => {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        {passengers.map((p) => (
-          <div
-            key={p.id}
-            className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 rounded-2xl p-4 transition-all space-y-3 relative group"
-          >
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/70 text-blue-700 dark:text-blue-300 font-bold flex items-center justify-center text-xs">
-                  {p.name.charAt(0)}
+      {passengers.length === 0 ? (
+        <div className="text-center py-8 px-4 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
+          <User className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+          <p className="text-sm font-bold text-slate-700 dark:text-slate-300">No Saved Co-Travelers</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
+            You haven't saved any family or co-traveler profiles yet. Add travelers to enable 1-click autofill during Tatkal and general bookings.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {passengers.map((p) => (
+            <div
+              key={p.id}
+              className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 rounded-2xl p-4 transition-all space-y-3 relative group"
+            >
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/70 text-blue-700 dark:text-blue-300 font-bold flex items-center justify-center text-xs">
+                    {p.name.charAt(0)}
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">{p.name}</h4>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">{p.age} yrs • {p.gender}</span>
+                  </div>
                 </div>
-                <div>
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">{p.name}</h4>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">{p.age} yrs • {p.gender}</span>
-                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleRemove(p.id)}
+                  className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 p-1 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                  title="Remove"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => handleRemove(p.id)}
-                className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 p-1 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                title="Remove"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <div className="text-[11px] text-slate-600 dark:text-slate-400 pt-2 border-t border-slate-200/80 dark:border-slate-700 space-y-1">
-              <div className="flex justify-between">
-                <span>Berth Pref:</span>
-                <span className="font-bold text-slate-900 dark:text-white">{p.berthPreference?.replace('_', ' ')}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Meal Pref:</span>
-                <span className="font-bold text-slate-900 dark:text-white">{p.foodPreference}</span>
+              <div className="text-[11px] text-slate-600 dark:text-slate-400 pt-2 border-t border-slate-200/80 dark:border-slate-700 space-y-1">
+                <div className="flex justify-between">
+                  <span>Berth Pref:</span>
+                  <span className="font-bold text-slate-900 dark:text-white">{p.berthPreference?.replace('_', ' ')}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Meal Pref:</span>
+                  <span className="font-bold text-slate-900 dark:text-white">{p.foodPreference}</span>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Add Modal */}
       <Modal

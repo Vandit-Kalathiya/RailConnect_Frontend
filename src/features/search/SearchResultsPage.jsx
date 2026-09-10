@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { useBooking } from '../../context/BookingContext.jsx';
 import { trainService } from '../../services/api/trainService.js';
 import { SearchSummaryBar } from './SearchSummaryBar.jsx';
@@ -15,15 +17,17 @@ import {
   Scale, 
   Train, 
   CheckCircle2, 
-  Filter,
-  X,
-  Clock,
-  Zap,
-  TrendingDown,
-  ShieldCheck
+  Filter, 
+  X, 
+  Clock, 
+  Zap, 
+  TrendingDown, 
+  ShieldCheck 
 } from 'lucide-react';
 
 export const SearchResultsPage = () => {
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const { searchParams, selectTrainForBooking } = useBooking();
   const [trains, setTrains] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -246,7 +250,14 @@ export const SearchResultsPage = () => {
         train={detailsTrain}
         isOpen={Boolean(detailsTrain)}
         onClose={() => setDetailsTrain(null)}
-        onSelectBooking={(train) => selectTrainForBooking(train, '3A')}
+        onSelectBooking={(train) => {
+          selectTrainForBooking(train, '3A');
+          if (!isAuthenticated) {
+            navigate('/login?returnUrl=' + encodeURIComponent('/booking'));
+            return;
+          }
+          navigate('/booking');
+        }}
       />
 
       {/* Train Compare Modal */}
@@ -255,7 +266,14 @@ export const SearchResultsPage = () => {
         isOpen={isCompareModalOpen}
         onClose={() => setIsCompareModalOpen(false)}
         onRemoveTrain={(id) => setCompareTrains((p) => p.filter((t) => t.id !== id))}
-        onSelectBooking={(train) => selectTrainForBooking(train, '3A')}
+        onSelectBooking={(train) => {
+          selectTrainForBooking(train, '3A');
+          if (!isAuthenticated) {
+            navigate('/login?returnUrl=' + encodeURIComponent('/booking'));
+            return;
+          }
+          navigate('/booking');
+        }}
       />
     </div>
   );

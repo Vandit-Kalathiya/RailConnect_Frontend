@@ -4,7 +4,6 @@
 
 import { apiClient, executeRequest } from '../http/apiClient.js';
 import { API_ENDPOINTS } from '../../config/api.endpoints.js';
-import { mockFallback } from '../http/mockFallback.js';
 
 export const bookingService = {
   /**
@@ -41,10 +40,7 @@ export const bookingService = {
       }))
     };
 
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.BOOKINGS.CREATE, formattedPayload),
-      () => mockFallback.createBooking(formattedPayload)
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.BOOKINGS.CREATE, formattedPayload));
   },
 
   /**
@@ -53,10 +49,7 @@ export const bookingService = {
    */
   async getBookingByPnr(pnr) {
     const cleanPnr = (pnr || '').replace(/[\s-]/g, '');
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.BOOKINGS.PNR_STATUS(cleanPnr)),
-      () => mockFallback.getBookingByPnr(cleanPnr)
-    );
+    return executeRequest(() => apiClient.get(API_ENDPOINTS.BOOKINGS.PNR_STATUS(cleanPnr)));
   },
 
   /**
@@ -65,10 +58,7 @@ export const bookingService = {
    * @param {number} [size=10]
    */
   async getUserBookings(page = 0, size = 10) {
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.BOOKINGS.USER_BOOKINGS, { params: { page, size } }),
-      () => mockFallback.getUserBookings(page, size)
-    );
+    return executeRequest(() => apiClient.get(API_ENDPOINTS.BOOKINGS.USER_BOOKINGS, { params: { page, size } }));
   },
 
   /**
@@ -76,7 +66,7 @@ export const bookingService = {
    */
   async getMyTrips() {
     const res = await this.getUserBookings(0, 50);
-    return res.content || res;
+    return res?.content || res || [];
   },
 
   /**
@@ -86,10 +76,7 @@ export const bookingService = {
    */
   async cancelBooking(pnr, options = {}) {
     const cleanPnr = (pnr || '').replace(/[\s-]/g, '');
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.BOOKINGS.CANCEL(cleanPnr), options),
-      () => mockFallback.cancelBooking(cleanPnr, options.reason)
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.BOOKINGS.CANCEL(cleanPnr), options));
   },
 
   /**

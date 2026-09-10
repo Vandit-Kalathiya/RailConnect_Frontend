@@ -28,8 +28,7 @@ class SimulationWebSocketClient {
       return;
     }
 
-    const token = tokenManager.getAccessToken();
-    const wsUrl = customUrl || ENV_CONFIG.WS_SIMULATION_URL || 'http://localhost:4008/ws/simulation';
+    const wsUrl = customUrl || ENV_CONFIG.WS_SIMULATION_URL || 'http://localhost:4000/ws/simulation';
 
     this.isConnecting = true;
 

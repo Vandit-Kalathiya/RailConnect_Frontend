@@ -12,12 +12,9 @@ import {
   Activity, 
   Bell, 
   ChevronDown, 
-  Sun, 
-  Moon, 
   ShieldAlert, 
   Shield,
   ArrowLeft,
-  Server,
   Radio,
   Clock
 } from 'lucide-react';
@@ -32,7 +29,7 @@ export const OpsTopBar = () => {
     simStatus, 
     wsConnected, 
     systemHealth, 
-    operationalAlerts,
+    operationalAlerts = [],
     startSimulation, 
     pauseSimulation, 
     resumeSimulation, 
@@ -42,7 +39,7 @@ export const OpsTopBar = () => {
     aiSafeMode
   } = useSimulation();
 
-  const { theme, toggleTheme, setCurrentView } = useUI();
+  const { setCurrentView } = useUI();
   const { user } = useAuth();
 
   const [isSimDropdownOpen, setIsSimDropdownOpen] = useState(false);
@@ -82,31 +79,33 @@ export const OpsTopBar = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#0B1120] text-slate-100 border-b border-slate-800/80 shadow-md">
-      <div className="px-4 py-2.5 flex items-center justify-between gap-4">
-        {/* Left: Simulation Name & Status Badge */}
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-blue-600/90 flex items-center justify-center text-white shadow-sm shadow-blue-500/20">
-              <Radio className="w-3.5 h-3.5 animate-pulse" />
+    <header className="sticky top-0 z-40 w-full bg-[#080D1A] text-slate-100 border-b border-slate-800/90 shadow-lg select-none">
+      <div className="px-3 sm:px-4 py-2 flex items-center justify-between gap-2 sm:gap-4 max-w-[1920px] mx-auto">
+        
+        {/* Left Section: Branding & Simulation Selector */}
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0">
+          {/* Mission Control Brand */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20 ring-1 ring-white/10">
+              <Radio className="w-4 h-4 animate-pulse text-cyan-300" />
             </div>
-            <div className="hidden sm:block">
-              <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400 block leading-none">
+            <div className="hidden xl:block">
+              <span className="text-[9px] uppercase tracking-wider font-extrabold text-blue-400 block leading-none">
                 Mission Control
               </span>
-              <span className="font-extrabold text-sm tracking-tight text-white leading-none">
-                RailConnect <span className="text-blue-400 font-mono text-xs">OPS-CORE</span>
+              <span className="font-black text-sm tracking-tight text-white leading-none flex items-center gap-1 mt-0.5">
+                RailConnect <span className="text-[10px] px-1 py-0.2 rounded bg-blue-950 text-blue-300 border border-blue-800/80 font-mono font-bold">OPS-CORE</span>
               </span>
             </div>
           </div>
 
-          <div className="h-6 w-px bg-slate-800 hidden md:block" />
+          <div className="h-5 w-px bg-slate-800 hidden xl:block" />
 
           {/* Simulation Switcher Dropdown */}
           <div className="relative min-w-0" ref={simDropdownRef}>
             <button
               onClick={() => setIsSimDropdownOpen(!isSimDropdownOpen)}
-              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-slate-200 transition-colors cursor-pointer max-w-[260px] sm:max-w-xs md:max-w-md truncate"
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/70 text-xs font-semibold text-slate-200 transition-all cursor-pointer max-w-[180px] xs:max-w-[220px] sm:max-w-[280px] md:max-w-[340px]"
             >
               <span
                 className={`w-2 h-2 rounded-full shrink-0 ${
@@ -117,16 +116,16 @@ export const OpsTopBar = () => {
                     : 'bg-slate-400'
                 }`}
               />
-              <span className="truncate">{activeSimulation.name}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span className="truncate text-left text-xs text-slate-100">{activeSimulation?.name || 'Simulation Corridor'}</span>
+              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform ${isSimDropdownOpen ? 'rotate-180 text-blue-400' : ''}`} />
             </button>
 
             {isSimDropdownOpen && (
               <div className="absolute left-0 mt-1.5 w-80 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl p-2 z-50 animate-fade-in">
                 <div className="px-2 py-1 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                  Available Simulations
+                  Available Corridors & Simulations
                 </div>
-                <div className="space-y-1 mt-1">
+                <div className="space-y-1 mt-1 max-h-64 overflow-y-auto">
                   {simulationsList.map((sim) => (
                     <button
                       key={sim.id}
@@ -135,14 +134,14 @@ export const OpsTopBar = () => {
                         setIsSimDropdownOpen(false);
                       }}
                       className={`w-full flex items-center justify-between p-2 rounded-lg text-xs font-medium text-left transition-colors cursor-pointer ${
-                        sim.id === activeSimulation.id
+                        sim.id === activeSimulation?.id
                           ? 'bg-blue-600 text-white font-bold'
                           : 'text-slate-300 hover:bg-slate-800'
                       }`}
                     >
                       <span className="truncate pr-2">{sim.name}</span>
                       <span
-                        className={`text-[9px] px-1.5 py-0.5 rounded font-mono font-bold uppercase ${
+                        className={`text-[9px] px-1.5 py-0.5 rounded font-mono font-bold uppercase shrink-0 ${
                           sim.status === 'RUNNING'
                             ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
                             : 'bg-slate-800 text-slate-400'
@@ -158,116 +157,123 @@ export const OpsTopBar = () => {
           </div>
         </div>
 
-        {/* Center: Live Simulation Controls & Clock */}
-        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-          {/* Simulation Clock */}
-          <div className="flex items-center gap-2 bg-slate-950/90 px-3 py-1.5 rounded-lg border border-slate-800 shadow-inner">
-            <Clock className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-            <div className="text-right">
-              <span className="font-mono text-sm sm:text-base font-bold text-white tracking-wider block leading-none">
-                {formatClock(clockTime)}
-              </span>
-              <span className="text-[9px] font-mono text-slate-400 block leading-none mt-0.5">
-                {formatDate(clockTime)}
-              </span>
-            </div>
-          </div>
-
-          {/* Master Simulation Playback Buttons */}
-          <div className="flex items-center bg-slate-900/80 p-0.5 rounded-lg border border-slate-700/60">
-            {simStatus === 'RUNNING' ? (
-              <button
-                onClick={pauseSimulation}
-                className="p-1.5 hover:bg-slate-800 text-amber-400 hover:text-amber-300 rounded transition-colors cursor-pointer"
-                title="Pause Simulation"
-              >
-                <Pause className="w-3.5 h-3.5" />
-              </button>
-            ) : (
-              <button
-                onClick={simStatus === 'PAUSED' ? resumeSimulation : () => startSimulation()}
-                className="p-1.5 hover:bg-slate-800 text-emerald-400 hover:text-emerald-300 rounded transition-colors cursor-pointer"
-                title="Run Simulation"
-              >
-                <Play className="w-3.5 h-3.5 fill-current" />
-              </button>
-            )}
-
-            <button
-              onClick={stopSimulation}
-              className="p-1.5 hover:bg-slate-800 text-rose-400 hover:text-rose-300 rounded transition-colors cursor-pointer"
-              title="Stop Simulation"
-            >
-              <Square className="w-3.5 h-3.5 fill-current" />
-            </button>
-          </div>
-
-          {/* Speed Selector Dropdown */}
-          <div className="relative" ref={speedDropdownRef}>
-            <button
-              onClick={() => setIsSpeedDropdownOpen(!isSpeedDropdownOpen)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-700/60 text-xs font-mono font-bold text-blue-400 transition-colors cursor-pointer"
-            >
-              <Gauge className="w-3.5 h-3.5" />
-              <span>{speedFactor}×</span>
-              <ChevronDown className="w-3 h-3 text-slate-400" />
-            </button>
-
-            {isSpeedDropdownOpen && (
-              <div className="absolute right-0 mt-1.5 w-32 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl p-1.5 z-50 animate-fade-in">
-                <div className="px-2 py-1 text-[9px] uppercase font-bold text-slate-400 tracking-wider">
-                  Speed Factor
-                </div>
-                {speeds.map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => {
-                      setSpeed(s);
-                      setIsSpeedDropdownOpen(false);
-                    }}
-                    className={`w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-xs font-mono font-bold cursor-pointer transition-colors ${
-                      speedFactor === s
-                        ? 'bg-blue-600 text-white'
-                        : 'text-slate-300 hover:bg-slate-800'
-                    }`}
-                  >
-                    <span>{s}×</span>
-                    {speedFactor === s && <span className="text-[10px]">●</span>}
-                  </button>
-                ))}
+        {/* Center Section: Unified Cockpit Control Hub */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 bg-slate-950/90 border border-slate-800/80 px-2.5 sm:px-3 py-1 rounded-xl shadow-inner">
+            {/* Simulation Monospace Clock */}
+            <div className="flex items-center gap-2">
+              <Clock className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+              <div className="flex flex-col text-left">
+                <span className="font-mono text-xs sm:text-sm font-bold text-white tracking-wider leading-none">
+                  {formatClock(clockTime)}
+                </span>
+                <span className="text-[8px] sm:text-[9px] font-mono text-slate-400 leading-none mt-0.5">
+                  {formatDate(clockTime)}
+                </span>
               </div>
-            )}
+            </div>
+
+            <div className="h-4 w-px bg-slate-800" />
+
+            {/* Master Simulation Playback Buttons */}
+            <div className="flex items-center gap-1">
+              {simStatus === 'RUNNING' ? (
+                <button
+                  onClick={pauseSimulation}
+                  className="p-1 sm:p-1.5 hover:bg-amber-950/60 text-amber-400 hover:text-amber-300 rounded-lg transition-colors cursor-pointer border border-amber-500/30"
+                  title="Pause Simulation Clock"
+                >
+                  <Pause className="w-3.5 h-3.5" />
+                </button>
+              ) : (
+                <button
+                  onClick={simStatus === 'PAUSED' ? resumeSimulation : () => startSimulation()}
+                  className="p-1 sm:p-1.5 hover:bg-emerald-950/60 text-emerald-400 hover:text-emerald-300 rounded-lg transition-colors cursor-pointer border border-emerald-500/30"
+                  title="Run / Resume Simulation"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                </button>
+              )}
+
+              <button
+                onClick={stopSimulation}
+                className="p-1 sm:p-1.5 hover:bg-rose-950/60 text-rose-400 hover:text-rose-300 rounded-lg transition-colors cursor-pointer border border-rose-500/30"
+                title="Stop Simulation"
+              >
+                <Square className="w-3.5 h-3.5 fill-current" />
+              </button>
+            </div>
+
+            <div className="h-4 w-px bg-slate-800" />
+
+            {/* Speed Selector Dropdown */}
+            <div className="relative" ref={speedDropdownRef}>
+              <button
+                onClick={() => setIsSpeedDropdownOpen(!isSpeedDropdownOpen)}
+                className="flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/60 text-xs font-mono font-bold text-blue-400 transition-colors cursor-pointer"
+                title="Simulation Speed Multiplier"
+              >
+                <Gauge className="w-3.5 h-3.5 text-blue-400" />
+                <span>{speedFactor}×</span>
+                <ChevronDown className="w-3 h-3 text-slate-400" />
+              </button>
+
+              {isSpeedDropdownOpen && (
+                <div className="absolute right-0 mt-1.5 w-32 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl p-1.5 z-50 animate-fade-in">
+                  <div className="px-2 py-1 text-[9px] uppercase font-bold text-slate-400 tracking-wider">
+                    Speed Multiplier
+                  </div>
+                  {speeds.map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => {
+                        setSpeed(s);
+                        setIsSpeedDropdownOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-xs font-mono font-bold cursor-pointer transition-colors ${
+                        speedFactor === s
+                          ? 'bg-blue-600 text-white'
+                          : 'text-slate-300 hover:bg-slate-800'
+                      }`}
+                    >
+                      <span>{s}×</span>
+                      {speedFactor === s && <span className="text-[10px]">●</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Right: WebSocket, Health, AI Safe Mode, Notifications & Exit */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {/* Right Section: Telemetry, AI Safe Mode, Alerts & Role Exit */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           {/* AI Safe Mode Status Pill */}
           {aiSafeMode && (
             <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-950/80 border border-amber-600/80 text-amber-300 text-[11px] font-bold animate-pulse">
               <ShieldAlert className="w-3.5 h-3.5" />
-              <span>AI PAUSED</span>
+              <span>AI SAFE MODE</span>
             </div>
           )}
 
-          {/* WebSocket Status */}
+          {/* WebSocket Live Status */}
           <div
-            className={`flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-mono font-bold border ${
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-bold border transition-colors ${
               wsConnected
-                ? 'bg-emerald-950/60 border-emerald-800/80 text-emerald-400'
-                : 'bg-rose-950/60 border-rose-800/80 text-rose-400'
+                ? 'bg-emerald-950/50 border-emerald-800/80 text-emerald-400'
+                : 'bg-rose-950/50 border-rose-800/80 text-rose-400'
             }`}
-            title={wsConnected ? 'WebSocket live stream connected' : 'WebSocket offline / polling local state'}
+            title={wsConnected ? 'WebSocket live stream connected' : 'WebSocket offline / local polling'}
           >
-            {wsConnected ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
+            {wsConnected ? <Wifi className="w-3 h-3 text-emerald-400" /> : <WifiOff className="w-3 h-3 text-rose-400" />}
             <span className="hidden xl:inline">{wsConnected ? 'LIVE WS' : 'OFFLINE'}</span>
           </div>
 
-          {/* Health Indicator */}
-          <div className="hidden md:flex items-center gap-1.5 px-2 py-1 rounded-md bg-slate-900/80 border border-slate-700/60 text-[10px] font-mono text-slate-300">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          {/* Microservice Latency Indicator */}
+          <div className="hidden md:flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-900/80 border border-slate-700/60 text-[10px] font-mono text-slate-300">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-slate-400">Lag:</span>
-            <span className="font-bold text-white">{systemHealth.simulationLagMs || 14}ms</span>
+            <span className="font-bold text-white">{systemHealth?.simulationLagMs || 14}ms</span>
           </div>
 
           {/* Operational Alerts Menu */}
@@ -279,7 +285,7 @@ export const OpsTopBar = () => {
             >
               <Bell className="w-4 h-4" />
               {operationalAlerts.length > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-500 text-slate-950 text-[9px] font-bold flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-500 text-slate-950 text-[9px] font-black flex items-center justify-center shadow-xs">
                   {operationalAlerts.length}
                 </span>
               )}
@@ -292,20 +298,26 @@ export const OpsTopBar = () => {
                   <span className="text-[10px] text-blue-400 font-mono">Real-Time</span>
                 </div>
                 <div className="space-y-2 mt-2 max-h-64 overflow-y-auto">
-                  {operationalAlerts.map((alert) => (
-                    <div
-                      key={alert.id}
-                      className="p-2 rounded-lg bg-slate-950 border border-slate-800/80 space-y-1"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-amber-400 text-[11px]">{alert.title}</span>
-                        <span className="text-[9px] text-slate-500 font-mono">
-                          {new Date(alert.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-300">{alert.message}</p>
+                  {operationalAlerts.length === 0 ? (
+                    <div className="text-center py-4 text-slate-500 text-xs">
+                      No active operational alerts
                     </div>
-                  ))}
+                  ) : (
+                    operationalAlerts.map((alert) => (
+                      <div
+                        key={alert.id}
+                        className="p-2 rounded-lg bg-slate-950 border border-slate-800/80 space-y-1"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-amber-400 text-[11px]">{alert.title}</span>
+                          <span className="text-[9px] text-slate-500 font-mono">
+                            {new Date(alert.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-300">{alert.message}</p>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             )}
@@ -313,20 +325,20 @@ export const OpsTopBar = () => {
 
           {/* Active Operator Role Clearance Badge */}
           {user && (
-            <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-950/80 border border-blue-800/60 text-[11px] font-semibold text-blue-200">
-              <Shield className="w-3 h-3 text-blue-400" />
-              <span>{getRoleDisplayName(user.role)}</span>
+            <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-950/80 border border-blue-800/60 text-[11px] font-semibold text-blue-200 shrink-0">
+              <Shield className="w-3 h-3 text-blue-400 shrink-0" />
+              <span className="truncate max-w-[100px]">{getRoleDisplayName(user.role)}</span>
             </div>
           )}
 
-          {/* Switch to Consumer View */}
+          {/* Return to Passenger Portal */}
           <button
             onClick={() => setCurrentView('HOME')}
-            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold transition-colors cursor-pointer border border-slate-700/60"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold transition-all cursor-pointer border border-slate-700/60 shadow-xs shrink-0"
             title="Return to Passenger / Booking Portal"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Passenger Portal</span>
+            <ArrowLeft className="w-3.5 h-3.5 text-slate-400" />
+            <span className="hidden sm:inline">Passenger Portal</span>
           </button>
         </div>
       </div>

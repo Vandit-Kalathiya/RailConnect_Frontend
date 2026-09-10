@@ -14,7 +14,15 @@ import {
 
 export const ConflictManagementPage = ({ onNavigateTab }) => {
   const { conflicts, activeTrains } = useSimulation();
-  const [selectedConflict, setSelectedConflict] = useState(conflicts[0] || null);
+  const [selectedConflict, setSelectedConflict] = useState(null);
+
+  React.useEffect(() => {
+    if (conflicts.length > 0 && !selectedConflict) {
+      setSelectedConflict(conflicts[0]);
+    } else if (conflicts.length === 0) {
+      setSelectedConflict(null);
+    }
+  }, [conflicts, selectedConflict]);
 
   const [modalAction, setModalAction] = useState(null);
   const [targetTrain, setTargetTrain] = useState(null);
@@ -45,45 +53,54 @@ export const ConflictManagementPage = ({ onNavigateTab }) => {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Conflict Cards List (5 cols) */}
-        <div className="lg:col-span-5 space-y-3">
-          {conflicts.map((conf) => {
-            const isSelected = selectedConflict?.conflictId === conf.conflictId;
-            return (
-              <div
-                key={conf.conflictId}
-                onClick={() => setSelectedConflict(conf)}
-                className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-3 ${
-                  isSelected
-                    ? 'bg-blue-950/40 border-blue-500 shadow-lg shadow-blue-500/10'
-                    : 'bg-[#0F172A] border-slate-800 hover:border-slate-700'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-white">{conf.conflictId}</span>
-                    <SeverityBadge severity={conf.severity} />
-                  </div>
-                  <span className="text-[10px] font-mono text-slate-400">{conf.type}</span>
-                </div>
-
-                <h4 className="text-sm font-bold text-slate-200">{conf.sectionCode}</h4>
-                <p className="text-xs text-slate-400 leading-snug">{conf.description}</p>
-
-                <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-xs">
-                  <span className="text-slate-400 font-mono">
-                    Train {conf.trainA?.trainNumber} vs {conf.trainB?.trainNumber}
-                  </span>
-                  <span className="text-blue-400 font-semibold flex items-center gap-1 text-[11px]">
-                    <span>Inspect Graph</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </span>
-                </div>
-              </div>
-            );
-          })}
+      {conflicts.length === 0 ? (
+        <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-12 text-center space-y-3">
+          <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
+          <h3 className="text-base font-bold text-white">Zero Active Contention Points</h3>
+          <p className="text-xs text-slate-400 max-w-md mx-auto">
+            All running train services are operating within safety headway buffers. No track overlaps or platform dwell conflicts detected in the simulation engine.
+          </p>
         </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left Column: Conflict Cards List (5 cols) */}
+          <div className="lg:col-span-5 space-y-3">
+            {conflicts.map((conf) => {
+              const isSelected = selectedConflict?.conflictId === conf.conflictId;
+              return (
+                <div
+                  key={conf.conflictId}
+                  onClick={() => setSelectedConflict(conf)}
+                  className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-3 ${
+                    isSelected
+                      ? 'bg-blue-950/40 border-blue-500 shadow-lg shadow-blue-500/10'
+                      : 'bg-[#0F172A] border-slate-800 hover:border-slate-700'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-white">{conf.conflictId}</span>
+                      <SeverityBadge severity={conf.severity} />
+                    </div>
+                    <span className="text-[10px] font-mono text-slate-400">{conf.type}</span>
+                  </div>
+
+                  <h4 className="text-sm font-bold text-slate-200">{conf.sectionCode}</h4>
+                  <p className="text-xs text-slate-400 leading-snug">{conf.description}</p>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-xs">
+                    <span className="text-slate-400 font-mono">
+                      Train {conf.trainA?.trainNumber} vs {conf.trainB?.trainNumber}
+                    </span>
+                    <span className="text-blue-400 font-semibold flex items-center gap-1 text-[11px]">
+                      <span>Inspect Graph</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
 
         {/* Right Column: Interactive Conflict Visualizer Diagram (7 cols) */}
         <div className="lg:col-span-7 bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl space-y-5">
@@ -181,6 +198,7 @@ export const ConflictManagementPage = ({ onNavigateTab }) => {
           )}
         </div>
       </div>
+    )}
 
       {/* Action Dialog */}
       <DispatchActionModal

@@ -13,7 +13,10 @@ import {
   Lock, 
   CheckCircle2, 
   Loader2,
-  Sparkles
+  Sparkles,
+  Cpu,
+  Radio,
+  Zap
 } from 'lucide-react';
 
 export const PaymentModal = ({ isOpen, onClose }) => {
@@ -23,21 +26,23 @@ export const PaymentModal = ({ isOpen, onClose }) => {
     setPaymentMethod,
     isProcessingPayment,
     paymentStage,
-    processPayment
+    processPayment,
+    passengers,
+    selectedTrain
   } = useBooking();
 
   const { user } = useAuth();
-  const [upiId, setUpiId] = useState('viraj@okaxis');
+  const [upiId, setUpiId] = useState('user@okaxis');
   const [cardNumber, setCardNumber] = useState('4532 8901 2345 6789');
   const [cardExpiry, setCardExpiry] = useState('08/29');
   const [cardCvv, setCardCvv] = useState('412');
   const [selectedBank, setSelectedBank] = useState('SBI');
 
   const methods = [
-    { id: 'UPI', label: 'UPI / QR Code', icon: <QrCode className="w-4 h-4" />, sub: 'Instant via GPay, PhonePe, Paytm' },
+    { id: 'UPI', label: 'UPI / QR Code', icon: <QrCode className="w-4 h-4" />, sub: 'Instant GPay, PhonePe, Paytm' },
     { id: 'CARD', label: 'Credit / Debit Card', icon: <CreditCard className="w-4 h-4" />, sub: 'Visa, Mastercard, RuPay' },
-    { id: 'NET_BANKING', label: 'Net Banking', icon: <Building2 className="w-4 h-4" />, sub: 'HDFC, SBI, ICICI, Axis' },
-    { id: 'RAIL_CREDITS', label: `RailConnect Wallet (₹${user?.railCredits || 1450})`, icon: <Wallet className="w-4 h-4" />, sub: '1-Click Instant Zero-Fee Payment' }
+    { id: 'NET_BANKING', label: 'Net Banking', icon: <Building2 className="w-4 h-4" />, sub: 'SBI, HDFC, ICICI, Axis' },
+    { id: 'RAIL_CREDITS', label: `RailConnect Wallet (₹${user?.railCredits || 1450})`, icon: <Wallet className="w-4 h-4" />, sub: '1-Click Zero-Fee Settlement' }
   ];
 
   const bankOptions = [
@@ -64,24 +69,43 @@ export const PaymentModal = ({ isOpen, onClose }) => {
       isOpen={isOpen}
       onClose={isProcessingPayment ? () => {} : onClose}
       title="Secure 256-Bit Payment Gateway"
-      subtitle={`Total Amount: ₹${fareBreakdown.totalFare}`}
+      subtitle={`Total Payable: ₹${fareBreakdown.totalFare} (${passengers.length} Passenger${passengers.length > 1 ? 's' : ''})`}
       size="lg"
       showClose={!isProcessingPayment}
     >
       {isProcessingPayment ? (
-        <div className="py-12 flex flex-col items-center justify-center text-center space-y-4">
+        <div className="py-8 flex flex-col items-center justify-center text-center space-y-6">
           <div className="relative">
-            <div className="w-16 h-16 rounded-full border-4 border-blue-200 dark:border-blue-900 border-t-blue-600 dark:border-t-blue-400 animate-spin"></div>
-            <Lock className="w-6 h-6 text-blue-600 dark:text-blue-400 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+            <div className="w-20 h-20 rounded-full border-4 border-indigo-200 dark:border-indigo-900 border-t-indigo-600 dark:border-t-indigo-400 animate-spin"></div>
+            <Cpu className="w-8 h-8 text-indigo-600 dark:text-indigo-400 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" />
           </div>
 
-          <div className="space-y-1">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Processing Secure PRS Transaction
+          <div className="space-y-2 max-w-sm">
+            <span className="text-[11px] font-mono font-bold px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-900 uppercase tracking-wider inline-block">
+              Executing End-to-End Reservation Saga
+            </span>
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+              Processing PRS Transaction & AI Allocation
             </h3>
-            <p className="text-xs font-mono text-blue-600 dark:text-blue-400 font-semibold animate-pulse">
-              {paymentStage || 'Authorizing with Bank Gateway...'}
+            <p className="text-xs font-mono text-indigo-600 dark:text-indigo-400 font-bold animate-pulse bg-indigo-50/50 dark:bg-indigo-950/40 p-2.5 rounded-xl border border-indigo-100 dark:border-indigo-900">
+              {paymentStage || 'Authorizing with Banking Gateway...'}
             </p>
+          </div>
+
+          {/* 3-Stage Progress Timeline */}
+          <div className="w-full max-w-md bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-4 border border-slate-200 dark:border-slate-700/80 space-y-2 text-left text-xs">
+            <div className="flex items-center gap-2.5 text-slate-700 dark:text-slate-300 font-medium">
+              <span className="w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-bold shrink-0">✓</span>
+              <span>256-Bit Bank Authorization</span>
+            </div>
+            <div className="flex items-center gap-2.5 text-slate-700 dark:text-slate-300 font-medium">
+              <span className="w-4 h-4 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px] font-bold shrink-0 animate-spin">⟳</span>
+              <span className="font-bold text-indigo-600 dark:text-indigo-400">Intelligent Seat Allocation Engine Constraint Solver</span>
+            </div>
+            <div className="flex items-center gap-2.5 text-slate-400 dark:text-slate-500 font-medium">
+              <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 flex items-center justify-center text-[10px] shrink-0">3</span>
+              <span>Indian Railways PRS PNR Issuance & STOMP Dispatch</span>
+            </div>
           </div>
 
           <p className="text-[11px] text-slate-400 dark:text-slate-500 max-w-xs leading-relaxed">
@@ -132,7 +156,7 @@ export const PaymentModal = ({ isOpen, onClose }) => {
                 />
                 <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
                   <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                  <span>A collect request will be sent to your UPI App.</span>
+                  <span>A collect request will be sent to your UPI App (GPay, PhonePe, Paytm).</span>
                 </div>
               </div>
             )}
@@ -204,7 +228,15 @@ export const PaymentModal = ({ isOpen, onClose }) => {
             )}
           </div>
 
-          {/* Security Badge */}
+          {/* Intelligent Seat Allocation Notice */}
+          <div className="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-900 text-xs flex items-center gap-2.5">
+            <Cpu className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <span className="text-indigo-950 dark:text-indigo-200">
+              Upon successful payment, the <strong>Intelligent Allocation Engine</strong> will assign optimal contiguous berths and generate your official PRS PNR.
+            </span>
+          </div>
+
+          {/* Security Badge & Pay CTA */}
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -217,7 +249,7 @@ export const PaymentModal = ({ isOpen, onClose }) => {
               onClick={handlePay}
               className="px-6 shadow-md shadow-blue-500/20 font-bold"
             >
-              Authorize & Pay ₹{fareBreakdown.totalFare}
+              Pay ₹{fareBreakdown.totalFare} & Allocate Seats
             </Button>
           </div>
         </div>
@@ -225,3 +257,5 @@ export const PaymentModal = ({ isOpen, onClose }) => {
     </Modal>
   );
 };
+
+export default PaymentModal;

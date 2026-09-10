@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useUI } from '../../context/UIContext.jsx';
-import { INITIAL_BOOKINGS } from '../../data/mockData.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { bookingService } from '../../services/api/bookingService.js';
 import { Tabs } from '../../components/ui/Tabs.jsx';
 import { EmptyState } from '../../components/ui/SkeletonLoader.jsx';
@@ -14,29 +14,30 @@ import { Ticket, History, CheckCircle2, RotateCcw } from 'lucide-react';
 
 export const MyTripsPage = () => {
   const { setCurrentView } = useUI();
+  const { isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState('UPCOMING');
-  const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
+  const [bookings, setBookings] = useState([]);
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
     const loadTrips = async () => {
       setIsLoading(true);
       try {
         const res = await bookingService.getUserBookings(0, 50);
         const list = Array.isArray(res) ? res : res?.content || res?.data?.content || [];
-        if (list.length > 0) {
-          setBookings(list);
-        }
+        setBookings(list);
       } catch (err) {
-        console.warn('Using local bookings fallback', err);
+        console.warn('Could not load user bookings from backend:', err);
+        setBookings([]);
       } finally {
         setIsLoading(false);
       }
     };
     loadTrips();
-  }, []);
+  }, [isAuthenticated]);
 
   // Selected Booking for Full Ticket Inspection
   const [selectedBookingForDetail, setSelectedBookingForDetail] = useState(null);

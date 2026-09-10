@@ -1,12 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { aiService } from '../../services/api/ai.service.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { Sparkles, Bot, AlertCircle } from 'lucide-react';
 
 export function AiProviderStatusBadge({ className = '' }) {
+  const { isAuthenticated } = useAuth();
   const [providerData, setProviderData] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      setLoading(false);
+      return;
+    }
     aiService
       .getProviderStatus()
       .then((res) => {
@@ -14,7 +20,7 @@ export function AiProviderStatusBadge({ className = '' }) {
       })
       .catch(() => setProviderData(null))
       .finally(() => setLoading(false));
-  }, []);
+  }, [isAuthenticated]);
 
   if (loading) {
     return (

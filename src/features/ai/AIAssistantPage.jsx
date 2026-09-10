@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useBooking } from '../../context/BookingContext.jsx';
 import { useUI } from '../../context/UIContext.jsx';
 import { useNotification } from '../../context/NotificationContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { aiService } from '../../services/api/ai.service.js';
 import { ENV_CONFIG } from '../../config/env.config.js';
 import { AIChatSidebar } from './components/AIChatSidebar.jsx';
@@ -18,6 +19,7 @@ export const AIAssistantPage = () => {
   const { selectTrainForBooking } = useBooking();
   const { navigateTo } = useUI();
   const { showToast } = useNotification();
+  const { isAuthenticated } = useAuth();
 
   // Sessions and Active Chat State
   const [sessions, setSessions] = useState([]);
@@ -36,7 +38,7 @@ export const AIAssistantPage = () => {
       const localSessions = aiService.getChatSessions();
       let initialSessions = localSessions && localSessions.length > 0 ? localSessions : [aiService.createNewSession()];
 
-      if (ENV_CONFIG.USE_LIVE_BACKEND) {
+      if (isAuthenticated && ENV_CONFIG.USE_LIVE_BACKEND) {
         try {
           const res = await aiService.getConversations();
           const remoteList = res?.data || res;

@@ -2,6 +2,7 @@ import React from 'react';
 import { useBooking } from '../../context/BookingContext.jsx';
 import { BOOKING_STEPS } from '../../constants/index.js';
 import { JourneySummaryCard } from './components/JourneySummaryCard.jsx';
+import { AllocationForecastCard } from './components/AllocationForecastCard.jsx';
 import { SurgePricingCallout } from '../../components/booking/SurgePricingCallout.jsx';
 import { BookingAddons } from './components/BookingAddons.jsx';
 import { FareBreakdownSummary } from './components/FareBreakdownSummary.jsx';
@@ -11,7 +12,6 @@ export const FareReview = ({ onOpenPaymentModal }) => {
     selectedTrain,
     selectedClass,
     selectedCoach,
-    selectedSeats,
     passengers,
     searchParams,
     fareBreakdown,
@@ -29,26 +29,28 @@ export const FareReview = ({ onOpenPaymentModal }) => {
         selectedTrain={selectedTrain}
         selectedClass={selectedClass}
         selectedCoach={selectedCoach}
-        selectedSeats={selectedSeats}
         passengers={passengers}
         searchParams={searchParams}
       />
 
-      {/* 2. Dynamic Demand & Surge Pricing Intelligence */}
+      {/* 2. Intelligent Seat Allocation Forecast & Strategy Card */}
+      <AllocationForecastCard />
+
+      {/* 3. Dynamic Demand & Surge Pricing Intelligence */}
       <SurgePricingCallout
         trainId={selectedTrain?.trainNumber || selectedTrain?.id}
         travelClass={selectedClass}
-        travelDate={searchParams?.travelDate}
+        travelDate={searchParams?.journeyDate}
       />
 
-      {/* 3. Value Addons & Free Cancellation Toggle */}
+      {/* 4. Value Addons & Free Cancellation Toggle */}
       <BookingAddons
         isFreeCancellationOpted={isFreeCancellationOpted}
         setIsFreeCancellationOpted={setIsFreeCancellationOpted}
         passengersCount={passengers.length}
       />
 
-      {/* 3. Fare Breakdown, Coupon, and CTA */}
+      {/* 5. Fare Breakdown, Coupon, and CTA */}
       <FareBreakdownSummary
         fareBreakdown={fareBreakdown}
         appliedCoupon={appliedCoupon}
@@ -59,3 +61,5 @@ export const FareReview = ({ onOpenPaymentModal }) => {
     </div>
   );
 };
+
+export default FareReview;

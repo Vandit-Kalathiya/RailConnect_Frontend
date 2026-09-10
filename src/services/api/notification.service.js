@@ -5,7 +5,6 @@
 
 import { apiClient, executeRequest } from '../http/apiClient.js';
 import { API_ENDPOINTS } from '../../config/api.endpoints.js';
-import { mockFallback } from '../http/mockFallback.js';
 
 export const notificationService = {
   /**
@@ -14,20 +13,14 @@ export const notificationService = {
    * @param {number} [size=20]
    */
   async getInbox(page = 0, size = 20) {
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.NOTIFICATIONS.INBOX, { params: { page, size } }),
-      () => mockFallback.getNotifications(page, size)
-    );
+    return executeRequest(() => apiClient.get(API_ENDPOINTS.NOTIFICATIONS.INBOX, { params: { page, size } }));
   },
 
   /**
    * 6.2 Get Unread Notification Count
    */
   async getUnreadCount() {
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.NOTIFICATIONS.UNREAD_COUNT),
-      () => Promise.resolve({ unreadCount: 0 })
-    );
+    return executeRequest(() => apiClient.get(API_ENDPOINTS.NOTIFICATIONS.UNREAD_COUNT));
   },
 
   /**
@@ -35,40 +28,28 @@ export const notificationService = {
    * @param {string} notificationId
    */
   async markAsRead(notificationId) {
-    return executeRequest(
-      () => apiClient.put(API_ENDPOINTS.NOTIFICATIONS.MARK_READ(notificationId)),
-      () => mockFallback.markNotificationRead(notificationId)
-    );
+    return executeRequest(() => apiClient.put(API_ENDPOINTS.NOTIFICATIONS.MARK_READ(notificationId)));
   },
 
   /**
    * 6.4 Mark All User Notifications as Read
    */
   async markAllAsRead() {
-    return executeRequest(
-      () => apiClient.put(API_ENDPOINTS.NOTIFICATIONS.MARK_ALL_READ),
-      () => Promise.resolve({ updatedCount: 0 })
-    );
+    return executeRequest(() => apiClient.put(API_ENDPOINTS.NOTIFICATIONS.MARK_ALL_READ));
   },
 
   /**
    * 6.5 Clear / Delete All Read Notifications
    */
   async clearReadNotifications() {
-    return executeRequest(
-      () => apiClient.delete(API_ENDPOINTS.NOTIFICATIONS.CLEAR_READ),
-      () => Promise.resolve({ deletedCount: 0 })
-    );
+    return executeRequest(() => apiClient.delete(API_ENDPOINTS.NOTIFICATIONS.CLEAR_READ));
   },
 
   /**
    * 6.6 Clear / Delete All Notifications
    */
   async clearAllNotifications() {
-    return executeRequest(
-      () => apiClient.delete(API_ENDPOINTS.NOTIFICATIONS.CLEAR_ALL),
-      () => Promise.resolve({ deletedCount: 0 })
-    );
+    return executeRequest(() => apiClient.delete(API_ENDPOINTS.NOTIFICATIONS.CLEAR_ALL));
   },
 
   /**
@@ -76,10 +57,7 @@ export const notificationService = {
    * @param {string} notificationId
    */
   async deleteNotification(notificationId) {
-    return executeRequest(
-      () => apiClient.delete(API_ENDPOINTS.NOTIFICATIONS.DELETE(notificationId)),
-      () => Promise.resolve(null)
-    );
+    return executeRequest(() => apiClient.delete(API_ENDPOINTS.NOTIFICATIONS.DELETE(notificationId)));
   },
 
   /**
@@ -92,10 +70,7 @@ export const notificationService = {
       deviceType: payload.deviceType || payload.platform || 'WEB_PUSH'
     };
 
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.NOTIFICATIONS.DEVICE_TOKEN, body),
-      () => Promise.resolve(null)
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.NOTIFICATIONS.DEVICE_TOKEN, body));
   }
 };
 

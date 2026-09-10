@@ -6,6 +6,7 @@ import { FormField } from '../components/FormField.jsx';
 import { PasswordField } from '../components/PasswordField.jsx';
 import { OtpInput } from '../components/OtpInput.jsx';
 import { AuthAlert } from '../components/AuthAlert.jsx';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { 
   Mail, 
   Phone, 
@@ -21,6 +22,8 @@ import {
 export const LoginPage = ({ returnUrl }) => {
   const { login, requestOtp, verifyOtp } = useAuth();
   const { navigateTo } = useUI();
+  const [searchParams] = useSearchParams();
+  const effectiveReturnUrl = returnUrl || searchParams.get('returnUrl') || searchParams.get('redirect');
 
   const [authMode, setAuthMode] = useState('PASSWORD'); // 'PASSWORD' | 'OTP'
   const [identifier, setIdentifier] = useState('');
@@ -67,8 +70,8 @@ export const LoginPage = ({ returnUrl }) => {
         return;
       }
       // Successful login -> Redirect
-      if (returnUrl) {
-        navigateTo(returnUrl);
+      if (effectiveReturnUrl) {
+        navigateTo(effectiveReturnUrl);
       } else {
         navigateTo('HOME');
       }
@@ -113,8 +116,8 @@ export const LoginPage = ({ returnUrl }) => {
     setIsLoading(true);
     try {
       await verifyOtp({ phoneNumber: identifier.trim(), otp: otpCode });
-      if (returnUrl) {
-        navigateTo(returnUrl);
+      if (effectiveReturnUrl) {
+        navigateTo(effectiveReturnUrl);
       } else {
         navigateTo('HOME');
       }

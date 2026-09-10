@@ -2,44 +2,7 @@ import React, { useState } from 'react';
 import { History, CheckCircle2, Clock, Cpu, ArrowLeft } from 'lucide-react';
 
 export const GenerationHistoryPage = ({ onNavigateTab }) => {
-  const [history] = useState([
-    {
-      id: 'RUN-2026-0819-01',
-      horizonDays: 7,
-      mode: 'ON',
-      seed: 42,
-      totalCandidates: 84,
-      generatedCount: 78,
-      rejectedCount: 6,
-      conflictsResolved: 14,
-      durationMs: 1420,
-      timestamp: new Date(Date.now() - 3600000).toISOString()
-    },
-    {
-      id: 'RUN-2026-0818-02',
-      horizonDays: 14,
-      mode: 'ON',
-      seed: 108,
-      totalCandidates: 168,
-      generatedCount: 154,
-      rejectedCount: 14,
-      conflictsResolved: 32,
-      durationMs: 2850,
-      timestamp: new Date(Date.now() - 86400000).toISOString()
-    },
-    {
-      id: 'RUN-2026-0815-01',
-      horizonDays: 30,
-      mode: 'DRY_RUN',
-      seed: 2026,
-      totalCandidates: 360,
-      generatedCount: 338,
-      rejectedCount: 22,
-      conflictsResolved: 56,
-      durationMs: 5120,
-      timestamp: new Date(Date.now() - 259200000).toISOString()
-    }
-  ]);
+  const [history, setHistory] = useState([]);
 
   return (
     <div className="space-y-6 animate-fade-in text-slate-100">
@@ -81,29 +44,37 @@ export const GenerationHistoryPage = ({ onNavigateTab }) => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 font-mono">
-              {history.map((h) => (
-                <tr key={h.id} className="hover:bg-slate-800/40 transition-colors">
-                  <td className="py-3.5 px-4 font-bold text-white">{h.id}</td>
-                  <td className="py-3.5 px-4 text-slate-300">{h.horizonDays} Days</td>
-                  <td className="py-3.5 px-4">
-                    <span className="px-2 py-0.5 rounded bg-blue-950 text-blue-300 font-bold text-[10px] border border-blue-800">
-                      {h.mode}
-                    </span>
-                    <span className="text-slate-500 ml-2 text-[10px]">Seed: {h.seed}</span>
-                  </td>
-                  <td className="py-3.5 px-4 text-slate-300">
-                    <strong className="text-emerald-400">{h.generatedCount}</strong> / {h.totalCandidates}
-                    <span className="text-rose-400 ml-2 text-[10px]">({h.rejectedCount} rej)</span>
-                  </td>
-                  <td className="py-3.5 px-4 text-purple-300 font-bold">
-                    {h.conflictsResolved} Resolved
-                  </td>
-                  <td className="py-3.5 px-4 text-slate-400">{h.durationMs}ms</td>
-                  <td className="py-3.5 px-4 text-right text-slate-500">
-                    {new Date(h.timestamp).toLocaleDateString()} {new Date(h.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              {history.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center text-slate-500 text-xs">
+                    No timetable generation runs have been executed for this scenario yet. Trigger timetable generation from the Generation Dashboard.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                history.map((h) => (
+                  <tr key={h.id} className="hover:bg-slate-800/40 transition-colors">
+                    <td className="py-3.5 px-4 font-bold text-white">{h.id}</td>
+                    <td className="py-3.5 px-4 text-slate-300">{h.horizonDays} Days</td>
+                    <td className="py-3.5 px-4">
+                      <span className="px-2 py-0.5 rounded bg-blue-950 text-blue-300 font-bold text-[10px] border border-blue-800">
+                        {h.mode}
+                      </span>
+                      <span className="text-slate-500 ml-2 text-[10px]">Seed: {h.seed}</span>
+                    </td>
+                    <td className="py-3.5 px-4 text-slate-300">
+                      <strong className="text-emerald-400">{h.generatedCount}</strong> / {h.totalCandidates}
+                      <span className="text-rose-400 ml-2 text-[10px]">({h.rejectedCount} rej)</span>
+                    </td>
+                    <td className="py-3.5 px-4 text-purple-300 font-bold">
+                      {h.conflictsResolved} Resolved
+                    </td>
+                    <td className="py-3.5 px-4 text-slate-400">{h.durationMs}ms</td>
+                    <td className="py-3.5 px-4 text-right text-slate-500">
+                      {new Date(h.timestamp).toLocaleDateString()} {new Date(h.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

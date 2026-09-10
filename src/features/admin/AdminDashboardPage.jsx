@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useUI } from '../../context/UIContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { AdminSidebar } from '../../components/navigation/AdminSidebar.jsx';
@@ -8,13 +8,23 @@ import { TrainManagement } from './TrainManagement.jsx';
 import { RefundOperations } from './RefundOperations.jsx';
 import { FraudRiskCenter } from './FraudRiskCenter.jsx';
 import { AIPromptManagement } from './AIPromptManagement.jsx';
-import { STATIONS, MOCK_TRAINS } from '../../data/mockData.js';
+import { adminService } from '../../services/api/adminService.js';
 import { Layers, MapPin, Activity, Calendar, Ticket, CreditCard, ShieldAlert, Sparkles } from 'lucide-react';
 
 export const AdminDashboardPage = () => {
   const { activeAdminTab } = useUI();
   const { isAdmin, isOperator, isAnalyst, isAuthenticated } = useAuth();
+  const [trains, setTrains] = useState([]);
   const isAuthorized = isAdmin || isOperator || isAnalyst;
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    adminService.getTrains()
+      .then((res) => {
+        setTrains(Array.isArray(res) ? res : res?.data || []);
+      })
+      .catch(() => setTrains([]));
+  }, [isAuthenticated]);
 
   return (
     <div className="flex min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
@@ -103,31 +113,41 @@ export const AdminDashboardPage = () => {
               <p className="text-xs text-slate-500 dark:text-slate-400">Live berth occupancy across active trains</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {MOCK_TRAINS.slice(0, 4).map((train) => (
-                <div key={train.id} className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-xs transition-colors">
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <span className="font-mono text-xs font-bold text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">{train.trainNumber}</span>
-                      <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-1">{train.trainName}</h4>
-                    </div>
-                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">94% Occupied</span>
-                  </div>
-
-                  <div className="grid grid-cols-4 gap-2">
-                    {train.coaches.map((c) => (
-                      <div key={c.coachId} className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-center">
-                        <span className="text-xs font-mono font-bold text-blue-700 dark:text-blue-400">{c.coachId}</span>
-                        <span className="block text-[10px] text-slate-500 dark:text-slate-400">{c.travelClass}</span>
-                        <div className="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full mt-2 overflow-hidden">
-                          <div className="bg-emerald-500 h-full w-[88%]" />
-                        </div>
+            {trains.length === 0 ? (
+              <div className="text-center py-12 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl">
+                <Ticket className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+                <p className="text-sm font-bold text-slate-700 dark:text-slate-300">No Active Train Inventory Records</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  No train schedules or coach capacity data found in the railway database.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {trains.slice(0, 4).map((train) => (
+                  <div key={train.id || train.trainNumber} className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-xs transition-colors">
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <span className="font-mono text-xs font-bold text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">{train.trainNumber}</span>
+                        <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-1">{train.trainName}</h4>
                       </div>
-                    ))}
+                      <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">Live Telemetry</span>
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-2">
+                      {(train.coaches || []).map((c) => (
+                        <div key={c.coachId} className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-center">
+                          <span className="text-xs font-mono font-bold text-blue-700 dark:text-blue-400">{c.coachId}</span>
+                          <span className="block text-[10px] text-slate-500 dark:text-slate-400">{c.travelClass}</span>
+                          <div className="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full mt-2 overflow-hidden">
+                            <div className="bg-emerald-500 h-full w-[88%]" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

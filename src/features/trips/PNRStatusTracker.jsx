@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { StatusBadge } from '../../components/ui/Badge.jsx';
-import { INITIAL_BOOKINGS } from '../../data/mockData.js';
 import { bookingService } from '../../services/api/bookingService.js';
+import { toast } from '../../utils/toast.js';
 import { 
   Search, 
   Sparkles, 
@@ -13,48 +14,53 @@ import {
   AlertTriangle, 
   Calendar, 
   Zap, 
-  ArrowRight 
+  ArrowRight,
+  FileQuestion
 } from 'lucide-react';
 
 export const PNRStatusTracker = () => {
-  const [pnrInput, setPnrInput] = useState('4518293012');
-  const [searchResult, setSearchResult] = useState(INITIAL_BOOKINGS[1]); // Default to Gujarat Mail WL->RAC
+  const [searchParams] = useSearchParams();
+  const [pnrInput, setPnrInput] = useState(() => searchParams.get('pnr') || '');
+  const [searchResult, setSearchResult] = useState(null);
   const [isSearching, setIsSearching] = useState(false);
 
-  const handlePnrSearch = async (e) => {
-    e.preventDefault();
-    if (!pnrInput.trim()) return;
+  // Auto-search if PNR is provided in URL query parameters
+  useEffect(() => {
+    const urlPnr = searchParams.get('pnr');
+    if (urlPnr && urlPnr.trim().length >= 5) {
+      setPnrInput(urlPnr.trim());
+      executeSearch(urlPnr.trim());
+    }
+  }, [searchParams]);
 
+  const executeSearch = async (cleanPnr) => {
     setIsSearching(true);
     try {
-      const res = await bookingService.getBookingByPnr(pnrInput.trim());
+      const res = await bookingService.getBookingByPnr(cleanPnr);
       const data = res?.data || res;
-      // If result is in standard PNR format or booking format, adapt it
-      if (data) {
-        const adapted = {
-          ...INITIAL_BOOKINGS[0],
-          pnr: data.pnr || pnrInput.trim(),
-          train: {
-            number: data.trainNumber || '12952',
-            name: data.trainName || 'Mumbai Rajdhani Express',
-            fromStation: { code: data.originStation || data.originStationCode || 'NDLS', name: 'New Delhi' },
-            toStation: { code: data.destinationStation || data.destinationStationCode || 'MMCT', name: 'Mumbai Central' },
-            departureTime: '16:55',
-            arrivalTime: '08:35'
-          },
-          journeyDate: data.travelDate || '2026-09-01',
-          status: data.overallStatus || data.status || 'CONFIRMED',
-          passengers: data.passengers || INITIAL_BOOKINGS[0].passengers,
-          currentStatusNote: data.currentStatus || 'Status: Confirmed (Coach B3, Berth 21)'
-        };
-        setSearchResult(adapted);
+      if (data && (data.pnr || data.id)) {
+        setSearchResult(data);
+        toast.success('PNR Status Retrieved', `Loaded reservation status for PNR ${cleanPnr}`);
+      } else {
+        setSearchResult(null);
+        toast.error('PNR Not Found', `No active ticket found with PNR ${cleanPnr} in the database.`);
       }
-    } catch {
-      const match = INITIAL_BOOKINGS.find((b) => b.pnr.includes(pnrInput.trim())) || INITIAL_BOOKINGS[0];
-      setSearchResult(match);
+    } catch (err) {
+      setSearchResult(null);
+      toast.error('PNR Not Found', err.message || `No active ticket found with PNR ${cleanPnr} in the database.`);
     } finally {
       setIsSearching(false);
     }
+  };
+
+  const handlePnrSearch = async (e) => {
+    e.preventDefault();
+    const cleanPnr = pnrInput.trim();
+    if (!cleanPnr || cleanPnr.length < 5) {
+      toast.error('Validation Error', 'Please enter a valid 10-digit Indian Railways PNR number.');
+      return;
+    }
+    executeSearch(cleanPnr);
   };
 
   return (
@@ -96,16 +102,10 @@ export const PNRStatusTracker = () => {
             Track Status
           </Button>
         </form>
-
-        <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-500 dark:text-slate-400 pt-1">
-          <span>Recent: <strong className="text-blue-600 dark:text-blue-400 font-mono cursor-pointer" onClick={() => setPnrInput('8427195632')}>8427195632</strong> (Confirmed)</span>
-          <span>•</span>
-          <span><strong className="text-blue-600 dark:text-blue-400 font-mono cursor-pointer" onClick={() => setPnrInput('4518293012')}>4518293012</strong> (RAC 2)</span>
-        </div>
       </div>
 
-      {/* Search Result Display */}
-      {searchResult && (
+      {/* Search Result Display or Instructions State */}
+      {searchResult ? (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6 animate-fade-in transition-colors">
           {/* Header Status */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
@@ -196,11 +196,11 @@ export const PNRStatusTracker = () => {
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
                   {searchResult.passengers?.map((p, i) => (
                     <tr key={i} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50">
-                      <td className="p-2.5 font-bold text-slate-900 dark:text-white">{p.name}</td>
-                      <td className="p-2.5 text-slate-500 dark:text-slate-400">WL 18 (General)</td>
-                      <td className="p-2.5 font-bold text-blue-600 dark:text-blue-400">RAC 2</td>
+                      <td className="p-2.5 font-bold text-slate-900 dark:text-white">{p.name || p.passengerName}</td>
+                      <td className="p-2.5 text-slate-500 dark:text-slate-400">{p.bookingStatus || 'CNF'}</td>
+                      <td className="p-2.5 font-bold text-blue-600 dark:text-blue-400">{p.currentStatus || 'CONFIRMED'}</td>
                       <td className="p-2.5 text-right font-mono font-bold text-slate-900 dark:text-white">
-                        {p.allocatedSeat ? `${p.allocatedSeat.coach}-${p.allocatedSeat.berthNumber}` : 'Chart Pending'}
+                        {p.allocatedSeat ? `${p.allocatedSeat.coach}-${p.allocatedSeat.berthNumber}` : (p.coachNumber ? `${p.coachNumber}-${p.seatNumber}` : 'Chart Pending')}
                       </td>
                     </tr>
                   ))}
@@ -208,6 +208,14 @@ export const PNRStatusTracker = () => {
               </table>
             </div>
           </div>
+        </div>
+      ) : (
+        <div className="text-center py-12 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl">
+          <FileQuestion className="w-10 h-10 text-slate-400 mx-auto mb-3 opacity-70" />
+          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">No PNR Searched</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
+            Enter your 10-digit ticket PNR above to fetch live seat confirmation, coach allocation, and platform schedule from backend PRS database.
+          </p>
         </div>
       )}
     </div>

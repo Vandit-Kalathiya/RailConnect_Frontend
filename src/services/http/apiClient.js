@@ -3,6 +3,7 @@
  * Features:
  * - Centralized Gateway Routing
  * - Automatic Bearer Token & Correlation Tracing Injection
+ * - Client AuthGuard to prevent unauthenticated protected API calls
  * - Seamless 401 Refresh Mutex Queue
  * - Normalized Error Handling with ApiError
  * - Intelligent Offline / Standalone Mock Fallback (with zero-latency offline caching)
@@ -48,8 +49,11 @@ export const apiClient = axios.create({
   }
 });
 
-const isPublicAuthEndpoint = (url = '') => {
-  const publicPaths = [
+export const isPublicEndpoint = (url = '') => {
+  if (!url) return false;
+  const path = url.split('?')[0];
+
+  const publicPrefixes = [
     '/api/v1/auth/login',
     '/api/v1/auth/register',
     '/api/v1/auth/mfa/verify',
@@ -58,17 +62,36 @@ const isPublicAuthEndpoint = (url = '') => {
     '/api/v1/auth/verify-email',
     '/api/v1/auth/forgot-password',
     '/api/v1/auth/reset-password',
-    '/api/v1/auth/refresh'
+    '/api/v1/auth/refresh',
+    '/api/v1/trains',
+    '/api/v1/stations',
+    '/api/v1/availability',
+    '/api/v1/catalog',
+    '/api/v1/waitlist',
+    '/api/v1/rac',
+    '/api/v1/inventory',
+    '/api/v1/feedback/train',
+    '/actuator'
   ];
-  return publicPaths.some((p) => url.includes(p));
+
+  return publicPrefixes.some((prefix) => path.startsWith(prefix) || path.includes(prefix));
 };
 
 // 2. Request Interceptor: Attach JWT Token & Tracing Headers
 apiClient.interceptors.request.use(
   (config) => {
-    const isPublic = isPublicAuthEndpoint(config.url);
+    const isPublic = isPublicEndpoint(config.url);
     const token = tokenManager.getAccessToken();
-    if (token && !isPublic && config.headers) {
+
+    // If endpoint requires authentication and user is not authenticated, suppress network call
+    if (!isPublic && !token) {
+      const authGuardErr = new Error(`[AuthGuard] Protected request to '${config.url}' cancelled: User is not authenticated.`);
+      authGuardErr.isAuthGuard = true;
+      authGuardErr.status = 401;
+      return Promise.reject(normalizeApiError(authGuardErr));
+    }
+
+    if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
 
@@ -101,6 +124,11 @@ apiClient.interceptors.response.use(
     return response.data;
   },
   async (error) => {
+    // If intercepted by AuthGuard, reject immediately without retry
+    if (error?.isAuthGuard) {
+      return Promise.reject(normalizeApiError(error));
+    }
+
     const originalRequest = error.config;
 
     // Check if error is 401 and request has not already been retried
@@ -176,47 +204,28 @@ apiClient.interceptors.response.use(
 );
 
 /**
- * Universal safe request executor with intelligent mock fallback
- * If backend gateway is offline, immediately returns mock data with 0 latency.
- * Periodically re-probes gateway in background so when backend is started, live API calls resume seamlessly.
+ * Universal safe request executor for API Gateway calls
+ * Executes live API call, extracts payload from ApiResponse envelope,
+ * and propagates real backend errors to caller.
  *
  * @template T
  * @param {() => Promise<any>} apiFn - Live network call
- * @param {() => Promise<T>} [mockFn] - Optional mock fallback
  * @returns {Promise<T>}
  */
-export async function executeRequest(apiFn, mockFn) {
-  // Feature Flag: If live backend is not enabled, serve mock fallback directly
-  if (!ENV_CONFIG.USE_LIVE_BACKEND && mockFn) {
-    return await mockFn();
-  }
-
-  const now = Date.now();
-
-  // If we recently detected gateway is offline and probe interval hasn't elapsed, immediately return mock data
-  if (isGatewayReachable === false && (now - lastProbeTime < PROBE_INTERVAL_MS) && mockFn && ENV_CONFIG.MOCK_FALLBACK_ENABLED) {
-    return await mockFn();
-  }
-
+export async function executeRequest(apiFn) {
   try {
     const response = await apiFn();
     isGatewayReachable = true;
-    lastProbeTime = now;
+    lastProbeTime = Date.now();
 
     if (response && typeof response === 'object' && 'data' in response && 'success' in response) {
       return response.data;
     }
     return response;
   } catch (error) {
-    // If backend gateway is unreachable (connection refused / timeout)
-    if (
-      mockFn &&
-      ENV_CONFIG.MOCK_FALLBACK_ENABLED &&
-      (error.code === 'NETWORK_ERROR' || error.status === 0 || error.code === 'ECONNABORTED' || error.status === 404 || error.status >= 500)
-    ) {
+    if (error?.code === 'NETWORK_ERROR' || error?.status === 0 || error?.code === 'ECONNABORTED') {
       isGatewayReachable = false;
-      lastProbeTime = now;
-      return await mockFn();
+      lastProbeTime = Date.now();
     }
     throw error;
   }

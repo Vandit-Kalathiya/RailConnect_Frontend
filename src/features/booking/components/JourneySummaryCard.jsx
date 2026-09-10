@@ -1,11 +1,10 @@
 import React from 'react';
-import { Calendar, Users, Train } from 'lucide-react';
+import { Calendar, Users, Train, Sparkles, Cpu } from 'lucide-react';
 
 export const JourneySummaryCard = ({
   selectedTrain,
   selectedClass,
   selectedCoach,
-  selectedSeats,
   passengers,
   searchParams
 }) => {
@@ -39,7 +38,10 @@ export const JourneySummaryCard = ({
             {selectedTrain?.departureTime}
           </span>
           <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block truncate">
-            {selectedTrain?.fromStation.city} ({selectedTrain?.fromStation.code})
+            {selectedTrain?.fromStation?.city} ({selectedTrain?.fromStation?.code})
+          </span>
+          <span className="text-[11px] text-slate-400 block truncate">
+            {selectedTrain?.fromStation?.name}
           </span>
         </div>
 
@@ -56,7 +58,10 @@ export const JourneySummaryCard = ({
             {selectedTrain?.arrivalTime}
           </span>
           <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block truncate">
-            {selectedTrain?.toStation.city} ({selectedTrain?.toStation.code})
+            {selectedTrain?.toStation?.city} ({selectedTrain?.toStation?.code})
+          </span>
+          <span className="text-[11px] text-slate-400 block truncate">
+            {selectedTrain?.toStation?.name}
           </span>
         </div>
       </div>
@@ -73,13 +78,16 @@ export const JourneySummaryCard = ({
           </span>
         </div>
 
-        <div className="flex items-center gap-2 font-mono text-xs">
-          <span className="text-slate-500 dark:text-slate-400">Coach & Seats:</span>
-          <span className="font-bold bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-blue-700 dark:text-blue-300">
-            {selectedCoach || 'B2'} - {selectedSeats.length > 0 ? selectedSeats.join(', ') : 'Auto-Assigned'}
+        <div className="flex items-center gap-1.5 font-mono text-xs">
+          <Cpu className="w-3.5 h-3.5 text-indigo-500" />
+          <span className="text-slate-500 dark:text-slate-400">Allocation:</span>
+          <span className="font-bold bg-indigo-50 dark:bg-indigo-950 px-2 py-0.5 rounded border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300">
+            Target Coach {selectedCoach || 'B2'} • Auto-Assigned on Payment
           </span>
         </div>
       </div>
     </div>
   );
 };
+
+export default JourneySummaryCard;

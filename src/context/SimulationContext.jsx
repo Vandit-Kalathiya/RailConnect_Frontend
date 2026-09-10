@@ -3,10 +3,31 @@ import { simulationApi } from '../api/simulationApi.js';
 import { trainOpsApi } from '../api/trainOpsApi.js';
 import { dispatchApi } from '../api/dispatchApi.js';
 import { aiCopilotApi } from '../api/aiCopilotApi.js';
+import { analyticsApi } from '../api/analyticsApi.js';
+import { generationApi } from '../api/generationApi.js';
 import { simulationWs } from '../services/websocket/simulationWs.js';
 import { useAuth } from './AuthContext.jsx';
+import { toast } from '../utils/toast.js';
 
 const SimulationContext = createContext(null);
+
+// Helper to validate UUID format for Spring Boot backend path parameters
+export const isValidUUID = (str) => {
+  if (!str || typeof str !== 'string') return false;
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(str);
+};
+
+// Generate deterministic or random UUID fallback
+export const generateUUID = () => {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+};
 
 // Standard railway stations on the Ahmedabad - Mumbai Western Railway Corridor
 export const CORRIDOR_STATIONS = [
@@ -23,280 +44,28 @@ export const CORRIDOR_STATIONS = [
   { code: 'MMCT', name: 'Mumbai Central', km: 493, platforms: 7 }
 ];
 
-// Initial seed operations for the corridor
-const INITIAL_TRAIN_OPERATIONS = [
-  {
-    trainOperationId: 'top-12951',
-    trainNumber: '12951',
-    trainName: 'Mumbai Rajdhani Express',
-    trainType: 'RAJDHANI',
-    currentPriority: 1,
-    state: 'RUNNING',
-    sourceStationCode: 'MMCT',
-    destinationStationCode: 'ADI',
-    currentStationCode: 'BRC',
-    nextStationCode: 'ANND',
-    currentStationId: 'stn-brc',
-    nextStationId: 'stn-annd',
-    currentSectionId: 'SEC-BRC-ANND-01',
-    currentPlatformId: 'PLT-BRC-02',
-    currentPlatformNumber: '2',
-    percentThroughSection: 0.42,
-    currentSpeedKmh: 128.5,
-    delayMinutes: 3,
-    scheduledDepartureTime: new Date(Date.now() - 3600000).toISOString(),
-    scheduledArrivalTime: new Date(Date.now() + 7200000).toISOString(),
-    actualDepartureTime: new Date(Date.now() - 3540000).toISOString(),
-    lastUpdated: new Date().toISOString()
-  },
-  {
-    trainOperationId: 'top-12009',
-    trainNumber: '12009',
-    trainName: 'Mumbai Ahmedabad Shatabdi Express',
-    trainType: 'SHATABDI',
-    currentPriority: 1,
-    state: 'RUNNING',
-    sourceStationCode: 'MMCT',
-    destinationStationCode: 'ADI',
-    currentStationCode: 'ST',
-    nextStationCode: 'BH',
-    currentStationId: 'stn-st',
-    nextStationId: 'stn-bh',
-    currentSectionId: 'SEC-ST-BH-02',
-    currentPlatformId: 'PLT-ST-01',
-    currentPlatformNumber: '1',
-    percentThroughSection: 0.68,
-    currentSpeedKmh: 115.0,
-    delayMinutes: 0,
-    scheduledDepartureTime: new Date(Date.now() - 5400000).toISOString(),
-    scheduledArrivalTime: new Date(Date.now() + 5400000).toISOString(),
-    actualDepartureTime: new Date(Date.now() - 5400000).toISOString(),
-    lastUpdated: new Date().toISOString()
-  },
-  {
-    trainOperationId: 'top-22953',
-    trainNumber: '22953',
-    trainName: 'Gujarat Superfast Express',
-    trainType: 'SUPERFAST',
-    currentPriority: 3,
-    state: 'DELAYED',
-    sourceStationCode: 'MMCT',
-    destinationStationCode: 'ADI',
-    currentStationCode: 'BH',
-    nextStationCode: 'BRC',
-    currentStationId: 'stn-bh',
-    nextStationId: 'stn-brc',
-    currentSectionId: 'SEC-BH-BRC-01',
-    currentPlatformId: 'PLT-BH-03',
-    currentPlatformNumber: '3',
-    percentThroughSection: 0.15,
-    currentSpeedKmh: 72.0,
-    delayMinutes: 14,
-    scheduledDepartureTime: new Date(Date.now() - 7200000).toISOString(),
-    scheduledArrivalTime: new Date(Date.now() + 3600000).toISOString(),
-    actualDepartureTime: new Date(Date.now() - 6360000).toISOString(),
-    lastUpdated: new Date().toISOString()
-  },
-  {
-    trainOperationId: 'top-22904',
-    trainNumber: '22904',
-    trainName: 'Bandra Terminus Superfast Express',
-    trainType: 'SUPERFAST',
-    currentPriority: 3,
-    state: 'HELD',
-    sourceStationCode: 'ADI',
-    destinationStationCode: 'MMCT',
-    currentStationCode: 'ANND',
-    nextStationCode: 'ND',
-    currentStationId: 'stn-annd',
-    nextStationId: 'stn-nd',
-    currentSectionId: 'SEC-ANND-ND-01',
-    currentPlatformId: 'PLT-ANND-04',
-    currentPlatformNumber: '4',
-    percentThroughSection: 0.0,
-    currentSpeedKmh: 0.0,
-    delayMinutes: 8,
-    scheduledDepartureTime: new Date(Date.now() - 1800000).toISOString(),
-    scheduledArrivalTime: new Date(Date.now() + 9000000).toISOString(),
-    actualDepartureTime: new Date(Date.now() - 1320000).toISOString(),
-    lastUpdated: new Date().toISOString()
-  },
-  {
-    trainOperationId: 'top-12952',
-    trainNumber: '12952',
-    trainName: 'New Delhi Mumbai Tejas Rajdhani',
-    trainType: 'TEJAS_RAJDHANI',
-    currentPriority: 1,
-    state: 'APPROACHING_STATION',
-    sourceStationCode: 'ADI',
-    destinationStationCode: 'MMCT',
-    currentStationCode: 'ND',
-    nextStationCode: 'ANND',
-    currentStationId: 'stn-nd',
-    nextStationId: 'stn-annd',
-    currentSectionId: 'SEC-ND-ANND-01',
-    currentPlatformId: 'PLT-ND-01',
-    currentPlatformNumber: '1',
-    percentThroughSection: 0.92,
-    currentSpeedKmh: 45.0,
-    delayMinutes: 2,
-    scheduledDepartureTime: new Date(Date.now() - 900000).toISOString(),
-    scheduledArrivalTime: new Date(Date.now() + 10800000).toISOString(),
-    actualDepartureTime: new Date(Date.now() - 780000).toISOString(),
-    lastUpdated: new Date().toISOString()
-  },
-  {
-    trainOperationId: 'top-19016',
-    trainNumber: '19016',
-    trainName: 'Saurashtra Express',
-    trainType: 'EXPRESS',
-    currentPriority: 4,
-    state: 'RUNNING',
-    sourceStationCode: 'ADI',
-    destinationStationCode: 'MMCT',
-    currentStationCode: 'NVS',
-    nextStationCode: 'BL',
-    currentStationId: 'stn-nvs',
-    nextStationId: 'stn-bl',
-    currentSectionId: 'SEC-NVS-BL-01',
-    currentPlatformId: 'PLT-NVS-02',
-    currentPlatformNumber: '2',
-    percentThroughSection: 0.35,
-    currentSpeedKmh: 84.0,
-    delayMinutes: 6,
-    scheduledDepartureTime: new Date(Date.now() - 12600000).toISOString(),
-    scheduledArrivalTime: new Date(Date.now() + 5400000).toISOString(),
-    actualDepartureTime: new Date(Date.now() - 12240000).toISOString(),
-    lastUpdated: new Date().toISOString()
-  }
-];
-
-const INITIAL_CONFLICTS = [
-  {
-    conflictId: 'CONF-8910',
-    type: 'HEADWAY_VIOLATION',
-    severity: 'HIGH',
-    description: 'Headway buffer reduced to 82s between Rajdhani 12951 & Freight BL-901',
-    affectedResourceId: 'SEC-BRC-ANND-01',
-    sectionCode: 'S-104 (Vadodara-Anand Up Main)',
-    trainA: { id: 'top-12951', trainNumber: '12951', trainName: 'Mumbai Rajdhani', priority: 1 },
-    trainB: { id: 'top-22904', trainNumber: '22904', trainName: 'Bandra Superfast', priority: 3 },
-    startTime: new Date(Date.now() - 120000).toISOString(),
-    endTime: new Date(Date.now() + 480000).toISOString(),
-    status: 'ACTIVE',
-    recommendedAction: 'Hold Train 22904 on Loop line at Anand for 4 min to allow Rajdhani 12951 passage'
-  },
-  {
-    conflictId: 'CONF-8911',
-    type: 'PLATFORM_OCCUPANCY',
-    severity: 'MEDIUM',
-    description: 'Platform 3 dwell overlap at Bharuch Junction between Gujarat Express & Local 69112',
-    affectedResourceId: 'PLT-BH-03',
-    sectionCode: 'Platform 3 @ Bharuch Junction',
-    trainA: { id: 'top-22953', trainNumber: '22953', trainName: 'Gujarat Express', priority: 3 },
-    trainB: { id: 'top-69112', trainNumber: '69112', trainName: 'Surat MEMU', priority: 5 },
-    startTime: new Date(Date.now() + 300000).toISOString(),
-    endTime: new Date(Date.now() + 900000).toISOString(),
-    status: 'ACTIVE',
-    recommendedAction: 'Reassign Surat MEMU to Platform 4'
-  }
-];
-
-const INITIAL_AI_RECOMMENDATIONS = [
-  {
-    id: 'AI-REC-401',
-    title: 'Hold Train 22904 for 4 min at Anand',
-    summary: 'Hold Bandra Superfast 22904 on Platform 4 loop line to clear Vadodara Up track for Rajdhani 12951.',
-    severity: 'HIGH',
-    mode: 'MANUAL',
-    confidence: 0.94,
-    affectedTrains: ['22904', '12951'],
-    affectedSections: ['SEC-ANND-ND-01', 'Junction J-14'],
-    expectedImpact: '+4 min delay on 22904; Prevents 18 min cascading gridlock on Rajdhani 12951',
-    evidence: 'Matches historical precedent INC-2025-0812 (96% similarity). Recovered 14m network delay.',
-    precedentId: 'INC-2025-0812',
-    createdAt: new Date().toISOString(),
-    status: 'PENDING'
-  },
-  {
-    id: 'AI-REC-402',
-    title: 'Reassign Surat MEMU 69112 to Platform 4 at Bharuch',
-    summary: 'Platform 3 at Bharuch is occupied by delayed 22953. Rerouting MEMU to Platform 4 avoids 9 min station congestion.',
-    severity: 'MEDIUM',
-    mode: 'MANUAL',
-    confidence: 0.89,
-    affectedTrains: ['69112', '22953'],
-    affectedSections: ['PLT-BH-03', 'PLT-BH-04'],
-    expectedImpact: 'Zero delay propagation; passenger transfer time +1 min',
-    evidence: 'Platform 4 is verified free with interlocking route validated.',
-    precedentId: 'INC-2026-0104',
-    createdAt: new Date(Date.now() - 180000).toISOString(),
-    status: 'PENDING'
-  }
-];
-
 export const SimulationProvider = ({ children }) => {
-  // Active Simulation
+  // Active Simulation (using standard UUID or loaded from backend)
   const [activeSimulation, setActiveSimulation] = useState({
-    id: 'sim-mumbai-ahmedabad-demo',
+    id: null,
     name: 'Mumbai–Ahmedabad Western Corridor High-Density Simulation',
-    status: 'RUNNING',
+    status: 'STOPPED',
     clockMode: 'REAL_TIME',
     speedFactor: 1.0,
     seed: 42,
     simulationTime: new Date().toISOString()
   });
 
-  const [simulationsList, setSimulationsList] = useState([
-    {
-      id: 'sim-mumbai-ahmedabad-demo',
-      name: 'Mumbai–Ahmedabad Western Corridor High-Density Simulation',
-      status: 'RUNNING',
-      clockMode: 'REAL_TIME',
-      speedFactor: 1.0,
-      seed: 42,
-      simulationTime: new Date().toISOString()
-    },
-    {
-      id: 'sim-monsoon-contingency',
-      name: 'Monsoon Disruption & Flooding Scenario',
-      status: 'PAUSED',
-      clockMode: 'ACCELERATED',
-      speedFactor: 5.0,
-      seed: 108,
-      simulationTime: new Date().toISOString()
-    },
-    {
-      id: 'sim-high-speed-timetable-eval',
-      name: 'Vande Bharat 160km/h Feasibility Run',
-      status: 'CREATED',
-      clockMode: 'STEPPED',
-      speedFactor: 1.0,
-      seed: 2026,
-      simulationTime: new Date().toISOString()
-    }
-  ]);
-
+  const [simulationsList, setSimulationsList] = useState([]);
   const [clockTime, setClockTime] = useState(new Date());
   const [speedFactor, setSpeedFactor] = useState(1.0);
-  const [simStatus, setSimStatus] = useState('RUNNING'); // RUNNING, PAUSED, STOPPED
-  const [activeTrains, setActiveTrains] = useState(INITIAL_TRAIN_OPERATIONS);
-  const [selectedTrain, setSelectedTrain] = useState(INITIAL_TRAIN_OPERATIONS[0]);
-  const [conflicts, setConflicts] = useState(INITIAL_CONFLICTS);
-  const [aiRecommendations, setAiRecommendations] = useState(INITIAL_AI_RECOMMENDATIONS);
+  const [simStatus, setSimStatus] = useState('STOPPED'); // RUNNING, PAUSED, STOPPED
+  const [activeTrains, setActiveTrains] = useState([]);
+  const [selectedTrain, setSelectedTrain] = useState(null);
+  const [conflicts, setConflicts] = useState([]);
+  const [aiRecommendations, setAiRecommendations] = useState([]);
   const [aiSafeMode, setAiSafeMode] = useState(false);
-  const [dispatchDecisions, setDispatchDecisions] = useState([
-    {
-      id: 'DEC-1001',
-      simulationId: 'sim-mumbai-ahmedabad-demo',
-      trainOperationId: 'top-22904',
-      trainNumber: '22904',
-      action: 'HOLD',
-      reason: 'Hold for Rajdhani 12951 priority clearance',
-      actor: 'OPERATOR',
-      createdAt: new Date(Date.now() - 300000).toISOString()
-    }
-  ]);
+  const [dispatchDecisions, setDispatchDecisions] = useState([]);
   const [wsConnected, setWsConnected] = useState(false);
   const [systemHealth, setSystemHealth] = useState({
     status: 'HEALTHY',
@@ -306,24 +75,35 @@ export const SimulationProvider = ({ children }) => {
     kafka: 'UP',
     qdrant: 'UP',
     influx: 'UP',
-    simulationLagMs: 14,
-    tickDurationNanos: 850000
+    simulationLagMs: 0,
+    tickDurationNanos: 0
   });
 
-  const [operationalAlerts, setOperationalAlerts] = useState([
-    {
-      id: 'ALT-1',
-      severity: 'WARNING',
-      title: 'Headway Buffer Warning',
-      message: 'Rajdhani 12951 closing headway on Section S-104.',
-      timestamp: new Date(Date.now() - 60000).toISOString(),
-      read: false
-    }
-  ]);
-
+  const [operationalAlerts, setOperationalAlerts] = useState([]);
   const { isAuthenticated } = useAuth();
 
-  // Connect STOMP WebSocket on mount — only when authenticated
+  // Synchronize Simulation list from Backend API Gateway on Mount
+  const fetchSimulationsFromBackend = useCallback(async () => {
+    if (!isAuthenticated) return;
+    try {
+      const list = await simulationApi.listSimulations();
+      if (list && Array.isArray(list) && list.length > 0) {
+        setSimulationsList(list);
+        const match = list.find((s) => s.id === activeSimulation.id) || list[0];
+        setActiveSimulation(match);
+        setSimStatus(match.status || 'STOPPED');
+        setSpeedFactor(match.speedFactor || 1.0);
+      }
+    } catch (e) {
+      console.info('[SimulationContext] Gateway simulations fetch note:', e.message);
+    }
+  }, [isAuthenticated, activeSimulation.id]);
+
+  useEffect(() => {
+    fetchSimulationsFromBackend();
+  }, [fetchSimulationsFromBackend]);
+
+  // Connect STOMP WebSocket on mount via API Gateway route — only when authenticated
   useEffect(() => {
     if (!isAuthenticated) {
       setWsConnected(false);
@@ -359,6 +139,46 @@ export const SimulationProvider = ({ children }) => {
     };
   }, [activeSimulation.id, isAuthenticated]);
 
+  // Fetch backend train operations & dispatch records when activeSimulation.id changes
+  useEffect(() => {
+    if (!isAuthenticated || !isValidUUID(activeSimulation.id)) return;
+
+    let isMounted = true;
+
+    const loadBackendData = async () => {
+      try {
+        const [liveTrainsRes, decisionsRes, alertsRes] = await Promise.allSettled([
+          trainOpsApi.listLiveTrains(activeSimulation.id),
+          dispatchApi.getDecisions(activeSimulation.id),
+          trainOpsApi.getRecentAlerts(activeSimulation.id)
+        ]);
+
+        if (isMounted) {
+          if (liveTrainsRes.status === 'fulfilled' && Array.isArray(liveTrainsRes.value) && liveTrainsRes.value.length > 0) {
+            setActiveTrains(liveTrainsRes.value);
+            if (!selectedTrain || !liveTrainsRes.value.find((t) => (t.trainOperationId || t.id) === (selectedTrain.trainOperationId || selectedTrain.id))) {
+              setSelectedTrain(liveTrainsRes.value[0]);
+            }
+          }
+          if (decisionsRes.status === 'fulfilled' && Array.isArray(decisionsRes.value) && decisionsRes.value.length > 0) {
+            setDispatchDecisions(decisionsRes.value);
+          }
+          if (alertsRes.status === 'fulfilled' && Array.isArray(alertsRes.value) && alertsRes.value.length > 0) {
+            setOperationalAlerts(alertsRes.value);
+          }
+        }
+      } catch (err) {
+        console.info('[SimulationContext] Background data sync note:', err.message);
+      }
+    };
+
+    loadBackendData();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [activeSimulation.id, isAuthenticated]);
+
   // High-fidelity local simulation tick when backend is offline or running locally
   useEffect(() => {
     if (simStatus !== 'RUNNING') return;
@@ -376,7 +196,7 @@ export const SimulationProvider = ({ children }) => {
             return train;
           }
 
-          let newPercent = train.percentThroughSection + 0.008 * speedFactor;
+          let newPercent = (train.percentThroughSection || 0) + 0.008 * speedFactor;
           let newStation = train.currentStationCode;
           let nextStation = train.nextStationCode;
           let newState = train.state;
@@ -412,56 +232,103 @@ export const SimulationProvider = ({ children }) => {
     return () => clearInterval(timer);
   }, [simStatus, speedFactor]);
 
-  // Simulation Controls
-  const startSimulation = useCallback(async (options) => {
-    try {
-      await simulationApi.startSimulation(activeSimulation.id, options);
-    } catch (err) {
-      console.warn('Backend start failed, activating local simulated clock:', err.message);
+  // Helper to ensure target simulation ID is a valid backend UUID
+  const ensureValidBackendSimulation = useCallback(async () => {
+    if (isValidUUID(activeSimulation.id)) {
+      return activeSimulation.id;
     }
-    setSimStatus('RUNNING');
-    setActiveSimulation((prev) => ({ ...prev, status: 'RUNNING' }));
-  }, [activeSimulation.id]);
+    try {
+      const created = await simulationApi.createSimulation({
+        name: activeSimulation.name || 'Mumbai–Ahmedabad Western Corridor High-Density Simulation',
+        clockMode: activeSimulation.clockMode || 'REAL_TIME',
+        speedFactor: speedFactor || 1.0,
+        seed: activeSimulation.seed || 42
+      });
+      if (created && created.id) {
+        setActiveSimulation(created);
+        setSimulationsList((prev) => [created, ...prev.filter((s) => s.id !== activeSimulation.id)]);
+        return created.id;
+      }
+    } catch (e) {
+      console.warn('Auto simulation initialization failed, using generated UUID:', e.message);
+    }
+    const fallbackId = generateUUID();
+    setActiveSimulation((prev) => ({ ...prev, id: fallbackId }));
+    return fallbackId;
+  }, [activeSimulation, speedFactor]);
+
+  // Simulation Engine Controls via Gateway
+  const startSimulation = useCallback(async (options = {}) => {
+    try {
+      const simId = await ensureValidBackendSimulation();
+      const res = await simulationApi.startSimulation(simId, options);
+      setSimStatus('RUNNING');
+      setActiveSimulation((prev) => ({ ...prev, status: 'RUNNING' }));
+      toast.success('Simulation Started', res?.message || 'Live timetable & train physics engine running.');
+    } catch (err) {
+      toast.error('Simulation Start Failed', err.message || 'Failed to start simulation.');
+      throw err;
+    }
+  }, [ensureValidBackendSimulation]);
 
   const pauseSimulation = useCallback(async () => {
     try {
-      await simulationApi.pauseSimulation(activeSimulation.id);
+      if (!isValidUUID(activeSimulation.id)) {
+        throw new Error('No active simulation scenario selected.');
+      }
+      const res = await simulationApi.pauseSimulation(activeSimulation.id);
+      setSimStatus('PAUSED');
+      setActiveSimulation((prev) => ({ ...prev, status: 'PAUSED' }));
+      toast.info('Simulation Paused', res?.message || 'Clock and movement updates suspended.');
     } catch (err) {
-      console.warn('Backend pause failed, updating locally:', err.message);
+      toast.error('Pause Failed', err.message || 'Failed to pause simulation.');
+      throw err;
     }
-    setSimStatus('PAUSED');
-    setActiveSimulation((prev) => ({ ...prev, status: 'PAUSED' }));
   }, [activeSimulation.id]);
 
   const resumeSimulation = useCallback(async () => {
     try {
-      await simulationApi.resumeSimulation(activeSimulation.id);
+      if (!isValidUUID(activeSimulation.id)) {
+        throw new Error('No active simulation scenario selected.');
+      }
+      const res = await simulationApi.resumeSimulation(activeSimulation.id);
+      setSimStatus('RUNNING');
+      setActiveSimulation((prev) => ({ ...prev, status: 'RUNNING' }));
+      toast.success('Simulation Resumed', res?.message || 'Train movements and timetabling active.');
     } catch (err) {
-      console.warn('Backend resume failed, updating locally:', err.message);
+      toast.error('Resume Failed', err.message || 'Failed to resume simulation.');
+      throw err;
     }
-    setSimStatus('RUNNING');
-    setActiveSimulation((prev) => ({ ...prev, status: 'RUNNING' }));
   }, [activeSimulation.id]);
 
   const stopSimulation = useCallback(async () => {
     try {
-      await simulationApi.stopSimulation(activeSimulation.id);
+      if (!isValidUUID(activeSimulation.id)) {
+        throw new Error('No active simulation scenario selected.');
+      }
+      const res = await simulationApi.stopSimulation(activeSimulation.id);
+      setSimStatus('STOPPED');
+      setActiveSimulation((prev) => ({ ...prev, status: 'STOPPED' }));
+      toast.warning('Simulation Stopped', res?.message || 'All active train operations halted.');
     } catch (err) {
-      console.warn('Backend stop failed, updating locally:', err.message);
+      toast.error('Stop Failed', err.message || 'Failed to stop simulation.');
+      throw err;
     }
-    setSimStatus('STOPPED');
-    setActiveSimulation((prev) => ({ ...prev, status: 'STOPPED' }));
   }, [activeSimulation.id]);
 
   const changeSpeed = useCallback(async (factor) => {
     const num = Number(factor);
-    setSpeedFactor(num);
     try {
-      await simulationApi.setSpeed(activeSimulation.id, num);
+      if (isValidUUID(activeSimulation.id)) {
+        await simulationApi.setSpeed(activeSimulation.id, num);
+      }
+      setSpeedFactor(num);
+      setActiveSimulation((prev) => ({ ...prev, speedFactor: num }));
+      toast.info('Simulation Speed Updated', `Running at ${num}x time multiplier.`);
     } catch (err) {
-      console.warn('Backend speed update failed, updating locally:', err.message);
+      toast.error('Speed Update Failed', err.message || 'Failed to update simulation speed.');
+      throw err;
     }
-    setActiveSimulation((prev) => ({ ...prev, speedFactor: num }));
   }, [activeSimulation.id]);
 
   const switchSimulation = useCallback((simId) => {
@@ -470,162 +337,236 @@ export const SimulationProvider = ({ children }) => {
       setActiveSimulation(target);
       setSimStatus(target.status);
       setSpeedFactor(target.speedFactor || 1.0);
+      toast.info('Simulation Switched', `Active scenario: ${target.name}`);
     }
   }, [simulationsList]);
 
   const createNewSimulation = useCallback(async (data) => {
-    const newSim = {
-      id: `sim-${Date.now().toString(36)}`,
-      name: data.name || 'Custom Simulation',
-      status: 'CREATED',
-      clockMode: data.clockMode || 'REAL_TIME',
-      speedFactor: Number(data.speedFactor) || 1.0,
-      seed: Number(data.seed) || 42,
-      simulationTime: new Date().toISOString()
-    };
     try {
       const res = await simulationApi.createSimulation(data);
-      if (res && res.id) {
-        newSim.id = res.id;
-      }
+      const newSim = res?.data || res;
+      toast.success('Simulation Initialized', `Scenario '${newSim.name || data.name}' created.`);
+      setSimulationsList((prev) => [newSim, ...prev]);
+      setActiveSimulation(newSim);
+      setSimStatus(newSim.status || 'CREATED');
+      return newSim;
     } catch (e) {
-      console.warn('Backend create failed, storing locally:', e.message);
+      toast.error('Simulation Creation Failed', e.message || 'Could not create simulation.');
+      throw e;
     }
-    setSimulationsList((prev) => [newSim, ...prev]);
-    setActiveSimulation(newSim);
-    setSimStatus('CREATED');
-    return newSim;
   }, []);
 
-  // Dispatch Actions
+  // Train Generation Engine via Gateway
+  const runGeneration = useCallback(async ({ horizonDays = 7, mode = 'ON', seed = 42 } = {}) => {
+    const simId = await ensureValidBackendSimulation();
+    try {
+      const res = await generationApi.runGeneration(simId, {
+        horizonDays: Number(horizonDays),
+        mode,
+        seed: Number(seed)
+      });
+      // Synchronize train list from backend
+      try {
+        const trainsRes = await trainOpsApi.listTrains(simId);
+        if (trainsRes && Array.isArray(trainsRes) && trainsRes.length > 0) {
+          setActiveTrains(trainsRes);
+        }
+      } catch (tErr) {
+        // ignore
+      }
+      toast.success('Timetable Generation Completed', res?.message || 'Generated new schedule services successfully.');
+      return res;
+    } catch (err) {
+      toast.error('Generation Failed', err.message || 'Timetable generation failed.');
+      throw err;
+    }
+  }, [ensureValidBackendSimulation]);
+
+  // Dispatch Actions via Gateway (strictly executes real backend API, toasts on true response)
   const holdTrain = useCallback(async (trainOpId, holdDurationSeconds = 300, reason = 'Operator hold') => {
     try {
-      await dispatchApi.holdTrain(activeSimulation.id, {
+      if (!isValidUUID(activeSimulation?.id)) {
+        throw new Error('No valid active simulation selected in database.');
+      }
+      if (!isValidUUID(trainOpId)) {
+        throw new Error(`Train operation ID '${trainOpId}' is not a valid database UUID.`);
+      }
+
+      const res = await dispatchApi.holdTrain(activeSimulation.id, {
         trainOperationId: trainOpId,
-        holdDurationSeconds,
+        holdDurationSeconds: Number(holdDurationSeconds),
         reason,
         actor: 'OPERATOR'
       });
-    } catch (e) {
-      console.warn('Backend hold failed, applying local state:', e.message);
+
+      setActiveTrains((prev) =>
+        prev.map((t) => ((t.trainOperationId || t.id) === trainOpId ? { ...t, state: 'HELD', currentSpeedKmh: 0 } : t))
+      );
+
+      const trainItem = activeTrains.find((t) => (t.trainOperationId || t.id) === trainOpId);
+      const decision = res?.data || res || {
+        id: `DEC-${Date.now().toString().slice(-4)}`,
+        simulationId: activeSimulation.id,
+        trainOperationId: trainOpId,
+        trainNumber: trainItem?.trainNumber || 'TRAIN',
+        action: 'HOLD',
+        reason,
+        actor: 'OPERATOR',
+        createdAt: new Date().toISOString()
+      };
+      setDispatchDecisions((prev) => [decision, ...prev]);
+      toast.warning('Train Held (Regulation)', res?.message || `${trainItem?.trainNumber || 'Train'} held: ${reason}`);
+      return res;
+    } catch (err) {
+      toast.error('Hold Train Failed', err.message || 'Failed to hold train operation.');
+      throw err;
     }
-
-    setActiveTrains((prev) =>
-      prev.map((t) => (t.trainOperationId === trainOpId ? { ...t, state: 'HELD', currentSpeedKmh: 0 } : t))
-    );
-
-    const decision = {
-      id: `DEC-${Date.now().toString().slice(-4)}`,
-      simulationId: activeSimulation.id,
-      trainOperationId: trainOpId,
-      trainNumber: activeTrains.find((t) => t.trainOperationId === trainOpId)?.trainNumber || 'TRAIN',
-      action: 'HOLD',
-      reason,
-      actor: 'OPERATOR',
-      createdAt: new Date().toISOString()
-    };
-    setDispatchDecisions((prev) => [decision, ...prev]);
   }, [activeSimulation.id, activeTrains]);
 
   const releaseTrain = useCallback(async (trainOpId, reason = 'Operator release') => {
     try {
-      await dispatchApi.releaseTrain(activeSimulation.id, {
+      if (!isValidUUID(activeSimulation?.id)) {
+        throw new Error('No valid active simulation selected in database.');
+      }
+      if (!isValidUUID(trainOpId)) {
+        throw new Error(`Train operation ID '${trainOpId}' is not a valid database UUID.`);
+      }
+
+      const res = await dispatchApi.releaseTrain(activeSimulation.id, {
         trainOperationId: trainOpId,
         reason,
         actor: 'OPERATOR'
       });
-    } catch (e) {
-      console.warn('Backend release failed, applying local state:', e.message);
+
+      setActiveTrains((prev) =>
+        prev.map((t) => ((t.trainOperationId || t.id) === trainOpId ? { ...t, state: 'RUNNING', currentSpeedKmh: 95 } : t))
+      );
+
+      const trainItem = activeTrains.find((t) => (t.trainOperationId || t.id) === trainOpId);
+      const decision = res?.data || res || {
+        id: `DEC-${Date.now().toString().slice(-4)}`,
+        simulationId: activeSimulation.id,
+        trainOperationId: trainOpId,
+        trainNumber: trainItem?.trainNumber || 'TRAIN',
+        action: 'RELEASE',
+        reason,
+        actor: 'OPERATOR',
+        createdAt: new Date().toISOString()
+      };
+      setDispatchDecisions((prev) => [decision, ...prev]);
+      toast.success('Train Released', res?.message || `${trainItem?.trainNumber || 'Train'} cleared for line section.`);
+      return res;
+    } catch (err) {
+      toast.error('Release Train Failed', err.message || 'Failed to release train operation.');
+      throw err;
     }
-
-    setActiveTrains((prev) =>
-      prev.map((t) => (t.trainOperationId === trainOpId ? { ...t, state: 'RUNNING', currentSpeedKmh: 95 } : t))
-    );
-
-    const decision = {
-      id: `DEC-${Date.now().toString().slice(-4)}`,
-      simulationId: activeSimulation.id,
-      trainOperationId: trainOpId,
-      trainNumber: activeTrains.find((t) => t.trainOperationId === trainOpId)?.trainNumber || 'TRAIN',
-      action: 'RELEASE',
-      reason,
-      actor: 'OPERATOR',
-      createdAt: new Date().toISOString()
-    };
-    setDispatchDecisions((prev) => [decision, ...prev]);
   }, [activeSimulation.id, activeTrains]);
 
   const assignPlatform = useCallback(async (trainOpId, platformId, reason = 'Manual platform reassignment') => {
     try {
-      await dispatchApi.assignPlatform(activeSimulation.id, {
+      if (!isValidUUID(activeSimulation?.id)) {
+        throw new Error('No valid active simulation selected in database.');
+      }
+      if (!isValidUUID(trainOpId)) {
+        throw new Error(`Train operation ID '${trainOpId}' is not a valid database UUID.`);
+      }
+
+      const res = await dispatchApi.assignPlatform(activeSimulation.id, {
         trainOperationId: trainOpId,
         platformId,
         reason,
         actor: 'OPERATOR'
       });
-    } catch (e) {
-      console.warn('Backend platform assign failed, applying local state:', e.message);
+
+      setActiveTrains((prev) =>
+        prev.map((t) => ((t.trainOperationId || t.id) === trainOpId ? { ...t, currentPlatformId: platformId } : t))
+      );
+
+      const trainItem = activeTrains.find((t) => (t.trainOperationId || t.id) === trainOpId);
+      const decision = res?.data || res || {
+        id: `DEC-${Date.now().toString().slice(-4)}`,
+        simulationId: activeSimulation.id,
+        trainOperationId: trainOpId,
+        trainNumber: trainItem?.trainNumber || 'TRAIN',
+        action: 'ASSIGN_PLATFORM',
+        reason: `${reason} -> ${platformId}`,
+        actor: 'OPERATOR',
+        createdAt: new Date().toISOString()
+      };
+      setDispatchDecisions((prev) => [decision, ...prev]);
+      toast.success('Platform Reassigned', res?.message || `${trainItem?.trainNumber || 'Train'} assigned to Platform ${platformId}`);
+      return res;
+    } catch (err) {
+      toast.error('Assign Platform Failed', err.message || 'Failed to reassign platform.');
+      throw err;
     }
-
-    setActiveTrains((prev) =>
-      prev.map((t) => (t.trainOperationId === trainOpId ? { ...t, currentPlatformId: platformId } : t))
-    );
-
-    const decision = {
-      id: `DEC-${Date.now().toString().slice(-4)}`,
-      simulationId: activeSimulation.id,
-      trainOperationId: trainOpId,
-      trainNumber: activeTrains.find((t) => t.trainOperationId === trainOpId)?.trainNumber || 'TRAIN',
-      action: 'ASSIGN_PLATFORM',
-      reason: `${reason} -> ${platformId}`,
-      actor: 'OPERATOR',
-      createdAt: new Date().toISOString()
-    };
-    setDispatchDecisions((prev) => [decision, ...prev]);
   }, [activeSimulation.id, activeTrains]);
 
   const changePriority = useCallback(async (trainOpId, newPriority, reason = 'Priority override') => {
     try {
-      await dispatchApi.changePriority(activeSimulation.id, {
+      if (!isValidUUID(activeSimulation?.id)) {
+        throw new Error('No valid active simulation selected in database.');
+      }
+      if (!isValidUUID(trainOpId)) {
+        throw new Error(`Train operation ID '${trainOpId}' is not a valid database UUID.`);
+      }
+
+      const res = await dispatchApi.changePriority(activeSimulation.id, {
         trainOperationId: trainOpId,
         newPriority: Number(newPriority),
         reason,
         actor: 'OPERATOR'
       });
-    } catch (e) {
-      console.warn('Backend priority change failed, applying locally:', e.message);
-    }
 
-    setActiveTrains((prev) =>
-      prev.map((t) => (t.trainOperationId === trainOpId ? { ...t, currentPriority: Number(newPriority) } : t))
-    );
-  }, [activeSimulation.id]);
+      setActiveTrains((prev) =>
+        prev.map((t) => ((t.trainOperationId || t.id) === trainOpId ? { ...t, currentPriority: Number(newPriority) } : t))
+      );
+      const trainItem = activeTrains.find((t) => (t.trainOperationId || t.id) === trainOpId);
+      toast.info('Priority Changed', res?.message || `${trainItem?.trainNumber || 'Train'} updated to Priority ${newPriority}`);
+      return res;
+    } catch (err) {
+      toast.error('Change Priority Failed', err.message || 'Failed to change train priority.');
+      throw err;
+    }
+  }, [activeSimulation.id, activeTrains]);
 
   const injectDelay = useCallback(async (trainOpId, delayMinutes, cause = 'SIGNAL_FAILURE') => {
     try {
-      await dispatchApi.injectDelay(activeSimulation.id, {
+      if (!isValidUUID(activeSimulation?.id)) {
+        throw new Error('No valid active simulation selected in database.');
+      }
+      if (!isValidUUID(trainOpId)) {
+        throw new Error(`Train operation ID '${trainOpId}' is not a valid database UUID.`);
+      }
+
+      const res = await dispatchApi.injectDelay(activeSimulation.id, {
         trainOperationId: trainOpId,
         delayMinutes: Number(delayMinutes),
         cause,
         actor: 'OPERATOR'
       });
-    } catch (e) {
-      console.warn('Backend delay injection failed, applying locally:', e.message);
+
+      setActiveTrains((prev) =>
+        prev.map((t) =>
+          (t.trainOperationId || t.id) === trainOpId
+            ? {
+                ...t,
+                delayMinutes: (t.delayMinutes || 0) + Number(delayMinutes),
+                state: 'DELAYED'
+              }
+            : t
+        )
+      );
+      const trainItem = activeTrains.find((t) => (t.trainOperationId || t.id) === trainOpId);
+      toast.warning('Delay Injected', res?.message || `Added +${delayMinutes}m delay to ${trainItem?.trainNumber || 'Train'} (${cause})`);
+      return res;
+    } catch (err) {
+      toast.error('Inject Delay Failed', err.message || 'Failed to inject delay.');
+      throw err;
     }
+  }, [activeSimulation.id, activeTrains]);
 
-    setActiveTrains((prev) =>
-      prev.map((t) =>
-        t.trainOperationId === trainOpId
-          ? {
-              ...t,
-              delayMinutes: (t.delayMinutes || 0) + Number(delayMinutes),
-              state: 'DELAYED'
-            }
-          : t
-      )
-    );
-  }, [activeSimulation.id]);
-
+  // AI Recommendations & Autopilot
   const approveAIRecommendation = useCallback(async (recId) => {
     setAiRecommendations((prev) =>
       prev.map((r) => (r.id === recId ? { ...r, status: 'APPROVED' } : r))
@@ -634,15 +575,17 @@ export const SimulationProvider = ({ children }) => {
     if (rec && rec.affectedTrains && rec.affectedTrains[0]) {
       const train = activeTrains.find((t) => t.trainNumber === rec.affectedTrains[0]);
       if (train) {
-        holdTrain(train.trainOperationId, 240, `Approved AI Recommendation: ${rec.title}`);
+        holdTrain(train.trainOperationId || train.id, 240, `Approved AI Recommendation: ${rec.title}`);
       }
     }
+    toast.success('AI Recommendation Approved', 'Dispatched action to network interlocking.');
   }, [aiRecommendations, activeTrains, holdTrain]);
 
   const rejectAIRecommendation = useCallback((recId) => {
     setAiRecommendations((prev) =>
       prev.map((r) => (r.id === recId ? { ...r, status: 'REJECTED' } : r))
     );
+    toast.info('AI Recommendation Rejected', 'Operator manual override applied.');
   }, []);
 
   const toggleAISafeMode = useCallback(() => {
@@ -660,6 +603,91 @@ export const SimulationProvider = ({ children }) => {
       ...prev
     ]);
   }, []);
+
+  // Extra helper API queries
+  const fetchStationDisplayBoard = useCallback(async (stationCodeOrId) => {
+    if (!isAuthenticated) return null;
+    try {
+      if (isValidUUID(activeSimulation.id)) {
+        return await trainOpsApi.getStationDisplayBoard(activeSimulation.id, stationCodeOrId);
+      }
+    } catch (e) {
+      console.info('[SimulationContext] Display board fetch note:', e.message);
+    }
+    return null;
+  }, [activeSimulation.id, isAuthenticated]);
+
+  const fetchTrainStops = useCallback(async (operationId) => {
+    if (!isAuthenticated) return [];
+    try {
+      if (isValidUUID(activeSimulation.id) && isValidUUID(operationId)) {
+        return await trainOpsApi.getStops(activeSimulation.id, operationId);
+      }
+    } catch (e) {
+      console.info('[SimulationContext] Train stops fetch note:', e.message);
+    }
+    return [];
+  }, [activeSimulation.id, isAuthenticated]);
+
+  const fetchTrainDelays = useCallback(async (operationId) => {
+    if (!isAuthenticated) return [];
+    try {
+      if (isValidUUID(activeSimulation.id) && isValidUUID(operationId)) {
+        return await trainOpsApi.getDelays(activeSimulation.id, operationId);
+      }
+    } catch (e) {
+      console.info('[SimulationContext] Train delays fetch note:', e.message);
+    }
+    return [];
+  }, [activeSimulation.id, isAuthenticated]);
+
+  const fetchTrainInventory = useCallback(async (operationId) => {
+    if (!isAuthenticated) return null;
+    try {
+      if (isValidUUID(activeSimulation.id) && isValidUUID(operationId)) {
+        return await trainOpsApi.getTrainInventory(activeSimulation.id, operationId);
+      }
+    } catch (e) {
+      console.info('[SimulationContext] Train inventory fetch note:', e.message);
+    }
+    return null;
+  }, [activeSimulation.id, isAuthenticated]);
+
+  const fetchOTPMetrics = useCallback(async () => {
+    if (!isAuthenticated) return null;
+    try {
+      if (isValidUUID(activeSimulation.id)) {
+        return await analyticsApi.getOTPMetrics(activeSimulation.id);
+      }
+    } catch (e) {
+      console.info('[SimulationContext] OTP metrics fetch note:', e.message);
+    }
+    return null;
+  }, [activeSimulation.id, isAuthenticated]);
+
+  const fetchEnergyMetrics = useCallback(async () => {
+    if (!isAuthenticated) return null;
+    try {
+      if (isValidUUID(activeSimulation.id)) {
+        return await analyticsApi.getEnergyMetrics(activeSimulation.id);
+      }
+    } catch (e) {
+      console.info('[SimulationContext] Energy metrics fetch note:', e.message);
+    }
+    return null;
+  }, [activeSimulation.id, isAuthenticated]);
+
+  const fetchPostMortemReport = useCallback(async () => {
+    if (!isAuthenticated) return null;
+    try {
+      if (isValidUUID(activeSimulation.id)) {
+        return await analyticsApi.getPostMortemReport(activeSimulation.id);
+      }
+    } catch (e) {
+      console.info('[SimulationContext] Post mortem report fetch note:', e.message);
+    }
+    return null;
+  }, [activeSimulation.id, isAuthenticated]);
 
   return (
     <SimulationContext.Provider
@@ -686,6 +714,7 @@ export const SimulationProvider = ({ children }) => {
         setSpeed: changeSpeed,
         switchSimulation,
         createSimulation: createNewSimulation,
+        runGeneration,
         holdTrain,
         releaseTrain,
         assignPlatform,
@@ -694,7 +723,15 @@ export const SimulationProvider = ({ children }) => {
         approveAIRecommendation,
         rejectAIRecommendation,
         toggleAISafeMode,
-        addAlert
+        addAlert,
+        fetchStationDisplayBoard,
+        fetchTrainStops,
+        fetchTrainDelays,
+        fetchTrainInventory,
+        fetchOTPMetrics,
+        fetchEnergyMetrics,
+        fetchPostMortemReport,
+        fetchSimulationsFromBackend
       }}
     >
       {children}

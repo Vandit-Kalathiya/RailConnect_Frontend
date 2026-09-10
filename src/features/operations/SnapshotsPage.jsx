@@ -4,33 +4,7 @@ import { History, Camera, RotateCcw, Clock, ArrowRight, Layers } from 'lucide-re
 
 export const SnapshotsPage = () => {
   const { activeSimulation } = useSimulation();
-
-  const [snapshots] = useState([
-    {
-      id: 'SNP-2026-0822-01',
-      name: 'Pre-Monsoon Peak Timetable State',
-      timestamp: new Date(Date.now() - 7200000).toISOString(),
-      activeTrains: 84,
-      simulationTime: '17:30:00',
-      speedFactor: 5.0
-    },
-    {
-      id: 'SNP-2026-0822-02',
-      name: 'Bharuch Junction Signal Glitch Injection',
-      timestamp: new Date(Date.now() - 3600000).toISOString(),
-      activeTrains: 86,
-      simulationTime: '18:45:00',
-      speedFactor: 2.0
-    },
-    {
-      id: 'SNP-2026-0821-03',
-      name: 'Vande Bharat 160km/h Overtake Scenario',
-      timestamp: new Date(Date.now() - 86400000).toISOString(),
-      activeTrains: 78,
-      simulationTime: '08:15:00',
-      speedFactor: 1.0
-    }
-  ]);
+  const [snapshots, setSnapshots] = useState([]);
 
   return (
     <div className="space-y-6 animate-fade-in text-slate-100">
@@ -53,34 +27,40 @@ export const SnapshotsPage = () => {
       </div>
 
       {/* Snapshots Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {snapshots.map((s) => (
-          <div
-            key={s.id}
-            className="bg-[#0F172A] border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4 flex flex-col justify-between"
-          >
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-bold text-blue-400">{s.id}</span>
-                <span className="text-[10px] font-mono text-slate-500">
-                  {new Date(s.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                </span>
+      {snapshots.length === 0 ? (
+        <div className="bg-[#0F172A] border border-slate-800 rounded-2xl p-12 text-center text-slate-500 text-xs">
+          No checkpoint snapshots captured yet. Click &quot;Capture Current State&quot; to save a simulation snapshot.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {snapshots.map((s) => (
+            <div
+              key={s.id}
+              className="bg-[#0F172A] border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4 flex flex-col justify-between"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-bold text-blue-400">{s.id}</span>
+                  <span className="text-[10px] font-mono text-slate-500">
+                    {new Date(s.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                </div>
+                <h4 className="text-sm font-bold text-white">{s.name}</h4>
+                <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 space-y-1 text-xs font-mono">
+                  <div className="text-slate-400">Active Trains: <strong className="text-white">{s.activeTrains}</strong></div>
+                  <div className="text-slate-400">Simulation Time: <strong className="text-blue-300">{s.simulationTime}</strong></div>
+                  <div className="text-slate-400">Speed: <strong className="text-slate-200">{s.speedFactor}×</strong></div>
+                </div>
               </div>
-              <h4 className="text-sm font-bold text-white">{s.name}</h4>
-              <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 space-y-1 text-xs font-mono">
-                <div className="text-slate-400">Active Trains: <strong className="text-white">{s.activeTrains}</strong></div>
-                <div className="text-slate-400">Simulation Time: <strong className="text-blue-300">{s.simulationTime}</strong></div>
-                <div className="text-slate-400">Speed: <strong className="text-slate-200">{s.speedFactor}×</strong></div>
-              </div>
-            </div>
 
-            <button className="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors cursor-pointer border border-slate-700 flex items-center justify-center gap-1.5">
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Restore Simulation State</span>
-            </button>
-          </div>
-        ))}
-      </div>
+              <button className="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors cursor-pointer border border-slate-700 flex items-center justify-center gap-1.5">
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Restore Simulation State</span>
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

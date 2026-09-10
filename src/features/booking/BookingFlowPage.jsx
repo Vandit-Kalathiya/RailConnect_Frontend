@@ -2,27 +2,26 @@ import React, { useState } from 'react';
 import { useBooking } from '../../context/BookingContext.jsx';
 import { BOOKING_STEPS } from '../../constants/index.js';
 import { SeatHoldTimer } from './SeatHoldTimer.jsx';
-import { CoachSeatMap } from './CoachSeatMap.jsx';
 import { PassengerForm } from './PassengerForm.jsx';
 import { FareReview } from './FareReview.jsx';
 import { PaymentModal } from './PaymentModal.jsx';
 import { PaymentRecovery } from './PaymentRecovery.jsx';
-import { Check, ShieldCheck, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Check, ShieldCheck, Sparkles, Cpu } from 'lucide-react';
 
 export const BookingFlowPage = () => {
   const { currentStep, setCurrentStep, selectedTrain, selectedClass } = useBooking();
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
 
   const steps = [
-    { id: BOOKING_STEPS.SEAT_SELECTION, label: 'Coach & Seats' },
-    { id: BOOKING_STEPS.PASSENGER_DETAILS, label: 'Passenger Info' },
-    { id: BOOKING_STEPS.FARE_REVIEW, label: 'Review & Pay' }
+    { id: BOOKING_STEPS.PASSENGER_DETAILS, label: 'Passenger Preferences' },
+    { id: BOOKING_STEPS.FARE_REVIEW, label: 'Review & AI Allocation' },
+    { id: BOOKING_STEPS.PAYMENT, label: 'Payment & PNR' }
   ];
 
   const getCurrentStepIndex = () => {
-    if (currentStep === BOOKING_STEPS.SEAT_SELECTION) return 0;
-    if (currentStep === BOOKING_STEPS.PASSENGER_DETAILS) return 1;
-    if (currentStep === BOOKING_STEPS.FARE_REVIEW || currentStep === BOOKING_STEPS.PAYMENT) return 2;
+    if (currentStep === BOOKING_STEPS.PASSENGER_DETAILS) return 0;
+    if (currentStep === BOOKING_STEPS.FARE_REVIEW) return 1;
+    if (currentStep === BOOKING_STEPS.PAYMENT || currentStep === BOOKING_STEPS.PAYMENT_PROCESSING) return 2;
     return 0;
   };
 
@@ -76,7 +75,6 @@ export const BookingFlowPage = () => {
 
       {/* Main Step Render Container */}
       <main>
-        {currentStep === BOOKING_STEPS.SEAT_SELECTION && <CoachSeatMap />}
         {currentStep === BOOKING_STEPS.PASSENGER_DETAILS && <PassengerForm />}
         {currentStep === BOOKING_STEPS.FARE_REVIEW && (
           <FareReview onOpenPaymentModal={() => setIsPaymentModalOpen(true)} />
@@ -86,7 +84,7 @@ export const BookingFlowPage = () => {
         )}
       </main>
 
-      {/* Payment Gateway Modal */}
+      {/* Payment Gateway Modal (Executes Intelligent Allocation Engine upon Payment) */}
       <PaymentModal
         isOpen={isPaymentModalOpen}
         onClose={() => setIsPaymentModalOpen(false)}
@@ -94,3 +92,5 @@ export const BookingFlowPage = () => {
     </div>
   );
 };
+
+export default BookingFlowPage;

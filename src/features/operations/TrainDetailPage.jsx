@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSimulation, CORRIDOR_STATIONS } from '../../context/SimulationContext.jsx';
 import { TrainStateBadge, DelayBadge, PriorityBadge } from '../../components/common/StatusBadges.jsx';
 import { DispatchActionModal } from '../../components/dialogs/DispatchActionModal.jsx';
@@ -19,10 +19,34 @@ import {
 } from 'lucide-react';
 
 export const TrainDetailPage = ({ onNavigateTab }) => {
-  const { selectedTrain, dispatchDecisions } = useSimulation();
+  const { selectedTrain, dispatchDecisions, fetchTrainStops, fetchTrainDelays } = useSimulation();
 
   const [modalAction, setModalAction] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [backendStops, setBackendStops] = useState(null);
+  const [backendDelays, setBackendDelays] = useState(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    const trainId = selectedTrain?.trainOperationId || selectedTrain?.id;
+    if (trainId && fetchTrainStops) {
+      fetchTrainStops(trainId).then((stops) => {
+        if (isMounted && stops && Array.isArray(stops) && stops.length > 0) {
+          setBackendStops(stops);
+        }
+      });
+    }
+    if (trainId && fetchTrainDelays) {
+      fetchTrainDelays(trainId).then((delays) => {
+        if (isMounted && delays && Array.isArray(delays)) {
+          setBackendDelays(delays);
+        }
+      });
+    }
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedTrain, fetchTrainStops, fetchTrainDelays]);
 
   if (!selectedTrain) {
     return (
@@ -40,8 +64,8 @@ export const TrainDetailPage = ({ onNavigateTab }) => {
     );
   }
 
-  // Simulated schedule vs actual stops
-  const scheduleStops = [
+  // Fallback simulated schedule vs actual stops
+  const defaultStops = [
     { station: 'Mumbai Central (MMCT)', schArr: '--:--', schDep: '16:55', actArr: '--:--', actDep: '16:55', diff: 0, plat: '1', status: 'DEPARTED' },
     { station: 'Borivali (BVI)', schArr: '17:22', schDep: '17:24', actArr: '17:22', actDep: '17:24', diff: 0, plat: '6', status: 'DEPARTED' },
     { station: 'Surat (ST)', schArr: '19:42', schDep: '19:47', actArr: '19:42', actDep: '19:47', diff: 0, plat: '1', status: 'DEPARTED' },
@@ -51,6 +75,8 @@ export const TrainDetailPage = ({ onNavigateTab }) => {
     { station: 'Nadiad Junction (ND)', schArr: '22:38', schDep: '22:40', actArr: '22:41', actDep: '22:43', diff: 3, plat: '1', status: 'SCHEDULED' },
     { station: 'Ahmedabad Junction (ADI)', schArr: '23:45', schDep: '--:--', actArr: '23:48', actDep: '--:--', diff: 3, plat: '5', status: 'SCHEDULED' }
   ];
+
+  const scheduleStops = backendStops || defaultStops;
 
   const handleOpenAction = (action) => {
     setModalAction(action);

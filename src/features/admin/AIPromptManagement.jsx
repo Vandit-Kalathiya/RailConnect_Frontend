@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNotification } from '../../context/NotificationContext.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { Select } from '../../components/ui/Input.jsx';
 import { Bot, Sparkles, Sliders, Cpu, Activity, Play, Check } from 'lucide-react';
 
 export const AIPromptManagement = () => {

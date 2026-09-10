@@ -29,28 +29,28 @@ export const TelemetryPage = () => {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <MetricCard
           title="Simulation Lag"
-          value={`${systemHealth.simulationLagMs || 14} ms`}
+          value={systemHealth.simulationLagMs ? `${systemHealth.simulationLagMs} ms` : '-- ms'}
           subtitle="Real vs Sim offset"
           icon={<Radio className="w-4 h-4" />}
           accentColor="emerald"
         />
         <MetricCard
           title="Tick Duration"
-          value="850 µs"
+          value={systemHealth.tickDurationNanos ? `${(systemHealth.tickDurationNanos / 1000).toFixed(0)} µs` : '-- µs'}
           subtitle="Discrete step computation"
           icon={<Activity className="w-4 h-4" />}
           accentColor="blue"
         />
         <MetricCard
-          title="Kafka Stream Throughput"
-          value="1,420 evt/s"
-          subtitle="Train position broadcasts"
+          title="Kafka Stream State"
+          value={activeSimulation?.status === 'RUNNING' ? 'STREAMING' : 'IDLE'}
+          subtitle="Simulation topic state"
           icon={<Layers className="w-4 h-4" />}
           accentColor="purple"
         />
         <MetricCard
-          title="InfluxDB Points"
-          value="48.2k pts"
+          title="Telemetry Buffer"
+          value={activeSimulation?.status === 'RUNNING' ? 'LIVE' : 'STANDBY'}
           subtitle="Time-series telemetry buffer"
           icon={<Database className="w-4 h-4" />}
           accentColor="cyan"
@@ -61,14 +61,21 @@ export const TelemetryPage = () => {
       <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl space-y-4">
         <div className="flex items-center justify-between pb-2 border-b border-slate-800">
           <h3 className="text-sm font-bold text-white">Kafka Event & Telemetry Stream</h3>
-          <span className="text-xs font-mono text-slate-400">Topic: simulation.live.{activeSimulation.id}</span>
+          <span className="text-xs font-mono text-slate-400">
+            Topic: {activeSimulation?.id ? `simulation.live.${activeSimulation.id}` : 'simulation.live'}
+          </span>
         </div>
 
         <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 font-mono text-xs text-slate-300 space-y-2 max-h-64 overflow-y-auto">
-          <p className="text-emerald-400">[TICK] {new Date().toISOString()} [rc-9a1] ClockTickEvent: Speed {speedFactor}x | activeTrains=6 | lag=14ms</p>
-          <p className="text-blue-400">[POSITION] {new Date().toISOString()} [rc-9a1] Train 12951: Speed=128.5kmh | section=SEC-BRC-ANND-01 | progress=42%</p>
-          <p className="text-emerald-400">[POSITION] {new Date().toISOString()} [rc-9a1] Train 12009: Speed=115.0kmh | section=SEC-ST-BH-02 | progress=68%</p>
-          <p className="text-amber-400">[DISPATCH] {new Date().toISOString()} [rc-9a1] Train 22904: Held at Platform 4 loop line Anand Jn</p>
+          {activeSimulation?.status === 'RUNNING' ? (
+            <p className="text-emerald-400">
+              [TICK] {new Date().toISOString()} ClockTickEvent: Speed {speedFactor}x | activeTrains={systemHealth.activeTrainsCount || 0} | lag={systemHealth.simulationLagMs || 0}ms
+            </p>
+          ) : (
+            <p className="text-slate-500 italic py-6 text-center">
+              No telemetry events streaming on topic. Start a simulation scenario to stream live Kafka telemetry.
+            </p>
+          )}
         </div>
       </div>
     </div>

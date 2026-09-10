@@ -4,7 +4,6 @@
 
 import { apiClient, executeRequest, generateUUID } from '../http/apiClient.js';
 import { API_ENDPOINTS } from '../../config/api.endpoints.js';
-import { mockFallback } from '../http/mockFallback.js';
 
 export const paymentService = {
   /**
@@ -28,10 +27,7 @@ export const paymentService = {
       idempotencyKey: payload.idempotencyKey || `idem_${generateUUID()}`
     };
 
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.PAYMENTS.INITIATE, body),
-      () => mockFallback.initiatePayment(body)
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.PAYMENTS.INITIATE, body));
   },
 
   /**
@@ -43,10 +39,7 @@ export const paymentService = {
    * }} payload
    */
   async verifyPayment(payload) {
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.PAYMENTS.VERIFY, payload),
-      () => mockFallback.verifyPayment(payload)
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.PAYMENTS.VERIFY, payload));
   },
 
   /**
@@ -58,10 +51,7 @@ export const paymentService = {
    * }} payload
    */
   async processRefund(payload) {
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.PAYMENTS.REFUND, payload),
-      () => mockFallback.processRefund(payload)
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.PAYMENTS.REFUND, payload));
   }
 };
 

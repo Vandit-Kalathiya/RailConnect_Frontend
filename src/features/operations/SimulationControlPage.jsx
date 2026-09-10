@@ -81,7 +81,7 @@ export const SimulationControlPage = () => {
         <form onSubmit={handleCreate} className="bg-[#0F172A] border border-blue-500/60 rounded-2xl p-5 shadow-2xl space-y-4 animate-fade-in">
           <div className="flex items-center justify-between pb-2 border-b border-slate-800">
             <h3 className="text-sm font-bold text-white">Initialize New Railway Simulation</h3>
-            <span className="text-xs text-blue-400 font-mono">Simulation-Service :4008</span>
+            <span className="text-xs text-blue-400 font-mono">API Gateway :4000 → Simulation Service</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

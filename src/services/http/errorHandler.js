@@ -84,6 +84,18 @@ export function normalizeApiError(error) {
     return error;
   }
 
+  // Client AuthGuard unauthenticated suppression
+  if (error?.isAuthGuard) {
+    return new ApiError(
+      error.message || 'User is not authenticated.',
+      ERROR_CODES.UNAUTHORIZED,
+      401,
+      '',
+      ['Unauthenticated request suppressed by client AuthGuard'],
+      null
+    );
+  }
+
   // Axios error with response envelope from backend
   if (error && error.response) {
     const status = error.response.status;

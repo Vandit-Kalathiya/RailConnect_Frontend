@@ -4,7 +4,6 @@
 
 import { apiClient, executeRequest } from '../http/apiClient.js';
 import { API_ENDPOINTS } from '../../config/api.endpoints.js';
-import { mockFallback } from '../http/mockFallback.js';
 
 export const userService = {
   /**
@@ -12,10 +11,7 @@ export const userService = {
    * @param {string} userId
    */
   async getProfile(userId = 'me') {
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.USERS.PROFILE(userId)),
-      () => mockFallback.getProfile()
-    );
+    return executeRequest(() => apiClient.get(API_ENDPOINTS.USERS.PROFILE(userId)));
   },
 
   /**
@@ -24,10 +20,7 @@ export const userService = {
    * @param {{ fullName?: string, phoneNumber?: string, dateOfBirth?: string, gender?: string }} updates
    */
   async updateProfile(userId = 'me', updates) {
-    return executeRequest(
-      () => apiClient.put(API_ENDPOINTS.USERS.PROFILE(userId), updates),
-      () => mockFallback.updateProfile(updates)
-    );
+    return executeRequest(() => apiClient.put(API_ENDPOINTS.USERS.PROFILE(userId), updates));
   },
 
   /**
@@ -36,10 +29,7 @@ export const userService = {
    * @param {string} profilePictureUrl
    */
   async updateProfilePicture(userId = 'me', profilePictureUrl) {
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.USERS.PROFILE_PICTURE(userId), { profilePictureUrl }),
-      () => mockFallback.updateProfile({ profilePictureUrl })
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.USERS.PROFILE_PICTURE(userId), { profilePictureUrl }));
   },
 
   // --- 2.4 Saved Passengers Management ---
@@ -49,10 +39,7 @@ export const userService = {
    * @param {string} userId
    */
   async getSavedPassengers(userId = 'me') {
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.USERS.PASSENGERS(userId)),
-      () => mockFallback.getPassengers()
-    );
+    return executeRequest(() => apiClient.get(API_ENDPOINTS.USERS.PASSENGERS(userId)));
   },
 
   /**
@@ -61,10 +48,7 @@ export const userService = {
    * @param {{ fullName: string, age: number, gender: string, berthPreference?: string, foodPreference?: string }} passenger
    */
   async addSavedPassenger(userId = 'me', passenger) {
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.USERS.PASSENGERS(userId), passenger),
-      () => mockFallback.addPassenger(passenger)
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.USERS.PASSENGERS(userId), passenger));
   },
 
   /**
@@ -73,10 +57,7 @@ export const userService = {
    * @param {string} passengerId
    */
   async getSavedPassengerById(userId = 'me', passengerId) {
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.USERS.PASSENGER_BY_ID(userId, passengerId)),
-      () => mockFallback.getPassengers().then((list) => list.find((p) => p.id === passengerId))
-    );
+    return executeRequest(() => apiClient.get(API_ENDPOINTS.USERS.PASSENGER_BY_ID(userId, passengerId)));
   },
 
   /**
@@ -86,10 +67,7 @@ export const userService = {
    * @param {Object} updates
    */
   async updateSavedPassenger(userId = 'me', passengerId, updates) {
-    return executeRequest(
-      () => apiClient.put(API_ENDPOINTS.USERS.PASSENGER_BY_ID(userId, passengerId), updates),
-      () => mockFallback.addPassenger({ ...updates, id: passengerId })
-    );
+    return executeRequest(() => apiClient.put(API_ENDPOINTS.USERS.PASSENGER_BY_ID(userId, passengerId), updates));
   },
 
   /**
@@ -98,10 +76,7 @@ export const userService = {
    * @param {string} passengerId
    */
   async deleteSavedPassenger(userId = 'me', passengerId) {
-    return executeRequest(
-      () => apiClient.delete(API_ENDPOINTS.USERS.PASSENGER_BY_ID(userId, passengerId)),
-      () => mockFallback.deletePassenger(passengerId)
-    );
+    return executeRequest(() => apiClient.delete(API_ENDPOINTS.USERS.PASSENGER_BY_ID(userId, passengerId)));
   },
 
   // --- 2.5 Saved Addresses Management ---
@@ -111,10 +86,7 @@ export const userService = {
    * @param {string} userId
    */
   async getSavedAddresses(userId = 'me') {
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.USERS.ADDRESSES(userId)),
-      () => mockFallback.getAddresses()
-    );
+    return executeRequest(() => apiClient.get(API_ENDPOINTS.USERS.ADDRESSES(userId)));
   },
 
   /**
@@ -123,10 +95,7 @@ export const userService = {
    * @param {Object} address
    */
   async addSavedAddress(userId = 'me', address) {
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.USERS.ADDRESSES(userId), address),
-      () => mockFallback.addAddress(address)
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.USERS.ADDRESSES(userId), address));
   },
 
   /**
@@ -136,10 +105,7 @@ export const userService = {
    * @param {Object} address
    */
   async updateSavedAddress(userId = 'me', addressId, address) {
-    return executeRequest(
-      () => apiClient.put(API_ENDPOINTS.USERS.ADDRESS_BY_ID(userId, addressId), address),
-      () => mockFallback.addAddress({ ...address, id: addressId })
-    );
+    return executeRequest(() => apiClient.put(API_ENDPOINTS.USERS.ADDRESS_BY_ID(userId, addressId), address));
   },
 
   /**
@@ -148,10 +114,7 @@ export const userService = {
    * @param {string} addressId
    */
   async deleteSavedAddress(userId = 'me', addressId) {
-    return executeRequest(
-      () => apiClient.delete(API_ENDPOINTS.USERS.ADDRESS_BY_ID(userId, addressId)),
-      () => mockFallback.deleteAddress(addressId)
-    );
+    return executeRequest(() => apiClient.delete(API_ENDPOINTS.USERS.ADDRESS_BY_ID(userId, addressId)));
   },
 
   // --- 2.6 Emergency Contacts Management ---
@@ -161,10 +124,7 @@ export const userService = {
    * @param {string} userId
    */
   async getEmergencyContacts(userId = 'me') {
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.USERS.EMERGENCY_CONTACTS(userId)),
-      () => mockFallback.getEmergencyContacts()
-    );
+    return executeRequest(() => apiClient.get(API_ENDPOINTS.USERS.EMERGENCY_CONTACTS(userId)));
   },
 
   /**
@@ -173,10 +133,7 @@ export const userService = {
    * @param {{ name: string, relationship: string, phoneNumber: string, email?: string }} contact
    */
   async addEmergencyContact(userId = 'me', contact) {
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.USERS.EMERGENCY_CONTACTS(userId), contact),
-      () => mockFallback.addEmergencyContact(contact)
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.USERS.EMERGENCY_CONTACTS(userId), contact));
   },
 
   /**
@@ -185,10 +142,7 @@ export const userService = {
    * @param {string} contactId
    */
   async deleteEmergencyContact(userId = 'me', contactId) {
-    return executeRequest(
-      () => apiClient.delete(API_ENDPOINTS.USERS.EMERGENCY_CONTACT_BY_ID(userId, contactId)),
-      () => mockFallback.deleteEmergencyContact(contactId)
-    );
+    return executeRequest(() => apiClient.delete(API_ENDPOINTS.USERS.EMERGENCY_CONTACT_BY_ID(userId, contactId)));
   },
 
   // --- 2.7 Preferences Management ---
@@ -198,10 +152,7 @@ export const userService = {
    * @param {string} userId
    */
   async getPreferences(userId = 'me') {
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.USERS.PREFERENCES(userId)),
-      () => mockFallback.getPreferences()
-    );
+    return executeRequest(() => apiClient.get(API_ENDPOINTS.USERS.PREFERENCES(userId)));
   },
 
   /**
@@ -210,10 +161,7 @@ export const userService = {
    * @param {Object} preferences
    */
   async updatePreferences(userId = 'me', preferences) {
-    return executeRequest(
-      () => apiClient.put(API_ENDPOINTS.USERS.PREFERENCES(userId), preferences),
-      () => mockFallback.updatePreferences(preferences)
-    );
+    return executeRequest(() => apiClient.put(API_ENDPOINTS.USERS.PREFERENCES(userId), preferences));
   }
 };
 

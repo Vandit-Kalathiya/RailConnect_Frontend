@@ -19,11 +19,11 @@ const checkLiveBackendFlag = () => {
       return override === 'true';
     }
   }
-  return getEnvVar('VITE_USE_LIVE_BACKEND', 'false') === 'true';
+  return getEnvVar('VITE_USE_LIVE_BACKEND', 'true') === 'true';
 };
 
 export const ENV_CONFIG = {
-  // Feature Flag: Set to true when backend is started, false to use standalone mock mode
+  // Feature Flag: Always use live backend connected to API Gateway
   get USE_LIVE_BACKEND() {
     return checkLiveBackendFlag();
   },
@@ -31,13 +31,13 @@ export const ENV_CONFIG = {
   // Central API Gateway Base URL (Port 4000)
   API_BASE_URL: getEnvVar('VITE_API_BASE_URL', 'http://localhost:4000'),
 
-  // Simulation Service Base URL (Port 4008 or via Gateway)
-  SIMULATION_API_URL: getEnvVar('VITE_SIMULATION_API_URL', 'http://localhost:4008'),
+  // Simulation Service Base URL (Always routed through Central API Gateway on Port 4000)
+  SIMULATION_API_URL: getEnvVar('VITE_SIMULATION_API_URL', getEnvVar('VITE_API_BASE_URL', 'http://localhost:4000')),
 
-  // WebSocket STOMP Endpoints
+  // WebSocket STOMP Endpoints (Always routed through Central API Gateway on Port 4000)
   WS_BROKER_URL: getEnvVar('VITE_WS_BROKER_URL', 'ws://localhost:4000/ws-notify'),
   WS_SOCKJS_URL: getEnvVar('VITE_WS_SOCKJS_URL', 'http://localhost:4000/ws-notify'),
-  WS_SIMULATION_URL: getEnvVar('VITE_WS_SIMULATION_URL', 'http://localhost:4008/ws/simulation'),
+  WS_SIMULATION_URL: getEnvVar('VITE_WS_SIMULATION_URL', 'http://localhost:4000/ws/simulation'),
 
   // Network & Request Timeouts
   REQUEST_TIMEOUT_MS: 15000,
@@ -56,8 +56,8 @@ export const ENV_CONFIG = {
     FEATURE_LIVE_BACKEND: 'rc_feature_live_backend'
   },
 
-  // Feature Flags & Logging
-  MOCK_FALLBACK_ENABLED: getEnvVar('VITE_MOCK_FALLBACK_ENABLED', 'true') === 'true',
+  // Feature Flags & Logging (Mock fallback disabled — strictly use real backend DB responses)
+  MOCK_FALLBACK_ENABLED: false,
   ENABLE_REQUEST_LOGGING: getEnvVar('DEV', true),
 
   /**

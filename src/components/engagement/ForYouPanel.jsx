@@ -5,14 +5,21 @@ import { RecommendationExplanationModal } from './RecommendationExplanationModal
 import { Sparkles, RefreshCw } from 'lucide-react';
 import SkeletonLoader from '../ui/SkeletonLoader.jsx';
 import { useUI } from '../../context/UIContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 
 export function ForYouPanel({ onSelectRecommendation, className = '' }) {
   const { navigateTo } = useUI();
+  const { isAuthenticated } = useAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [explainingId, setExplainingId] = useState(null);
 
   const fetchFeed = useCallback(async () => {
+    if (!isAuthenticated) {
+      setLoading(false);
+      setItems([]);
+      return;
+    }
     try {
       setLoading(true);
       const res = await engagementService.getMyRecommendations(0, 6);
@@ -24,11 +31,16 @@ export function ForYouPanel({ onSelectRecommendation, className = '' }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAuthenticated]);
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      setLoading(false);
+      setItems([]);
+      return;
+    }
     fetchFeed();
-  }, [fetchFeed]);
+  }, [isAuthenticated, fetchFeed]);
 
   const handleDismiss = (id) => {
     setItems((prev) => prev.filter((item) => item.id !== id));

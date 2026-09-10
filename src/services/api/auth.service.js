@@ -5,7 +5,6 @@
 import { apiClient, executeRequest } from '../http/apiClient.js';
 import { API_ENDPOINTS } from '../../config/api.endpoints.js';
 import { tokenManager } from '../http/tokenManager.js';
-import { mockFallback } from '../http/mockFallback.js';
 
 export const authService = {
   /**
@@ -13,10 +12,7 @@ export const authService = {
    * @param {{ email: string, password: string, fullName: string, phoneNumber?: string }} payload
    */
   async register(payload) {
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.AUTH.REGISTER, payload),
-      () => mockFallback.register(payload)
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.AUTH.REGISTER, payload));
   },
 
   /**
@@ -24,10 +20,7 @@ export const authService = {
    * @param {string} token
    */
   async verifyEmail(token) {
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.AUTH.VERIFY_EMAIL, { params: { token } }),
-      () => Promise.resolve(null)
-    );
+    return executeRequest(() => apiClient.get(API_ENDPOINTS.AUTH.VERIFY_EMAIL, { params: { token } }));
   },
 
   /**
@@ -35,10 +28,7 @@ export const authService = {
    * @param {{ email: string, password: string }} credentials
    */
   async login(credentials) {
-    const data = await executeRequest(
-      () => apiClient.post(API_ENDPOINTS.AUTH.LOGIN, credentials),
-      () => mockFallback.login(credentials)
-    );
+    const data = await executeRequest(() => apiClient.post(API_ENDPOINTS.AUTH.LOGIN, credentials));
 
     // If login is successful and no MFA is required, store tokens
     if (data && data.accessToken) {
@@ -52,10 +42,7 @@ export const authService = {
    * @param {{ mfaToken: string, code: string }} payload
    */
   async verifyMfa(payload) {
-    const data = await executeRequest(
-      () => apiClient.post(API_ENDPOINTS.AUTH.MFA_VERIFY, payload),
-      () => mockFallback.login({ email: 'mfa.user@railconnect.io' })
-    );
+    const data = await executeRequest(() => apiClient.post(API_ENDPOINTS.AUTH.MFA_VERIFY, payload));
 
     if (data && data.accessToken) {
       tokenManager.setTokens(data.accessToken, data.refreshToken);
@@ -68,10 +55,7 @@ export const authService = {
    * @param {{ identifier: string, channel?: 'EMAIL' | 'SMS' }} payload
    */
   async requestOtp(payload) {
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.AUTH.OTP_REQUEST, payload),
-      () => Promise.resolve({ referenceId: `otp_ref_${Date.now().toString(36)}` })
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.AUTH.OTP_REQUEST, payload));
   },
 
   /**
@@ -79,10 +63,7 @@ export const authService = {
    * @param {{ identifier: string, otp: string }} payload
    */
   async verifyOtp(payload) {
-    const data = await executeRequest(
-      () => apiClient.post(API_ENDPOINTS.AUTH.OTP_VERIFY, payload),
-      () => mockFallback.login({ email: payload.identifier })
-    );
+    const data = await executeRequest(() => apiClient.post(API_ENDPOINTS.AUTH.OTP_VERIFY, payload));
 
     if (data && data.accessToken) {
       tokenManager.setTokens(data.accessToken, data.refreshToken);
@@ -96,10 +77,7 @@ export const authService = {
    */
   async refreshToken(refreshToken) {
     const token = refreshToken || tokenManager.getRefreshToken();
-    const data = await executeRequest(
-      () => apiClient.post(API_ENDPOINTS.AUTH.REFRESH, { refreshToken: token }),
-      () => mockFallback.refresh()
-    );
+    const data = await executeRequest(() => apiClient.post(API_ENDPOINTS.AUTH.REFRESH, { refreshToken: token }));
 
     if (data && data.accessToken) {
       tokenManager.setTokens(data.accessToken, data.refreshToken || token);
@@ -114,10 +92,7 @@ export const authService = {
     const refreshToken = tokenManager.getRefreshToken();
     try {
       if (refreshToken) {
-        await executeRequest(
-          () => apiClient.post(API_ENDPOINTS.AUTH.LOGOUT, { refreshToken }),
-          () => Promise.resolve(null)
-        );
+        await executeRequest(() => apiClient.post(API_ENDPOINTS.AUTH.LOGOUT, { refreshToken }));
       }
     } finally {
       tokenManager.clearSession();
@@ -129,10 +104,7 @@ export const authService = {
    */
   async logoutAll() {
     try {
-      await executeRequest(
-        () => apiClient.post(API_ENDPOINTS.AUTH.LOGOUT_ALL),
-        () => Promise.resolve(null)
-      );
+      await executeRequest(() => apiClient.post(API_ENDPOINTS.AUTH.LOGOUT_ALL));
     } finally {
       tokenManager.clearSession();
     }
@@ -142,20 +114,7 @@ export const authService = {
    * 1.10 List Active User Sessions
    */
   async listSessions() {
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.AUTH.SESSIONS),
-      () =>
-        Promise.resolve([
-          {
-            sessionId: 'ses_current_44a3',
-            ipAddress: '127.0.0.1',
-            userAgent: navigator.userAgent,
-            createdAt: new Date().toISOString(),
-            lastActivity: new Date().toISOString(),
-            currentSession: true
-          }
-        ])
-    );
+    return executeRequest(() => apiClient.get(API_ENDPOINTS.AUTH.SESSIONS));
   },
 
   /**
@@ -163,10 +122,7 @@ export const authService = {
    * @param {string} sessionId
    */
   async revokeSession(sessionId) {
-    return executeRequest(
-      () => apiClient.delete(API_ENDPOINTS.AUTH.REVOKE_SESSION(sessionId)),
-      () => Promise.resolve(null)
-    );
+    return executeRequest(() => apiClient.delete(API_ENDPOINTS.AUTH.REVOKE_SESSION(sessionId)));
   },
 
   /**
@@ -174,10 +130,7 @@ export const authService = {
    * @param {string} email
    */
   async forgotPassword(email) {
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, { email }),
-      () => Promise.resolve(null)
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, { email }));
   },
 
   /**
@@ -185,24 +138,14 @@ export const authService = {
    * @param {{ token: string, newPassword: string }} payload
    */
   async resetPassword(payload) {
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.AUTH.RESET_PASSWORD, payload),
-      () => Promise.resolve(null)
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.AUTH.RESET_PASSWORD, payload));
   },
 
   /**
    * 1.14 Initiate MFA Setup (QR Code)
    */
   async initiateMfaSetup() {
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.AUTH.MFA_SETUP),
-      () =>
-        Promise.resolve({
-          secret: 'JBSWY3DPEHPK3PXP',
-          qrCodeUri: 'otpauth://totp/RailConnect:user@railconnect.io?secret=JBSWY3DPEHPK3PXP&issuer=RailConnect'
-        })
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.AUTH.MFA_SETUP));
   },
 
   /**
@@ -210,10 +153,7 @@ export const authService = {
    * @param {string} totpCode
    */
   async confirmMfa(totpCode) {
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.AUTH.MFA_CONFIRM, { totpCode }),
-      () => Promise.resolve(['a1b2-c3d4', 'e5f6-g7h8', 'i9j0-k1l2', 'm3n4-o5p6'])
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.AUTH.MFA_CONFIRM, { totpCode }));
   },
 
   /**
@@ -221,10 +161,7 @@ export const authService = {
    * @param {{ password: string, code: string }} payload
    */
   async disableMfa(payload) {
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.AUTH.MFA_DISABLE, payload),
-      () => Promise.resolve(null)
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.AUTH.MFA_DISABLE, payload));
   }
 };
 

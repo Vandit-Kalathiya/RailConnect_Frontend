@@ -11,7 +11,7 @@ export const ToastContainer = () => {
     <div
       aria-live="polite"
       aria-atomic="true"
-      className="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"
+      className="fixed bottom-24 right-4 sm:right-6 md:bottom-20 md:right-6 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"
     >
       {toasts.map((toast) => {
         let borderClass = 'border-border-subtle dark:border-slate-800';

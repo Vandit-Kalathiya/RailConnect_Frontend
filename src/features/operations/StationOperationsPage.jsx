@@ -1,12 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSimulation, CORRIDOR_STATIONS } from '../../context/SimulationContext.jsx';
 import { TrainStateBadge, DelayBadge } from '../../components/common/StatusBadges.jsx';
 import { MapPin, Layers, Clock, Train, ArrowRight, Activity, Search } from 'lucide-react';
 
 export const StationOperationsPage = ({ onNavigateTab, onSelectTrain }) => {
-  const { activeTrains, setSelectedTrain } = useSimulation();
+  const { activeTrains, setSelectedTrain, fetchStationDisplayBoard } = useSimulation();
   const [selectedStationCode, setSelectedStationCode] = useState('BRC');
   const [search, setSearch] = useState('');
+  const [liveBoard, setLiveBoard] = useState(null);
+
+  useEffect(() => {
+    let isCurrent = true;
+    const loadBoard = async () => {
+      if (fetchStationDisplayBoard) {
+        const board = await fetchStationDisplayBoard(selectedStationCode);
+        if (isCurrent && board) {
+          setLiveBoard(board);
+        }
+      }
+    };
+    loadBoard();
+    return () => {
+      isCurrent = false;
+    };
+  }, [selectedStationCode, fetchStationDisplayBoard]);
 
   const currentStation = CORRIDOR_STATIONS.find((s) => s.code === selectedStationCode) || CORRIDOR_STATIONS[3];
 
@@ -14,7 +31,7 @@ export const StationOperationsPage = ({ onNavigateTab, onSelectTrain }) => {
     (s) => s.name.toLowerCase().includes(search.toLowerCase()) || s.code.toLowerCase().includes(search.toLowerCase())
   );
 
-  // Simulated live display board trains for the selected station
+  // Live display board trains for the selected station
   const stationTrains = activeTrains.filter(
     (t) => t.currentStationCode === selectedStationCode || t.nextStationCode === selectedStationCode
   );

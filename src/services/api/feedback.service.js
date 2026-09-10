@@ -4,7 +4,6 @@
 
 import { apiClient, executeRequest } from '../http/apiClient.js';
 import { API_ENDPOINTS } from '../../config/api.endpoints.js';
-import { mockFallback } from '../http/mockFallback.js';
 
 export const feedbackService = {
   /**
@@ -21,10 +20,7 @@ export const feedbackService = {
    * }} payload
    */
   async submitReview(payload) {
-    return executeRequest(
-      () => apiClient.post(API_ENDPOINTS.FEEDBACK.SUBMIT, payload),
-      () => mockFallback.submitFeedback(payload)
-    );
+    return executeRequest(() => apiClient.post(API_ENDPOINTS.FEEDBACK.SUBMIT, payload));
   },
 
   /**
@@ -32,10 +28,7 @@ export const feedbackService = {
    * @param {string} trainId
    */
   async getTrainRatings(trainId) {
-    return executeRequest(
-      () => apiClient.get(API_ENDPOINTS.FEEDBACK.TRAIN_RATINGS(trainId)),
-      () => mockFallback.getTrainRatings(trainId)
-    );
+    return executeRequest(() => apiClient.get(API_ENDPOINTS.FEEDBACK.TRAIN_RATINGS(trainId)));
   }
 };
 

@@ -58,6 +58,13 @@ export const API_ENDPOINTS = {
     CANCEL: (pnr) => `/api/v1/bookings/${pnr}/cancel`
   },
 
+  // 4.1 Intelligent Seat Allocation Engine Service (/api/v1/allocations)
+  ALLOCATIONS: {
+    PREVIEW: '/api/v1/allocations/preview',
+    ALLOCATE: '/api/v1/allocations/allocate',
+    COACH_LAYOUT: (trainId, coachId) => `/api/v1/allocations/coaches/${trainId}/${coachId}`
+  },
+
   // 5. Payment, Refund & Gateway Service (/api/v1/payments)
   PAYMENTS: {
     INITIATE: '/api/v1/payments/initiate',

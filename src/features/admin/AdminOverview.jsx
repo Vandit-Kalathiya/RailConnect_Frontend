@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { adminService } from '../../services/api/adminService.js';
 import { aiService } from '../../services/api/ai.service.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { AiProviderStatusBadge } from '../../components/ai/AiProviderStatusBadge.jsx';
 import { ADMIN_KPIS } from '../../data/mockData.js';
 import { 
@@ -17,10 +18,13 @@ import {
 } from 'lucide-react';
 
 export const AdminOverview = () => {
+  const { isAuthenticated } = useAuth();
   const [kpis, setKpis] = useState(ADMIN_KPIS);
   const [aiAnalytics, setAiAnalytics] = useState(null);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
+
     adminService.getKPIs().then((res) => {
       if (res) setKpis(res.data || res);
     });
@@ -28,7 +32,7 @@ export const AdminOverview = () => {
     aiService.getAnalyticsDashboard().then((res) => {
       if (res) setAiAnalytics(res.data || res);
     });
-  }, []);
+  }, [isAuthenticated]);
 
   const bookingsCount = aiAnalytics?.activeBookingsCount || kpis.bookingsToday || 48920;
   const onTimeRate = aiAnalytics?.onTimePerformanceRate || 94.8;

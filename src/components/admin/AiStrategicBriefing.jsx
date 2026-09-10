@@ -1,13 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { aiService } from '../../services/api/ai.service.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { Sparkles, AlertTriangle, CheckCircle, RefreshCw } from 'lucide-react';
 import SkeletonLoader from '../ui/SkeletonLoader.jsx';
 
 export function AiStrategicBriefing({ className = '' }) {
+  const { isAuthenticated } = useAuth();
   const [insights, setInsights] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const fetchInsights = () => {
+    if (!isAuthenticated) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     aiService
       .getOperationalInsights()
@@ -20,7 +26,7 @@ export function AiStrategicBriefing({ className = '' }) {
 
   useEffect(() => {
     fetchInsights();
-  }, []);
+  }, [isAuthenticated]);
 
   if (loading) {
     return (

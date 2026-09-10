@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 export const ActiveSessionsPage = () => {
-  const { user, logoutAll } = useAuth();
+  const { logoutAll, isAuthenticated } = useAuth();
   const { navigateTo } = useUI();
 
   const [sessions, setSessions] = useState([]);
@@ -26,6 +26,10 @@ export const ActiveSessionsPage = () => {
   const [revokingId, setRevokingId] = useState(null);
 
   const fetchSessions = async () => {
+    if (!isAuthenticated) {
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true);
     try {
       const res = await authApi.getSessions();
