@@ -9,9 +9,16 @@
  */
 
 import { Client } from '@stomp/stompjs';
-import SockJS from 'sockjs-client';
 import { ENV_CONFIG } from '../../config/env.config.js';
 import { tokenManager } from '../http/tokenManager.js';
+
+let sockJsPromise = null;
+const loadSockJS = () => {
+  if (!sockJsPromise) {
+    sockJsPromise = import('sockjs-client').then((m) => m.default || m);
+  }
+  return sockJsPromise;
+};
 
 class RailConnectWebSocketService {
   constructor() {
@@ -27,7 +34,7 @@ class RailConnectWebSocketService {
    * @param {string} [customToken] - Optional JWT token override
    * @param {() => void} [onConnected] - Optional connection callback
    */
-  connect(customToken, onConnected) {
+  async connect(customToken, onConnected) {
     // Feature Flag: If live backend is disabled, do not initiate WebSocket network connection
     if (!ENV_CONFIG.USE_LIVE_BACKEND) {
       return;
@@ -35,8 +42,8 @@ class RailConnectWebSocketService {
 
     const token = customToken || tokenManager.getAccessToken();
 
-    // Do not attempt connection without an auth token — prevents 401/403 console noise for guests
-    if (!token) {
+    // Do not attempt connection without an auth token or with an invalid mock token string
+    if (!token || token.startsWith('mock_')) {
       return;
     }
 
@@ -46,6 +53,7 @@ class RailConnectWebSocketService {
     }
 
     try {
+      const SockJS = await loadSockJS();
       this.client = new Client({
         // 1. SockJS factory for fallback across corporate proxies & environments
         webSocketFactory: () => {

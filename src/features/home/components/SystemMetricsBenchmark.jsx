@@ -1,5 +1,5 @@
-import React from 'react';
-import { Check, X, Zap, Shield, Clock, TrendingUp, Sparkles } from 'lucide-react';
+
+import { Check, X, TrendingUp, Sparkles } from "lucide-react";
 
 export const SystemMetricsBenchmark = () => {
   const benchmarks = [

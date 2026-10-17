@@ -1,16 +1,21 @@
-# React + Vite
+# RailConnect frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React and Vite application for passenger journeys and authorized railway operations.
 
-Currently, two official plugins are available:
+## Development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```sh
+npm install
+npm run dev
+npm run build
+npm test
+npm run lint
+```
 
-## React Compiler
+Configure the API gateway and WebSocket endpoints using `.env.example`. Authenticated workflows require the corresponding backend services. Never commit real credentials or substitute fake payment success for unavailable services.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Code organization
 
-## Expanding the ESLint configuration
+Pages and domain components live in `src/features`. Shared controls live in `src/components/ui`; passenger and operations shells have separate navigation. Routes load pages on demand. API adapters and shared state remain in `src/services` and `src/context`.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Read [UI conventions](docs/UI_GUIDE.md) before adding interface components. See [verification and release notes](docs/UI_REFACTOR_REVIEW.md) for the redesign scope, checks and remaining production work.

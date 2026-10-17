@@ -1,6 +1,5 @@
-import React from 'react';
-import { StatusBadge } from '../../../components/ui/Badge.jsx';
-import { Power, Edit2 } from 'lucide-react';
+
+import { Power } from "lucide-react";
 
 export const TrainTable = ({ trains, onToggleStatus }) => {
   return (

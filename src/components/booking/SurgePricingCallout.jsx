@@ -1,40 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import { useCallback } from 'react';
+import { useAsyncResource } from '../../hooks/useAsyncResource.js';
+import { localDate } from '../../features/home/journey.js';
 import { aiService } from '../../services/api/ai.service.js';
 import { TrendingUp, Sparkles } from 'lucide-react';
 import SkeletonLoader from '../ui/SkeletonLoader.jsx';
 
 export function SurgePricingCallout({ trainId, travelClass, travelDate, className = '' }) {
-  const [prediction, setPrediction] = useState(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!trainId || !travelClass) return;
-
-    let isMounted = true;
-    setLoading(true);
-
-    aiService
-      .predictPrice({
-        trainId,
-        travelClass,
-        travelDate: travelDate || new Date().toISOString().split('T')[0]
-      })
-      .then((res) => {
-        if (isMounted) {
-          setPrediction(res?.data || res || null);
-        }
-      })
-      .catch((err) => {
-        console.warn('Could not fetch surge pricing prediction:', err);
-      })
-      .finally(() => {
-        if (isMounted) setLoading(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
+  const load = useCallback(async () => {
+    const response = await aiService.predictPrice({ trainId, travelClass, travelDate: travelDate || localDate() });
+    return response?.data || response;
   }, [trainId, travelClass, travelDate]);
+  const { data: prediction, loading } = useAsyncResource(load, { enabled: Boolean(trainId && travelClass) });
 
   if (loading) {
     return (
@@ -52,7 +28,7 @@ export function SurgePricingCallout({ trainId, travelClass, travelDate, classNam
 
   const { demandLevel, surgeMultiplier, recommendation, predictedFare, baseFare } = prediction;
 
-  if (!demandLevel || demandLevel === 'LOW') {
+  if (demandLevel === 'LOW') {
     return (
       <div className={`rc-card p-3.5 flex items-start gap-2.5 text-xs bg-emerald-500/5 dark:bg-emerald-500/10 border-emerald-500/20 ${className}`}>
         <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
@@ -61,7 +37,7 @@ export function SurgePricingCallout({ trainId, travelClass, travelDate, classNam
             Standard Base Fare Active (Low Demand)
           </p>
           <p className="text-text-muted dark:text-slate-400 leading-relaxed">
-            {recommendation || 'Seats are in healthy supply at base IRCTC PRS tariffs.'}
+            {recommendation || 'Check the fare shown at review before you pay.'}
           </p>
         </div>
       </div>

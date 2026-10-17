@@ -1,4 +1,4 @@
-import React from 'react';
+
 import { AlertCircle, CheckCircle2, AlertTriangle, Info, X } from 'lucide-react';
 
 export const AuthAlert = ({ type = 'error', message, title, onClose, action }) => {

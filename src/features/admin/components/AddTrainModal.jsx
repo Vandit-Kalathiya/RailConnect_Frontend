@@ -1,16 +1,15 @@
-import React from 'react';
 import { Modal } from '../../../components/ui/Modal.jsx';
 import { Button } from '../../../components/ui/Button.jsx';
 import { Select } from '../../../components/ui/Select.jsx';
-import { STATIONS } from '../../../data/mockData.js';
-import { Train, MapPin } from 'lucide-react';
+import { Train } from 'lucide-react';
 
 export const AddTrainModal = ({
   isOpen,
   onClose,
   formData,
   setFormData,
-  onSubmit
+  onSubmit,
+  stations = []
 }) => {
   const trainTypeOptions = [
     { value: 'VANDE_BHARAT', label: 'Vande Bharat Express', badge: '160 km/h', sublabel: 'Semi-High Speed' },
@@ -20,11 +19,11 @@ export const AddTrainModal = ({
     { value: 'SUPERFAST', label: 'Superfast Express', sublabel: 'Standard Mail/Express' }
   ];
 
-  const stationOptions = STATIONS.map((s) => ({
+  const stationOptions = stations.map((s) => ({
     value: s.code,
-    label: `${s.city} - ${s.name}`,
+    label: `${s.city || s.name} - ${s.name}`,
     badge: s.code,
-    sublabel: `${s.state} • ${s.platforms} Platforms`
+    sublabel: s.state ? `${s.state} • ${s.platforms || 0} Platforms` : s.name
   }));
 
   return (
@@ -60,54 +59,43 @@ export const AddTrainModal = ({
               className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl p-2.5 outline-none focus:border-blue-600 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-slate-800"
             />
           </div>
+        </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <Select
-              label="Train Rake Type"
-              value={formData.type}
-              onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+              label="Train Type"
               options={trainTypeOptions}
-              leftIcon={<Train className="w-4 h-4" />}
+              value={formData.type}
+              onChange={(val) => setFormData({ ...formData, type: val.target.value })}
             />
           </div>
 
           <div>
             <Select
               label="Origin Station"
-              value={formData.fromCode}
-              onChange={(e) => setFormData({ ...formData, fromCode: e.target.value })}
               options={stationOptions}
-              leftIcon={<MapPin className="w-4 h-4" />}
-              searchable
+              value={formData.fromCode}
+              onChange={(val) => setFormData({ ...formData, fromCode: val.target.value })}
             />
           </div>
 
           <div>
             <Select
               label="Destination Station"
-              value={formData.toCode}
-              onChange={(e) => setFormData({ ...formData, toCode: e.target.value })}
               options={stationOptions}
-              leftIcon={<MapPin className="w-4 h-4" />}
-              searchable
+              value={formData.toCode}
+              onChange={(val) => setFormData({ ...formData, toCode: val.target.value })}
             />
           </div>
+        </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Estimated Journey Duration</label>
-            <input
-              type="text"
-              placeholder="e.g. 6h 30m"
-              value={formData.duration}
-              onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl p-2.5 outline-none focus:border-blue-600 dark:focus:border-blue-500"
-            />
-          </div>
-
-          <div>
-            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Departure Time (24h)</label>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Departure Time</label>
             <input
               type="time"
+              required
               value={formData.departureTime}
               onChange={(e) => setFormData({ ...formData, departureTime: e.target.value })}
               className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl p-2.5 outline-none focus:border-blue-600 dark:focus:border-blue-500"
@@ -115,25 +103,40 @@ export const AddTrainModal = ({
           </div>
 
           <div>
-            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Arrival Time (24h)</label>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Arrival Time</label>
             <input
               type="time"
+              required
               value={formData.arrivalTime}
               onChange={(e) => setFormData({ ...formData, arrivalTime: e.target.value })}
               className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl p-2.5 outline-none focus:border-blue-600 dark:focus:border-blue-500"
             />
           </div>
+
+          <div>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Total Duration</label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. 5h 25m"
+              value={formData.duration}
+              onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl p-2.5 outline-none focus:border-blue-600 dark:focus:border-blue-500"
+            />
+          </div>
         </div>
 
-        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
-          <Button variant="ghost" size="sm" type="button" onClick={onClose}>
+        <div className="pt-4 flex justify-end gap-3 border-t border-slate-100 dark:border-slate-800">
+          <Button variant="ghost" type="button" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="primary" size="sm" type="submit">
-            Save & Publish Schedule
+          <Button variant="primary" type="submit" leftIcon={<Train className="w-4 h-4" />}>
+            Publish Train Rake
           </Button>
         </div>
       </form>
     </Modal>
   );
 };
+
+export default AddTrainModal;

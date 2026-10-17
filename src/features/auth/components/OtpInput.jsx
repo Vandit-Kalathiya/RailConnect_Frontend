@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import { useRef, useEffect } from "react";
 
 export const OtpInput = ({ length = 6, value = '', onChange, disabled = false, autoFocus = true }) => {
   const inputsRef = useRef([]);

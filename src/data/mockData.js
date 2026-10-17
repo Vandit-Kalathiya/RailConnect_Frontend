@@ -728,7 +728,7 @@ MOCK_TRAINS.forEach((train) => {
 
     coach.seats = [];
     for (let i = 1; i <= totalSeats; i++) {
-      let bType = 'LOWER';
+      let bType;
       if (travelClass === 'CC' || travelClass === 'EC') {
         bType = berthTypesCC[(i - 1) % berthTypesCC.length];
       } else {
@@ -750,4 +750,3 @@ MOCK_TRAINS.forEach((train) => {
     }
   });
 });
-

@@ -1,52 +1,119 @@
-import React from 'react';
+import * as React from 'react';
+import { cn } from '../../utils/cn.js';
 export { Select } from './Select.jsx';
 
-export const Input = ({
-  label,
-  error,
-  helperText,
-  leftIcon,
-  rightIcon,
-  className = '',
-  id,
-  type = 'text',
-  ...props
-}) => {
-  const inputId = id || `input-${Math.random().toString(36).substring(2, 7)}`;
+export const Input = React.forwardRef(
+  (
+    {
+      className,
+      type = 'text',
+      label,
+      error,
+      helperText,
+      leftIcon,
+      rightIcon,
+      id,
+      ...props
+    },
+    ref
+  ) => {
+    const generatedId = React.useId();
+    const inputId = id || generatedId;
 
-  return (
-    <div className="w-full">
-      {label && (
-        <label htmlFor={inputId} className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">
-          {label}
-        </label>
-      )}
-      <div className="relative flex items-center">
-        {leftIcon && (
-          <div className="absolute left-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
-            {leftIcon}
-          </div>
+    return (
+      <div className="w-full space-y-1.5">
+        {label && (
+          <label
+            htmlFor={inputId}
+            className="block text-xs font-semibold text-foreground tracking-tight"
+          >
+            {label}
+          </label>
         )}
-        <input
-          id={inputId}
-          type={type}
-          className={`w-full bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 border rounded-xl py-2.5 text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 shadow-xs ${
-            leftIcon ? 'pl-10' : 'pl-3.5'
-          } ${rightIcon ? 'pr-10' : 'pr-3.5'} ${
-            error 
-              ? 'border-rose-300 dark:border-rose-700 focus:border-rose-500 focus:ring-rose-500/20' 
-              : 'border-slate-200 dark:border-slate-700 focus:border-blue-600 dark:focus:border-blue-500'
-          } ${className}`}
-          {...props}
-        />
-        {rightIcon && (
-          <div className="absolute right-3.5 flex items-center text-slate-400 dark:text-slate-500">
-            {rightIcon}
-          </div>
+        <div className="relative flex items-center">
+          {leftIcon && (
+            <div className="absolute left-3.5 flex items-center pointer-events-none text-muted-foreground">
+              {leftIcon}
+            </div>
+          )}
+          <input
+            id={inputId}
+            type={type}
+            ref={ref}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error || helperText ? `${inputId}-desc` : undefined}
+            className={cn(
+              'flex min-h-11 h-11 w-full rounded-xl border border-input bg-background px-3.5 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors',
+              leftIcon && 'pl-10',
+              rightIcon && 'pr-10',
+              error && 'border-rose-500 focus-visible:ring-rose-500',
+              className
+            )}
+            {...props}
+          />
+          {rightIcon && (
+            <div className="absolute right-3.5 flex items-center text-muted-foreground">
+              {rightIcon}
+            </div>
+          )}
+        </div>
+        {error && (
+          <p id={`${inputId}-desc`} role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+            {error}
+          </p>
+        )}
+        {helperText && !error && (
+          <p id={`${inputId}-desc`} className="text-xs text-muted-foreground">
+            {helperText}
+          </p>
         )}
       </div>
-      {error && <p className="mt-1.5 text-xs text-rose-600 dark:text-rose-400 flex items-center gap-1 font-semibold">✕ {error}</p>}
-      {helperText && !error && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{helperText}</p>}
-    </div>
-  );
-};
+    );
+  }
+);
+Input.displayName = 'Input';
+
+export const Textarea = React.forwardRef(
+  ({ className, label, error, helperText, id, ...props }, ref) => {
+    const generatedId = React.useId();
+    const textareaId = id || generatedId;
+
+    return (
+      <div className="w-full space-y-1.5">
+        {label && (
+          <label
+            htmlFor={textareaId}
+            className="block text-xs font-semibold text-foreground tracking-tight"
+          >
+            {label}
+          </label>
+        )}
+        <textarea
+          id={textareaId}
+          ref={ref}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error || helperText ? `${textareaId}-desc` : undefined}
+          className={cn(
+            'flex min-h-[80px] w-full rounded-xl border border-input bg-background px-3.5 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors',
+            error && 'border-rose-500 focus-visible:ring-rose-500',
+            className
+          )}
+          {...props}
+        />
+        {error && (
+          <p id={`${textareaId}-desc`} role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+            {error}
+          </p>
+        )}
+        {helperText && !error && (
+          <p id={`${textareaId}-desc`} className="text-xs text-muted-foreground">
+            {helperText}
+          </p>
+        )}
+      </div>
+    );
+  }
+);
+Textarea.displayName = 'Textarea';
+
+export default Input;

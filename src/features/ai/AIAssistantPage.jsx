@@ -1,27 +1,24 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useBooking } from '../../context/BookingContext.jsx';
-import { useUI } from '../../context/UIContext.jsx';
-import { useNotification } from '../../context/NotificationContext.jsx';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
+import { useState, useEffect, useRef } from "react";
+
+
+import { useNotification } from "../../context/useNotification.js";
+import { useAuth } from "../../context/useAuth.js";
 import { aiService } from '../../services/api/ai.service.js';
 import { ENV_CONFIG } from '../../config/env.config.js';
 import { AIChatSidebar } from './components/AIChatSidebar.jsx';
 import { AIChatMessage } from './components/AIChatMessage.jsx';
 import { AIChatInput } from './components/AIChatInput.jsx';
-import { 
-  Bot, 
-  Sparkles, 
-  PanelLeft, 
-  RotateCcw 
-} from 'lucide-react';
+import { Bot, PanelLeft, RotateCcw } from "lucide-react";
 
 export const AIAssistantPage = () => {
-  const { selectTrainForBooking } = useBooking();
-  const { navigateTo } = useUI();
+
+
   const { showToast } = useNotification();
   const { isAuthenticated } = useAuth();
 
   // Sessions and Active Chat State
+  const [confirmClear, setConfirmClear] = useState(false);
   const [sessions, setSessions] = useState([]);
   const [activeSessionId, setActiveSessionId] = useState(null);
   const [searchHistoryTerm, setSearchHistoryTerm] = useState('');
@@ -56,7 +53,7 @@ export const AIAssistantPage = () => {
                       sender: 'AI',
                       text: item.lastMessage || "Hello! I'm **RailConnect Copilot**, your dedicated AI travel assistant.",
                       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                      meta: { confidence: 99, model: 'Gemini 2.0 Flash' }
+                      meta: null
                     }
                   ]
             }));
@@ -73,12 +70,14 @@ export const AIAssistantPage = () => {
     };
 
     loadSessions();
-  }, []);
+  }, [isAuthenticated]);
 
   const saveUpdatedSessions = (newSessions) => {
     setSessions(newSessions);
-    aiService.saveChatSessions(newSessions);
+
   };
+
+  useEffect(() => { if (sessions.length) aiService.saveChatSessions(sessions); }, [sessions]);
 
   const activeSession = sessions.find((s) => s.id === activeSessionId) || sessions[0];
 
@@ -117,12 +116,13 @@ export const AIAssistantPage = () => {
 
   // Clear All Sessions
   const handleClearAllHistory = () => {
-    if (window.confirm('Are you sure you want to clear all AI travel conversation history?')) {
+    {
       const fresh = aiService.createNewSession();
       saveUpdatedSessions([fresh]);
       setActiveSessionId(fresh.id);
       setIsMobileHistoryOpen(false);
-      showToast('info', 'History Cleared', 'All AI chat history has been reset.');
+      setConfirmClear(false);
+      showToast('info', 'History cleared', 'Conversation history on this device has been cleared.');
     }
   };
 
@@ -166,13 +166,13 @@ export const AIAssistantPage = () => {
       const aiMsg = {
         id: `ai-${Date.now()}`,
         sender: 'AI',
-        text: res.data?.reply || 'I processed your query against Indian Railways real-time datasets.',
+        text: res.data?.reply || 'No reply was returned. Please try again.',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         trainPayload: res.data?.trainPayload,
         probabilityGauge: res.data?.probabilityGauge,
         toolsExecuted: res.data?.toolsExecuted || [],
         followUps: res.data?.followUps || [],
-        meta: res.data?.meta || { confidence: 98, latency: '82ms', model: 'Gemini 2.0 Flash' }
+        meta: res.data?.meta || null
       };
 
       const finalSession = {
@@ -180,27 +180,28 @@ export const AIAssistantPage = () => {
         messages: [...updatedMessages, aiMsg]
       };
 
-      saveUpdatedSessions(sessions.map((s) => (s.id === activeSession.id ? finalSession : s)));
-    } catch (err) {
+      setSessions(current => current.map(s => s.id === activeSession.id ? finalSession : s));
+    } catch {
       setIsTyping(false);
       const fallbackMsg = {
         id: `ai-${Date.now()}`,
         sender: 'AI',
-        text: 'Vande Bharat Express (20902) departing at 15:00 has 48 confirmed Chair Car seats available right now.',
+        text: 'The assistant is temporarily unavailable. Please try again, or use train search to check availability.',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        meta: { confidence: 95, latency: '90ms', model: 'Gemini 2.0 Flash' }
+        meta: null
       };
 
       const finalSession = {
         ...updatedSession,
         messages: [...updatedMessages, fallbackMsg]
       };
-      saveUpdatedSessions(sessions.map((s) => (s.id === activeSession.id ? finalSession : s)));
+      setSessions(current => current.map(s => s.id === activeSession.id ? finalSession : s));
     }
   };
 
   return (
     <div className="w-full h-full flex-1 min-h-0 flex flex-col max-w-7xl mx-auto px-2 sm:px-4 lg:px-6 pt-1.5 pb-20 md:py-3 overflow-hidden">
+      <ConfirmDialog isOpen={confirmClear} onClose={() => setConfirmClear(false)} onConfirm={handleClearAllHistory} title="Clear conversation history?" description="This removes the saved conversations on this device. This cannot be undone." confirmLabel="Clear history" />
       {/* Workspace Full-Height Container */}
       <div className="flex-1 min-h-0 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl sm:rounded-3xl shadow-sm overflow-hidden flex flex-col lg:grid lg:grid-cols-12 relative h-full transition-colors">
         {/* Desktop Sidebar Panel */}
@@ -211,7 +212,7 @@ export const AIAssistantPage = () => {
             onSelectSession={setActiveSessionId}
             onCreateNewChat={handleCreateNewChat}
             onDeleteSession={handleDeleteSession}
-            onClearAllHistory={handleClearAllHistory}
+            onClearAllHistory={() => setConfirmClear(true)}
             searchHistoryTerm={searchHistoryTerm}
             setSearchHistoryTerm={setSearchHistoryTerm}
             isMobile={false}
@@ -232,7 +233,7 @@ export const AIAssistantPage = () => {
                 onSelectSession={setActiveSessionId}
                 onCreateNewChat={handleCreateNewChat}
                 onDeleteSession={handleDeleteSession}
-                onClearAllHistory={handleClearAllHistory}
+                onClearAllHistory={() => setConfirmClear(true)}
                 searchHistoryTerm={searchHistoryTerm}
                 setSearchHistoryTerm={setSearchHistoryTerm}
                 isMobile={true}

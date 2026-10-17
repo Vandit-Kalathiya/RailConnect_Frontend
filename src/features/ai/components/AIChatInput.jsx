@@ -1,4 +1,4 @@
-import React from 'react';
+
 import { Send, Sparkles } from 'lucide-react';
 import { AIQuickPrompts } from './AIQuickPrompts.jsx';
 

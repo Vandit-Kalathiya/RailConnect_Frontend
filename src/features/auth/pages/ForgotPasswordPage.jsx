@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
-import { useAuth } from '../../../context/AuthContext.jsx';
-import { useUI } from '../../../context/UIContext.jsx';
+import { useState } from "react";
+import { useAuth } from "../../../context/useAuth.js";
+import { useUI } from "../../../context/useUI.js";
 import { AuthLayout } from '../components/AuthLayout.jsx';
 import { FormField } from '../components/FormField.jsx';
 import { AuthAlert } from '../components/AuthAlert.jsx';
-import { Mail, ArrowLeft, ArrowRight, CheckCircle2, KeyRound } from 'lucide-react';
+import { Mail, ArrowLeft, KeyRound } from "lucide-react";
 import { validateEmail } from '../utils/validation.js';
 
 export const ForgotPasswordPage = () => {
@@ -32,7 +32,7 @@ export const ForgotPasswordPage = () => {
     try {
       await forgotPassword(email.trim());
       setIsSubmitted(true);
-    } catch (err) {
+    } catch {
       // Backend security principle: always show neutral success to prevent account enumeration
       setIsSubmitted(true);
     } finally {

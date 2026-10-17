@@ -1,18 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { useUI } from '../../context/UIContext.jsx';
+import { useState, useRef, useEffect } from "react";
+import { useUI } from "../../context/useUI.js";
 import { aiService } from '../../services/api/aiService.js';
 import { Modal } from '../../components/ui/Modal.jsx';
 import { Button } from '../../components/ui/Button.jsx';
-import { 
-  Bot, 
-  Sparkles, 
-  Send, 
-  User, 
-  Loader2, 
-  CheckCircle2, 
-  Lightbulb,
-  X
-} from 'lucide-react';
+import { Sparkles, Send, User, Loader2, Lightbulb } from "lucide-react";
 
 export const AIAssistantModal = () => {
   const { isAICopilotOpen, setIsAICopilotOpen } = useUI();
@@ -39,7 +30,7 @@ export const AIAssistantModal = () => {
     if (!text.trim()) return;
 
     const userMsg = {
-      id: `msg-${Date.now()}`,
+      id: crypto.randomUUID(),
       sender: 'USER',
       text: text.trim(),
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -52,26 +43,22 @@ export const AIAssistantModal = () => {
     try {
       const res = await aiService.queryCopilot(text);
       setIsTyping(false);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `ai-${Date.now()}`,
+      const reply = {
+          id: crypto.randomUUID(),
           sender: 'AI',
-          text: res.data?.reply || 'Found several convenient options for your journey.',
+          text: res.data?.reply || 'No response was returned. Please try again.',
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        }
-      ]);
-    } catch (err) {
+        };
+      setMessages(prev => [...prev, reply]);
+    } catch {
       setIsTyping(false);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `ai-${Date.now()}`,
+      const reply = {
+          id: crypto.randomUUID(),
           sender: 'AI',
-          text: "I recommend checking Vande Bharat Express (20902) departing at 15:00 with 48 confirmed Chair Car seats available.",
+          text: "The assistant is unavailable right now. Please try again or use train search for current availability.",
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        }
-      ]);
+        };
+      setMessages(prev => [...prev, reply]);
     }
   };
 
@@ -79,7 +66,7 @@ export const AIAssistantModal = () => {
     'Fastest train from Ahmedabad to Mumbai?',
     'What is the Tatkal booking window time?',
     'Will my WL 18 ticket get confirmed on Gujarat Mail?',
-    'How do I claim a guaranteed instant refund?'
+    'How do I claim a refund?'
   ];
 
   return (

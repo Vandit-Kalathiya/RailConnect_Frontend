@@ -1,26 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import { useCallback } from 'react';
+import { useAsyncResource } from '../../hooks/useAsyncResource.js';
 import { aiService } from '../../services/api/ai.service.js';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useAuth } from "../../context/useAuth.js";
 import { Sparkles, Bot, AlertCircle } from 'lucide-react';
 
 export function AiProviderStatusBadge({ className = '' }) {
   const { isAuthenticated } = useAuth();
-  const [providerData, setProviderData] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      setLoading(false);
-      return;
-    }
-    aiService
-      .getProviderStatus()
-      .then((res) => {
-        setProviderData(res?.data || res || null);
-      })
-      .catch(() => setProviderData(null))
-      .finally(() => setLoading(false));
-  }, [isAuthenticated]);
+  const load = useCallback(async () => {
+    const response = await aiService.getProviderStatus();
+    return response?.data || response;
+  }, []);
+  const { data: providerData, loading } = useAsyncResource(load, { enabled: isAuthenticated });
 
   if (loading) {
     return (
@@ -31,15 +21,15 @@ export function AiProviderStatusBadge({ className = '' }) {
     );
   }
 
-  const activeProvider = providerData?.activeProvider || 'GEMINI';
-  const activeModel = providerData?.activeModel || 'gemini-2.0-flash';
+  const activeProvider = providerData?.activeProvider || 'NONE';
+  const activeModel = providerData?.activeModel || 'Model unavailable';
   const isHealthy = activeProvider !== 'NONE';
 
   if (!isHealthy) {
     return (
       <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium ${className}`}>
         <AlertCircle className="w-3.5 h-3.5 text-rose-500" />
-        <span>No AI Provider Configured</span>
+        <span>Assistant status unavailable</span>
       </div>
     );
   }

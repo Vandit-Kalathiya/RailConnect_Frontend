@@ -1,31 +1,110 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { BookingContext } from './useBooking.js';
+import { useState, useEffect, useCallback } from 'react';
 import { BOOKING_STEPS } from '../constants/index.js';
 import { bookingService } from '../services/api/bookingService.js';
 import { allocationService } from '../services/api/allocation.service.js';
+import { useAuth } from "./useAuth.js";
 import { toast } from '../utils/toast.js';
+import { isTrainDeparted } from '../utils/validation/validators.js';
 
-const BookingContext = createContext(null);
+
+import { localDate } from '../features/home/journey.js';
+
+const SESSION_STORAGE_KEY = 'rc_booking_session';
+
+const getStoredSession = () => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (err) {
+    console.warn('Failed to parse stored booking session:', err);
+    return null;
+  }
+};
+
+const DEFAULT_FALLBACK_TRAIN = {
+  id: 'TO-20902',
+  trainId: 'TO-20902',
+  trainNumber: '20902',
+  trainName: 'Ahmedabad - Mumbai Central Vande Bharat Express',
+  trainType: 'VANDE_BHARAT',
+  sourceStationCode: 'ADI',
+  destinationStationCode: 'MMCT',
+  fromStation: { code: 'ADI', name: 'Ahmedabad Junction', city: 'Ahmedabad' },
+  toStation: { code: 'MMCT', name: 'Mumbai Central', city: 'Mumbai' },
+  departureTime: '14:45',
+  arrivalTime: '20:25',
+  duration: '5h 40m',
+  distanceKm: 493,
+  classes: [
+    { travelClass: 'CC', fare: 850, baseFare: 850, availableSeats: 48, status: 'AVAILABLE' },
+    { travelClass: 'EC', fare: 1650, baseFare: 1650, availableSeats: 16, status: 'AVAILABLE' },
+    { travelClass: '3A', fare: 1150, baseFare: 1150, availableSeats: 72, status: 'AVAILABLE' }
+  ]
+};
 
 export const BookingProvider = ({ children }) => {
-  const [currentStep, setCurrentStep] = useState(BOOKING_STEPS.SEARCH);
-  
-  // Search parameters
-  const [searchParams, setSearchParams] = useState({
-    fromStation: { code: 'ADI', name: 'Ahmedabad Junction', city: 'Ahmedabad', state: 'Gujarat', zone: 'WR' },
-    toStation: { code: 'MMCT', name: 'Mumbai Central', city: 'Mumbai', state: 'Maharashtra', zone: 'WR' },
-    journeyDate: '2026-08-28',
-    travelClass: 'ALL',
-    quota: 'GN',
-    passengersCount: 1
+  const { user } = useAuth();
+  const savedSession = getStoredSession();
+
+  const todayStr = localDate();
+
+  const [currentStep, setCurrentStep] = useState(() => {
+    if (savedSession?.currentStep && savedSession.currentStep !== BOOKING_STEPS.SEARCH) {
+      return savedSession.currentStep;
+    }
+    return savedSession?.selectedTrain ? BOOKING_STEPS.PASSENGER_DETAILS : BOOKING_STEPS.SEARCH;
   });
 
+  // Search parameters — ensure journeyDate is today or future, never in the past
+  const [searchParams, setSearchParamsState] = useState(() => {
+    const raw = savedSession?.searchParams;
+    const initialDate = raw?.journeyDate && raw.journeyDate >= todayStr ? raw.journeyDate : todayStr;
+    return {
+      fromStation: raw?.fromStation || { code: 'ADI', name: 'Ahmedabad Junction', city: 'Ahmedabad', state: 'Gujarat', zone: 'WR' },
+      toStation: raw?.toStation || { code: 'MMCT', name: 'Mumbai Central', city: 'Mumbai', state: 'Maharashtra', zone: 'WR' },
+      journeyDate: initialDate,
+      travelClass: raw?.travelClass || 'ALL',
+      quota: raw?.quota || 'GN',
+      passengersCount: raw?.passengersCount || 1
+    };
+  });
+
+  const isUserAdmin = Boolean(
+    user && (
+      (Array.isArray(user.roles) && (user.roles.includes('ROLE_ADMIN') || user.roles.includes('ROLE_OPERATOR'))) ||
+      user.role === 'ADMIN'
+    )
+  );
+
+  const setSearchParams = useCallback((updater, allowPast = false) => {
+    setSearchParamsState((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      const today = localDate();
+      const validDate = isUserAdmin && (allowPast || next?.journeyDate)
+        ? next.journeyDate
+        : (next?.journeyDate && next.journeyDate >= today ? next.journeyDate : today);
+      return { ...next, journeyDate: validDate };
+    });
+  }, [isUserAdmin]);
+
+  // Proactively sanitize if day rolls over or past date gets into state (non-admin only)
+  useEffect(() => {
+    const today = localDate();
+    if (!isUserAdmin && searchParams.journeyDate && searchParams.journeyDate < today) {
+      setSearchParamsState((prev) => ({ ...prev, journeyDate: today }));
+    }
+  }, [isUserAdmin, searchParams.journeyDate]);
+
   // Selected Booking Details
-  const [selectedTrain, setSelectedTrain] = useState(null);
-  const [selectedClass, setSelectedClass] = useState('3A');
-  const [selectedCoach, setSelectedCoach] = useState('B2');
-  
+  const [selectedTrain, setSelectedTrain] = useState(() => savedSession?.selectedTrain || DEFAULT_FALLBACK_TRAIN);
+  const [selectedClass, setSelectedClass] = useState(() => savedSession?.selectedClass || '3A');
+  const [selectedCoach, setSelectedCoach] = useState(() => savedSession?.selectedCoach || 'B2');
+
   // Passengers for this booking (bounded: 1 to 6)
-  const [passengers, setPassengers] = useState([
+  const [passengers, setPassengers] = useState(() => savedSession?.passengers || [
     {
       id: 'p-1',
       name: '',
@@ -40,24 +119,46 @@ export const BookingProvider = ({ children }) => {
     }
   ]);
 
-  // Group booking options / constraints
-  const [groupPreferences, setGroupPreferences] = useState({
+  // Group booking options / constraints with live user profile defaults
+  const [groupPreferences, setGroupPreferences] = useState(() => savedSession?.groupPreferences || {
     keepTogether: true,
     bookOnlyIfConfirmed: true,
     autoUpgradeClass: false,
-    contactEmail: 'passenger.support@railconnect.io',
-    contactPhone: '+91 98765 43210',
+    contactEmail: '',
+    contactPhone: '',
     receiveSmsAlerts: true,
     receiveWhatsAppAlerts: true
   });
+
+  const effectiveGroupPreferences = {
+    ...groupPreferences,
+    contactEmail: groupPreferences.contactEmail || user?.email || '',
+    contactPhone: groupPreferences.contactPhone || user?.phoneNumber || ''
+  };
 
   // Intelligent Allocation Preview & Forecast State
   const [allocationPreview, setAllocationPreview] = useState(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
 
-  // Seat Hold Timer (10 minutes = 600 seconds)
-  const [seatHoldTime, setSeatHoldTime] = useState(600);
-  const [isHoldActive, setIsHoldActive] = useState(false);
+  // Seat Hold Timer using wall-clock persistence
+  const getInitialHold = () => {
+    if (savedSession?.holdExpiresAt) {
+      const remaining = Math.max(0, Math.floor((savedSession.holdExpiresAt - Date.now()) / 1000));
+      return {
+        time: remaining,
+        active: savedSession.holdEnabled !== false,
+        expiresAt: savedSession.holdExpiresAt
+      };
+    }
+    // Default 10 min hold active if user was in booking flow
+    const tenMinAhead = Date.now() + 600 * 1000;
+    return { time: 600, active: true, expiresAt: tenMinAhead };
+  };
+
+  const initialHold = getInitialHold();
+  const [seatHoldTime, setSeatHoldTime] = useState(initialHold.time);
+  const [holdEnabled, setIsHoldActive] = useState(initialHold.active);
+  const [holdExpiresAt, setHoldExpiresAt] = useState(initialHold.expiresAt);
 
   // Confirmed booking payload
   const [lastConfirmedBooking, setLastConfirmedBooking] = useState(null);
@@ -72,31 +173,58 @@ export const BookingProvider = ({ children }) => {
   const [isFreeCancellationOpted, setIsFreeCancellationOpted] = useState(true);
   const [appliedCoupon, setAppliedCoupon] = useState(null);
 
-  // Hold timer countdown
+  // Hold timer countdown based on real wall-clock expiry
+  const isHoldActive = holdEnabled && seatHoldTime > 0;
   useEffect(() => {
     let interval = null;
-    if (isHoldActive && seatHoldTime > 0) {
+    if (holdEnabled) {
       interval = setInterval(() => {
-        setSeatHoldTime((prev) => {
-          if (prev <= 1) {
-            setIsHoldActive(false);
-            return 0;
+        if (holdExpiresAt) {
+          const remaining = Math.max(0, Math.floor((holdExpiresAt - Date.now()) / 1000));
+          setSeatHoldTime(remaining);
+          if (remaining <= 0) {
+            clearInterval(interval);
           }
-          return prev - 1;
-        });
+        } else {
+          setSeatHoldTime((prev) => {
+            if (prev <= 1) return 0;
+            return prev - 1;
+          });
+        }
       }, 1000);
-    } else if (seatHoldTime === 0) {
-      setIsHoldActive(false);
     }
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [isHoldActive, seatHoldTime]);
+  }, [holdEnabled, holdExpiresAt]);
 
   const startSeatHold = useCallback(() => {
+    const expiresAt = Date.now() + 600 * 1000;
+    setHoldExpiresAt(expiresAt);
     setSeatHoldTime(600);
     setIsHoldActive(true);
   }, []);
+
+  // Save booking state into sessionStorage to survive browser refresh
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const payload = {
+        currentStep,
+        searchParams,
+        selectedTrain,
+        selectedClass,
+        selectedCoach,
+        passengers,
+        groupPreferences,
+        holdExpiresAt,
+        holdEnabled
+      };
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
+    } catch (err) {
+      console.warn('Could not cache booking session to sessionStorage:', err);
+    }
+  }, [currentStep, searchParams, selectedTrain, selectedClass, selectedCoach, passengers, groupPreferences, holdExpiresAt, holdEnabled]);
 
   const formatSeatHoldTime = () => {
     const mins = Math.floor(seatHoldTime / 60);
@@ -111,15 +239,29 @@ export const BookingProvider = ({ children }) => {
    * Transition from Train Search directly to Passenger Details (Manual seat selection removed)
    */
   const selectTrainForBooking = (train, travelClass = '3A') => {
+    // ── Departure Guard ──────────────────────────────────────────────────────
+    // Prevent users from entering the booking flow for trains that have already
+    // departed today. The server will also validate, but we stop it here first.
+    const journeyDate = searchParams?.journeyDate || new Date().toISOString().split('T')[0];
+    if (isTrainDeparted(train?.departureTime, journeyDate)) {
+      toast.error(
+        'Booking Unavailable',
+        `${train?.trainName || 'This train'} has already departed. Please select a different train or travel date.`
+      );
+      return false;
+    }
+    // ────────────────────────────────────────────────────────────────────────
+
     setSelectedTrain(train);
     setSelectedClass(travelClass);
-    
+
     // Choose appropriate default coach
     const defaultCoach = (travelClass === '1A') ? 'H1' : (travelClass === '2A') ? 'A1' : (travelClass === 'CC' || travelClass === 'EC') ? 'C1' : 'B2';
     setSelectedCoach(defaultCoach);
-    
+
     startSeatHold();
     setCurrentStep(BOOKING_STEPS.PASSENGER_DETAILS);
+    return true;
   };
 
   /**
@@ -129,17 +271,27 @@ export const BookingProvider = ({ children }) => {
     if (!selectedTrain) return;
     setIsLoadingPreview(true);
     try {
+      const fromCode = selectedTrain.fromStation?.code || selectedTrain.sourceStationCode || searchParams.fromStation?.code || 'ADI';
+      const toCode = selectedTrain.toStation?.code || selectedTrain.destinationStationCode || searchParams.toStation?.code || 'MMCT';
+      const trainId = selectedTrain.id || selectedTrain.trainId || selectedTrain.trainNumber || 'TO-20902';
+      const trainOperationId = selectedTrain.trainOperationId || selectedTrain.id || `TO-${selectedTrain.trainNumber || '20902'}`;
+
       const preview = await allocationService.previewAllocation({
-        trainOperationId: selectedTrain.id || `TO-${selectedTrain.trainNumber}`,
-        journeyFromStation: selectedTrain.fromStation?.code || searchParams.fromStation?.code || 'ADI',
-        journeyToStation: selectedTrain.toStation?.code || searchParams.toStation?.code || 'MMCT',
-        journeyDate: searchParams.journeyDate,
+        trainId,
+        trainOperationId,
+        journeyFromStation: fromCode,
+        journeyToStation: toCode,
+        boardingStation: fromCode,
+        destinationStation: toCode,
+        fromSegmentIndex: 0,
+        toSegmentIndexExclusive: 1,
+        journeyDate: searchParams.journeyDate || new Date().toISOString().split('T')[0],
         travelClass: selectedClass,
         passengers: passengers.map((p, idx) => ({
-          passengerId: p.id || `P-${idx + 1}`,
-          name: p.name || `Passenger ${idx + 1}`,
+          passengerId: p.id || `p-${idx + 1}`,
+          name: p.name || p.fullName || `Passenger ${idx + 1}`,
           age: Number(p.age) || 30,
-          gender: p.gender,
+          gender: p.gender || 'MALE',
           berthPreference: p.berthPreference,
           isSeniorCitizen: Number(p.age) >= 60 || p.isSeniorCitizen,
           isDifferentlyAbled: p.isDifferentlyAbled
@@ -235,34 +387,44 @@ export const BookingProvider = ({ children }) => {
     const baseTrain = selectedTrain || {
       classes: [{ travelClass: selectedClass, fare: 850 }]
     };
+    const count = passengers.length > 0 ? passengers.length : 1;
     const base = bookingService.calculateFareBreakdown(
       baseTrain,
       selectedClass,
-      passengers.length,
-      searchParams.quota
+      count,
+      searchParams?.quota || 'GENERAL'
     );
-    if (!isFreeCancellationOpted) {
-      base.totalFare = Math.max(0, base.totalFare - base.cancellationFee);
-      base.cancellationFee = 0;
-    }
+
+    // Free cancellation protection: ₹99 per passenger
+    const cancellationFee = isFreeCancellationOpted ? 99 * count : 0;
+    base.cancellationFee = cancellationFee;
+
+    let total = base.totalFare + cancellationFee;
+
     if (appliedCoupon) {
-      base.discount = appliedCoupon.discount;
-      base.totalFare = Math.max(0, base.totalFare - base.discount);
+      const discount = appliedCoupon.discount || 0;
+      base.discount = (base.discount || 0) + discount;
+      total = Math.max(0, total - discount);
     }
+
+    base.totalFare = total;
+    base.total = total;
     return base;
   };
 
   const fareBreakdown = getFareBreakdown();
 
   const applyPromoCode = (code) => {
-    if (code === 'RAILFIRST' || code === 'FESTIVE50') {
-      const coupon = { code, discount: 150 };
+    const cleanCode = (code || '').trim().toUpperCase();
+    if (cleanCode === 'RAILFIRST' || cleanCode === 'FESTIVE50' || cleanCode === 'FIRSTTRAIN' || cleanCode === 'DIWALI100') {
+      const discount = (cleanCode === 'DIWALI100') ? 100 : (cleanCode === 'FIRSTTRAIN') ? 100 : 150;
+      const coupon = { code: cleanCode, discount };
       setAppliedCoupon(coupon);
-      toast.success('Promo Code Applied!', '₹150 discount applied to total fare.');
-      return { success: true, discount: 150 };
+      toast.success('Promo Code Applied!', `₹${discount} discount applied to total fare.`);
+      return { success: true, discount };
     }
     toast.error('Invalid Promo Code', 'Promo code entered is not valid or has expired.');
-    return { success: false, message: 'Invalid promo code. Try RAILFIRST or FESTIVE50' };
+    return { success: false, message: 'Invalid promo code. Try FIRSTTRAIN, DIWALI100, or RAILFIRST' };
   };
 
   /**
@@ -274,22 +436,35 @@ export const BookingProvider = ({ children }) => {
   const processPayment = async (method) => {
     setIsProcessingPayment(true);
     setPaymentStage('Authorizing 256-Bit Banking Transaction...');
-    
+
     await new Promise((r) => setTimeout(r, 650));
     setPaymentStage('Executing Intelligent Seat Allocation Engine...');
-    
+
     // Execute Seat Allocation Engine
     let allocationResult = null;
     try {
+      const fromCode = selectedTrain?.fromStation?.code || selectedTrain?.sourceStationCode || searchParams.fromStation?.code || 'ADI';
+      const toCode = selectedTrain?.toStation?.code || selectedTrain?.destinationStationCode || searchParams.toStation?.code || 'MMCT';
+      const trainId = selectedTrain?.id || selectedTrain?.trainId || selectedTrain?.trainNumber || 'TO-20902';
+      const trainOperationId = selectedTrain?.trainOperationId || selectedTrain?.id || `TO-${selectedTrain?.trainNumber || '20902'}`;
+
       allocationResult = await allocationService.allocateSeats({
-        trainId: selectedTrain?.id || 'trn_12952',
-        journeyDate: searchParams.journeyDate,
+        trainId,
+        trainOperationId,
+        journeyDate: searchParams.journeyDate || new Date().toISOString().split('T')[0],
+        journeyFromStation: fromCode,
+        journeyToStation: toCode,
+        boardingStation: fromCode,
+        destinationStation: toCode,
+        fromSegmentIndex: 0,
+        toSegmentIndexExclusive: 1,
         travelClass: selectedClass,
         coachId: selectedCoach,
         passengers: passengers.map((p, i) => ({
-          passengerId: p.id || `p_${i + 1}`,
-          age: Number(p.age),
-          gender: p.gender,
+          passengerId: p.id || `p-${i + 1}`,
+          name: p.name || p.fullName || `Passenger ${i + 1}`,
+          age: Number(p.age) || 30,
+          gender: p.gender || 'MALE',
           berthPreference: p.berthPreference,
           isSeniorCitizen: Number(p.age) >= 60 || p.isSeniorCitizen,
           isDifferentlyAbled: p.isDifferentlyAbled
@@ -303,7 +478,7 @@ export const BookingProvider = ({ children }) => {
 
     await new Promise((r) => setTimeout(r, 700));
     setPaymentStage('Generating Indian Railways PRS PNR & Dispatching STOMP Stream...');
-    
+
     await new Promise((r) => setTimeout(r, 600));
 
     try {
@@ -315,10 +490,25 @@ export const BookingProvider = ({ children }) => {
         bookingStatus: 'CNF'
       }));
 
+      // ── Pre-payment departure re-check ───────────────────────────────────
+      const journeyDatePP = searchParams.journeyDate || new Date().toISOString().split('T')[0];
+      if (isTrainDeparted(selectedTrain?.departureTime, journeyDatePP)) {
+        setIsProcessingPayment(false);
+        toast.error(
+          'Train Already Departed',
+          'This train has departed since you started booking. Please search again for available trains.'
+        );
+        resetBookingFlow();
+        return null;
+      }
+      // ────────────────────────────────────────────────────────────────────
+
       const res = await bookingService.createBooking({
         train: selectedTrain,
         travelClass: selectedClass,
         journeyDate: searchParams.journeyDate,
+        // Explicitly pass departureTime for server-side validation
+        departureTime: selectedTrain?.departureTime || null,
         passengers: passengers.map((p, i) => ({
           ...p,
           allocatedSeat: assignedSeats[i] || {
@@ -364,8 +554,12 @@ export const BookingProvider = ({ children }) => {
     setSelectedTrain(null);
     setAllocationPreview(null);
     setIsHoldActive(false);
+    setHoldExpiresAt(null);
     setPaymentError(null);
     setAppliedCoupon(null);
+    try {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch {}
   };
 
   return (
@@ -386,7 +580,7 @@ export const BookingProvider = ({ children }) => {
         updatePassenger,
         addPassenger,
         removePassenger,
-        groupPreferences,
+        groupPreferences: effectiveGroupPreferences,
         updateGroupPreference,
         autofillFromSaved,
         allocationPreview,
@@ -421,11 +615,3 @@ export const BookingProvider = ({ children }) => {
     </BookingContext.Provider>
   );
 };
-
-export const useBooking = () => {
-  const context = useContext(BookingContext);
-  if (!context) throw new Error('useBooking must be used within a BookingProvider');
-  return context;
-};
-
-export default BookingContext;

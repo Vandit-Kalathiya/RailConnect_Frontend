@@ -1,155 +1,201 @@
-import React, { useState } from 'react';
-import { useUI } from '../../context/UIContext.jsx';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Ticket, MapPin, Bot, ArrowUpRight, HelpCircle } from 'lucide-react';
+import { Input } from '../../components/ui/Input.jsx';
 import { Button } from '../../components/ui/Button.jsx';
-import { 
-  HelpCircle, 
-  Sparkles, 
-  Search, 
-  MessageSquare, 
-  Phone, 
-  Mail, 
-  ShieldCheck, 
-  ChevronDown, 
-  ChevronUp, 
-  RotateCcw, 
-  Ticket 
-} from 'lucide-react';
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent
+} from '../../components/ui/Accordion.jsx';
+import { Card } from '../../components/ui/Card.jsx';
 
-export const HelpCenterPage = () => {
-  const { navigateTo } = useUI();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [openIndex, setOpenIndex] = useState(0);
+const supportShortcuts = [
+  {
+    to: '/trips',
+    icon: Ticket,
+    title: 'Tickets & refunds',
+    desc: 'View active reservations and track refund status'
+  },
+  {
+    to: '/pnr-status',
+    icon: MapPin,
+    title: 'Check PNR status',
+    desc: 'Live allocation, chart preparation & coach status'
+  },
+  {
+    to: '/ai-support',
+    icon: Bot,
+    title: 'Ask Travel Copilot',
+    desc: 'Get instant intelligent help regarding routes & fares'
+  }
+];
 
-  const faqs = [
-    {
-      q: 'How does RailConnect calculate guaranteed cancellation refunds?',
-      a: 'If cancelled 48+ hours before scheduled departure, standard flat clerkage charge (₹180 for 3A/CC, ₹240 for 2A/1A) is deducted and the remainder is refunded 100%. If you select RailConnect Credits, you get an additional 5% bonus credit instantly.'
-    },
-    {
-      q: 'What is the 10-Minute Seat Hold Lock?',
-      a: 'When you choose a berth on our interactive coach schematic, we lock that berth on the Indian Railways PRS architecture for 10 minutes. This guarantees no one else can book your selected seat while you enter passenger details and pay.'
-    },
-    {
-      q: 'When do Tatkal and Premium Tatkal booking windows open?',
-      a: 'Tatkal booking opens at 10:00 AM for AC classes (1A, 2A, 3A, 3E, CC, EC) and at 11:00 AM for Non-AC classes (SL, 2S) one day in advance of actual train departure date.'
-    },
-    {
-      q: 'How does ML Waitlist confirmation probability prediction work?',
-      a: 'Our machine learning models analyze 10+ years of historical IRCTC chart preparation trends, day-of-week seasonality, cancellation rates, and festival surges to calculate the exact probability of your waitlisted berth getting confirmed.'
-    },
-    {
-      q: 'Can I book senior citizen lower berths automatically?',
-      a: 'Yes, when entering passenger age 60+ for males or 45+ for solo females, our system automatically prioritizes Lower Berth allocation under the official Senior Citizen Quota.'
-    }
-  ];
+const guidanceArticles = [
+  {
+    id: 'art-1',
+    category: 'BOOKINGS',
+    question: 'How do I find and inspect my confirmed booking?',
+    answer:
+      'Sign in and navigate to "My trips" from the top navigation bar. You can instantly search all your bookings by 10-digit PNR, train number, or destination city. Selecting any booking opens the comprehensive journey ticket with printable reservation details.'
+  },
+  {
+    id: 'art-2',
+    category: 'REFUNDS',
+    question: 'How do I cancel a ticket or track my refund?',
+    answer:
+      'Open the target booking in "My trips" and choose "Cancel booking". Review the cancellation charges and net refund amount before confirming. Once cancelled, RailConnect initiates the settlement with your payment gateway. You can track the live refund progress directly on the Refund Tracker.'
+  },
+  {
+    id: 'art-3',
+    category: 'PAYMENTS',
+    question: 'What if my payment status is still PENDING or PROCESSING?',
+    answer:
+      'Under RailConnect strict payment invariants, a PENDING or UNKNOWN outcome is NEVER assumed to be successful. Keep the verification status page open while our service polls the payment provider webhook. If the outcome remains ambiguous, do not make a duplicate payment immediately; check your transaction ledger first.'
+  },
+  {
+    id: 'art-4',
+    category: 'BERTHS',
+    question: 'Does selecting a berth preference guarantee my exact seat?',
+    answer:
+      'A preference (such as Lower Berth or Window Seat) guides the seat allocation engine, but it does not guarantee a specific coach or seat number. Your final seat assignment is confirmed upon reservation and finalized when the train chart is prepared.'
+  },
+  {
+    id: 'art-5',
+    category: 'HOLD',
+    question: 'What happens when a 10-minute seat hold timer expires?',
+    answer:
+      'When the hold timer reaches zero, held inventory is automatically released back to the general PRS pool to ensure fairness for all travelers. You can easily restart your search to check current availability and re-reserve your seats.'
+  },
+  {
+    id: 'art-6',
+    category: 'AI',
+    question: 'Can the AI Travel Copilot confirm or modify my ticket directly?',
+    answer:
+      'The Travel Copilot provides route advice, fare estimates, and delay assessments. However, AI suggestions are strictly advisory and do not constitute confirmed reservations. All official booking confirmations and modifications occur through our verified PRS gateway.'
+  }
+];
 
-  const filteredFaqs = faqs.filter(
-    (f) =>
-      f.q.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      f.a.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+export function HelpCenterPage() {
+  const [query, setQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('ALL');
+
+  const filtered = guidanceArticles.filter((item) => {
+    const matchesSearch = `${item.question} ${item.answer} ${item.category}`
+      .toLowerCase()
+      .includes(query.toLowerCase());
+    const matchesCategory =
+      selectedCategory === 'ALL' || item.category === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 pb-20">
-      {/* Header Banner */}
-      <div className="text-center space-y-3 max-w-2xl mx-auto">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/70 border border-blue-200 dark:border-blue-900 text-blue-700 dark:text-blue-300 text-xs font-bold">
-          <HelpCircle className="w-3.5 h-3.5" />
-          <span>24/7 Passenger Support & Travel Guide</span>
-        </div>
-
-        <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
-          How can we help with your journey today?
+    <div className="rc-page-shell max-w-5xl py-10 sm:py-16 space-y-10">
+      {/* Header */}
+      <header className="max-w-2xl space-y-2">
+        <p className="rc-eyebrow">SUPPORT & GUIDANCE</p>
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+          Let's get you on your way.
         </h1>
-
-        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-          Find instant answers regarding ticket cancellations, refund SLAs, Tatkal quotas, and coach layouts.
+        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+          Find your booking, understand payment and refund rules, or get instant help with your journey.
         </p>
+      </header>
 
-        {/* Search Bar */}
-        <div className="relative max-w-md mx-auto pt-2">
-          <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-5 pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Search questions, refund policies, Tatkal rules..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 rounded-2xl pl-10 pr-4 py-3 text-xs font-medium outline-none focus:border-blue-600 dark:focus:border-blue-500 shadow-xs transition-all"
-          />
-        </div>
-      </div>
-
-      {/* 3 Quick Action Contact Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div
-          onClick={() => navigateTo('AI_COPILOT')}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-600 rounded-3xl p-5 shadow-xs hover:shadow-md transition-all cursor-pointer space-y-2 group"
-        >
-          <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-            <Sparkles className="w-5 h-5 text-amber-500" />
-          </div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">AI Travel Copilot Workspace</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Open full workspace with stored conversation history & live train cards.</p>
-        </div>
-
-        <div
-          onClick={() => alert('Support helpline: 139 (Indian Railways) or +91 1800-111-139')}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-3xl p-5 shadow-xs hover:shadow-md transition-all cursor-pointer space-y-2 group"
-        >
-          <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-            <Phone className="w-5 h-5" />
-          </div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">24x7 Rail Helpline</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Official toll-free priority line for passenger assistance.</p>
-        </div>
-
-        <div
-          onClick={() => alert('Email support: support@railconnect.gov.in')}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-3xl p-5 shadow-xs hover:shadow-md transition-all cursor-pointer space-y-2 group"
-        >
-          <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-            <Mail className="w-5 h-5" />
-          </div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">Email Grievance Desk</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Dedicated desk for complex refund and booking claims.</p>
-        </div>
-      </div>
-
-      {/* FAQ Accordion Section */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xs space-y-4 transition-colors">
-        <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <HelpCircle className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-          Frequently Asked Questions
-        </h2>
-
-        <div className="divide-y divide-slate-100 dark:divide-slate-800">
-          {filteredFaqs.map((faq, index) => {
-            const isOpen = openIndex === index;
-            return (
-              <div key={index} className="py-4 space-y-2">
-                <button
-                  type="button"
-                  onClick={() => setOpenIndex(isOpen ? -1 : index)}
-                  className="w-full flex items-center justify-between text-left text-xs sm:text-sm font-bold text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
-                >
-                  <span>{faq.q}</span>
-                  {isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 ml-2" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0 ml-2" />
-                  )}
-                </button>
-
-                {isOpen && (
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pt-1 animate-fade-in">
-                    {faq.a}
+      {/* Support Quick Action Cards */}
+      <section aria-label="Support shortcuts" className="grid sm:grid-cols-3 gap-4">
+        {supportShortcuts.map(({ to, icon: Icon, title, desc }) => (
+          <Link key={to} to={to} className="group">
+            <Card className="h-full hover:border-primary transition-all p-5 shadow-xs">
+              <div className="flex items-start gap-3">
+                <div className="p-2.5 rounded-xl bg-teal-50 dark:bg-teal-950/70 text-primary border border-teal-200 dark:border-teal-800 shrink-0 group-hover:scale-105 transition-transform">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
+                      {title}
+                    </h3>
+                    <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                    {desc}
                   </p>
-                )}
+                </div>
               </div>
-            );
-          })}
+            </Card>
+          </Link>
+        ))}
+      </section>
+
+      {/* Search & Category Filter */}
+      <section aria-label="Help articles" className="max-w-3xl space-y-6">
+        <div className="space-y-3">
+          <Input
+            label="Search Knowledge Base"
+            type="search"
+            placeholder="Search payments, cancellation, hold timer, berth preferences..."
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+
+          {/* Quick filter pills */}
+          <div className="flex gap-2 flex-wrap">
+            {['ALL', 'BOOKINGS', 'REFUNDS', 'PAYMENTS', 'BERTHS', 'AI'].map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                aria-pressed={selectedCategory === cat}
+                onClick={() => setSelectedCategory(cat)}
+                className="rc-date-chip"
+              >
+                {cat === 'ALL' ? 'All Guidance' : cat}
+              </button>
+            ))}
+          </div>
+
+          <p role="status" className="text-xs text-muted-foreground">
+            {filtered.length} {filtered.length === 1 ? 'verified article' : 'verified articles'} found
+          </p>
         </div>
-      </div>
+
+        {/* Accordion FAQ Guidance */}
+        {filtered.length > 0 ? (
+          <Accordion type="single" collapsible defaultValue="art-1" className="w-full">
+            {filtered.map((item) => (
+              <AccordionItem key={item.id} value={item.id}>
+                <AccordionTrigger className="text-sm font-semibold text-foreground hover:no-underline">
+                  {item.question}
+                </AccordionTrigger>
+                <AccordionContent className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
+                  {item.answer}
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-border p-8 text-center space-y-3">
+            <HelpCircle className="w-8 h-8 text-muted-foreground mx-auto" />
+            <h3 className="text-base font-bold text-foreground">No matching articles</h3>
+            <p className="text-xs text-muted-foreground">
+              Try searching with different keywords or ask our AI Travel Copilot for customized assistance.
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setQuery('');
+                setSelectedCategory('ALL');
+              }}
+            >
+              Clear filters
+            </Button>
+          </div>
+        )}
+      </section>
     </div>
   );
-};
+}
+
+export default HelpCenterPage;

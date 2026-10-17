@@ -1,23 +1,13 @@
 import React, { useState } from 'react';
-import { useAuth } from '../../../context/AuthContext.jsx';
-import { useUI } from '../../../context/UIContext.jsx';
+import { useAuth } from "../../../context/useAuth.js";
+import { useUI } from "../../../context/useUI.js";
 import { AuthLayout } from '../components/AuthLayout.jsx';
 import { FormField } from '../components/FormField.jsx';
 import { PasswordField } from '../components/PasswordField.jsx';
 import { OtpInput } from '../components/OtpInput.jsx';
 import { AuthAlert } from '../components/AuthAlert.jsx';
-import { useSearchParams, useNavigate } from 'react-router-dom';
-import { 
-  Mail, 
-  Phone, 
-  LogIn, 
-  Sparkles, 
-  ShieldCheck, 
-  ArrowRight,
-  KeyRound,
-  CheckCircle2,
-  Lock
-} from 'lucide-react';
+import { useSearchParams } from "react-router-dom";
+import { Mail, Phone, LogIn, ArrowRight, KeyRound, CheckCircle2, Lock } from "lucide-react";
 
 export const LoginPage = ({ returnUrl }) => {
   const { login, requestOtp, verifyOtp } = useAuth();
@@ -82,23 +72,27 @@ export const LoginPage = ({ returnUrl }) => {
     }
   };
 
+  const isEmailTarget = identifier.includes('@');
+
   const handleRequestOtp = async (e) => {
     e.preventDefault();
     setError(null);
     setFieldErrors({});
 
-    if (!identifier.trim()) {
-      setFieldErrors({ identifier: 'Phone number is required for OTP login' });
+    const clean = identifier.trim();
+    if (!clean) {
+      setFieldErrors({ identifier: 'Email address or mobile phone number is required' });
       return;
     }
 
     setIsLoading(true);
     try {
-      await requestOtp({ phoneNumber: identifier.trim() });
+      const isEmail = clean.includes('@');
+      await requestOtp(isEmail ? { email: clean, identifier: clean } : { phoneNumber: clean, identifier: clean });
       setOtpSent(true);
       setCountdown(45);
     } catch (err) {
-      setError(err.message || 'Failed to send OTP. Please check your phone number and try again.');
+      setError(err.message || 'Failed to dispatch verification code. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -109,20 +103,22 @@ export const LoginPage = ({ returnUrl }) => {
     setError(null);
 
     if (!otpCode || otpCode.length < 6) {
-      setError('Please enter the complete 6-digit OTP code');
+      setError('Please enter the complete 6-digit verification code');
       return;
     }
 
     setIsLoading(true);
     try {
-      await verifyOtp({ phoneNumber: identifier.trim(), otp: otpCode });
+      const clean = identifier.trim();
+      const isEmail = clean.includes('@');
+      await verifyOtp(isEmail ? { email: clean, identifier: clean, otp: otpCode } : { phoneNumber: clean, identifier: clean, otp: otpCode });
       if (effectiveReturnUrl) {
         navigateTo(effectiveReturnUrl);
       } else {
         navigateTo('HOME');
       }
     } catch (err) {
-      setError(err.message || 'Invalid or expired OTP code. Please try again.');
+      setError(err.message || 'Invalid or expired verification code. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -141,7 +137,7 @@ export const LoginPage = ({ returnUrl }) => {
           onClick={() => { setAuthMode('PASSWORD'); setError(null); }}
           className={`py-2 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
             authMode === 'PASSWORD'
-              ? 'bg-blue-600 text-white shadow-md'
+              ? 'bg-teal-700 text-white shadow-md'
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
@@ -154,7 +150,7 @@ export const LoginPage = ({ returnUrl }) => {
           onClick={() => { setAuthMode('OTP'); setError(null); }}
           className={`py-2 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
             authMode === 'OTP'
-              ? 'bg-blue-600 text-white shadow-md'
+              ? 'bg-teal-700 text-white shadow-md'
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
@@ -196,7 +192,7 @@ export const LoginPage = ({ returnUrl }) => {
               <button
                 type="button"
                 onClick={() => navigateTo('FORGOT_PASSWORD')}
-                className="text-[11px] text-blue-400 hover:underline font-medium cursor-pointer"
+                className="text-[11px] text-teal-400 hover:underline font-medium cursor-pointer"
               >
                 Forgot password?
               </button>
@@ -210,7 +206,7 @@ export const LoginPage = ({ returnUrl }) => {
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-4 h-4 rounded-md border-slate-700 bg-slate-900 text-blue-600 focus:ring-blue-500/20"
+                className="w-4 h-4 rounded-md border-slate-700 bg-slate-900 text-teal-600 focus:ring-teal-500/20"
               />
               <span>Remember this device</span>
             </label>
@@ -220,45 +216,73 @@ export const LoginPage = ({ returnUrl }) => {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white font-bold text-xs transition-all shadow-lg shadow-blue-600/30 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-2xl bg-teal-700 hover:bg-teal-600 active:scale-[0.99] text-white font-bold text-xs transition-all shadow-lg shadow-teal-900/40 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <LogIn className="w-4 h-4" />
             <span>{isLoading ? 'Signing In Securely...' : 'Sign In to RailConnect'}</span>
           </button>
+
+          <div className="text-center pt-1">
+            <button
+              type="button"
+              onClick={() => { setAuthMode('OTP'); setError(null); }}
+              className="text-xs text-teal-400 hover:underline font-medium cursor-pointer"
+            >
+              Verify & Sign In via Email OTP / SMS OTP instead →
+            </button>
+          </div>
         </form>
       ) : (
-        /* Passwordless OTP Login Form */
+        /* Unified Email & SMS OTP Login / Verification Form */
         <div className="space-y-4">
           {!otpSent ? (
             <form onSubmit={handleRequestOtp} className="space-y-4">
               <FormField
-                id="otp-phone"
-                label="Registered Mobile Number"
-                type="tel"
+                id="otp-identifier"
+                label="Registered Email or Mobile Number"
+                type={isEmailTarget ? "email" : "text"}
                 value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="+919876543210"
-                icon={Phone}
+                onChange={(e) => {
+                  setIdentifier(e.target.value);
+                  setFieldErrors((p) => ({ ...p, identifier: null }));
+                }}
+                placeholder="e.g. user@railconnect.io or +919876543210"
+                icon={isEmailTarget ? Mail : Phone}
                 error={fieldErrors.identifier}
                 required
                 autoFocus
-                helperText="We will send a 6-digit one-time code to your registered mobile"
+                helperText={
+                  isEmailTarget
+                    ? "We will send a 6-digit verification code to your email inbox & notifications."
+                    : "We will send a 6-digit verification code via SMS to your mobile phone."
+                }
               />
 
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white font-bold text-xs transition-all shadow-lg shadow-blue-600/30 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full py-3 rounded-2xl bg-teal-700 hover:bg-teal-600 active:scale-[0.99] text-white font-bold text-xs transition-all shadow-lg shadow-teal-900/40 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 <KeyRound className="w-4 h-4" />
-                <span>{isLoading ? 'Sending One-Time Password...' : 'Send OTP Code'}</span>
+                <span>
+                  {isLoading
+                    ? 'Dispatching Verification Code...'
+                    : isEmailTarget
+                    ? 'Send Email Verification OTP'
+                    : 'Send SMS Verification OTP'}
+                </span>
               </button>
             </form>
           ) : (
             <form onSubmit={handleVerifyOtp} className="space-y-4">
               <div className="text-center space-y-1">
-                <span className="text-xs text-slate-400">Enter 6-digit code sent to</span>
-                <div className="font-mono font-bold text-sm text-white">{identifier}</div>
+                <span className="text-xs text-slate-400">
+                  {isEmailTarget ? 'Enter 6-digit code sent to your email' : 'Enter 6-digit code sent via SMS to'}
+                </span>
+                <div className="font-mono font-bold text-sm text-white flex items-center justify-center gap-2">
+                  {isEmailTarget ? <Mail className="w-4 h-4 text-teal-400" /> : <Phone className="w-4 h-4 text-teal-400" />}
+                  <span>{identifier}</span>
+                </div>
               </div>
 
               <OtpInput
@@ -275,7 +299,7 @@ export const LoginPage = ({ returnUrl }) => {
                   onClick={() => setOtpSent(false)}
                   className="text-slate-400 hover:text-white transition-colors cursor-pointer"
                 >
-                  Change number
+                  Change {isEmailTarget ? 'email' : 'number'}
                 </button>
 
                 {countdown > 0 ? (
@@ -285,9 +309,9 @@ export const LoginPage = ({ returnUrl }) => {
                     type="button"
                     onClick={handleRequestOtp}
                     disabled={isLoading}
-                    className="text-blue-400 hover:underline font-semibold cursor-pointer"
+                    className="text-teal-400 hover:underline font-semibold cursor-pointer"
                   >
-                    Resend OTP
+                    Resend Code
                   </button>
                 )}
               </div>
@@ -295,10 +319,10 @@ export const LoginPage = ({ returnUrl }) => {
               <button
                 type="submit"
                 disabled={isLoading || otpCode.length < 6}
-                className="w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white font-bold text-xs transition-all shadow-lg shadow-blue-600/30 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full py-3 rounded-2xl bg-teal-700 hover:bg-teal-600 active:scale-[0.99] text-white font-bold text-xs transition-all shadow-lg shadow-teal-900/40 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>{isLoading ? 'Verifying Code...' : 'Verify OTP & Sign In'}</span>
+                <span>{isLoading ? 'Verifying Credentials...' : 'Verify OTP & Sign In'}</span>
               </button>
             </form>
           )}
@@ -312,7 +336,7 @@ export const LoginPage = ({ returnUrl }) => {
           <button
             type="button"
             onClick={() => navigateTo('REGISTER')}
-            className="text-blue-400 hover:text-blue-300 font-bold hover:underline cursor-pointer transition-colors inline-flex items-center gap-1"
+            className="text-teal-400 hover:text-teal-300 font-bold hover:underline cursor-pointer transition-colors inline-flex items-center gap-1"
           >
             <span>Create an account</span>
             <ArrowRight className="w-3 h-3" />

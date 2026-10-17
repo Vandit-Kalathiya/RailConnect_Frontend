@@ -1,23 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import { useCallback } from 'react';
+import { useAsyncResource } from '../../hooks/useAsyncResource.js';
 import { Modal } from '../ui/Modal.jsx';
 import { engagementService } from '../../services/api/engagement.service.js';
 import { CheckCircle2, Sliders, ShieldCheck } from 'lucide-react';
 import SkeletonLoader from '../ui/SkeletonLoader.jsx';
 
 export function RecommendationExplanationModal({ isOpen, onClose, recommendationId }) {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (isOpen && recommendationId) {
-      setLoading(true);
-      engagementService
-        .getExplanation(recommendationId)
-        .then((res) => setData(res?.data || res || null))
-        .catch(() => setData(null))
-        .finally(() => setLoading(false));
-    }
-  }, [isOpen, recommendationId]);
+  const load = useCallback(async () => {
+    const response = await engagementService.getExplanation(recommendationId);
+    return response?.data || response;
+  }, [recommendationId]);
+  const { data, loading } = useAsyncResource(load, { enabled: Boolean(isOpen && recommendationId) });
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Why am I seeing this?" size="md">
@@ -34,7 +27,7 @@ export function RecommendationExplanationModal({ isOpen, onClose, recommendation
               <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Trigger Reason
             </h5>
             <p className="text-xs leading-relaxed text-text-body dark:text-slate-200">
-              {data.reason || 'Triggered by active journey context or live railway schedule updates.'}
+              {data.reason || 'No explanation was provided.'}
             </p>
           </div>
 
@@ -45,7 +38,7 @@ export function RecommendationExplanationModal({ isOpen, onClose, recommendation
                   <Sliders className="w-4 h-4 text-blue-500" /> Ranking Score Breakdown
                 </h5>
                 <span className="text-xs font-bold text-blue-600 dark:text-blue-400 font-mono">
-                  Match: {Math.round((data.score || 0.94) * 100)}%
+                  {Number.isFinite(data.score) ? `Match: ${Math.round(data.score * 100)}%` : 'Score not provided'}
                 </span>
               </div>
 

@@ -1,32 +1,12 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { AuthContext } from './useAuth.js';
+import { useState, useEffect, useCallback } from "react";
 import { tokenManager } from '../services/http/tokenManager.js';
 import { authApi } from '../features/auth/api/authApi.js';
 import { userService } from '../services/api/user.service.js';
 import { wsService } from '../services/websocket/stompClient.js';
 import { toast } from '../utils/toast.js';
-import {
-  isAdmin as _isAdmin,
-  isOperator as _isOperator,
-  isDispatcher as _isDispatcher,
-  isStationMaster as _isStationMaster,
-  isSupport as _isSupport,
-  isAnalyst as _isAnalyst,
-  isPassenger as _isPassenger,
-  canAccessOpsRoom, 
-  canDispatch as _canDispatch,
-  canControlSimulation as _canControlSimulation,
-  canMutateCatalog as _canMutateCatalog,
-  canSeedCatalog as _canSeedCatalog,
-  canManageRefunds as _canManageRefunds,
-  canModerateFeedback as _canModerateFeedback,
-  canViewOpsAnalytics as _canViewOpsAnalytics,
-  hasRole as _hasRole,
-  hasPermission as _hasPermission,
-  ROLES,
-  PERMISSIONS
-} from '../utils/rbac.js';
+import { isAdmin as _isAdmin, isOperator as _isOperator, isDispatcher as _isDispatcher, isStationMaster as _isStationMaster, isSupport as _isSupport, isAnalyst as _isAnalyst, isPassenger as _isPassenger, canAccessOpsRoom, canDispatch as _canDispatch, canControlSimulation as _canControlSimulation, canMutateCatalog as _canMutateCatalog, canSeedCatalog as _canSeedCatalog, canManageRefunds as _canManageRefunds, canModerateFeedback as _canModerateFeedback, canViewOpsAnalytics as _canViewOpsAnalytics, hasRole as _hasRole, hasPermission as _hasPermission, ROLES } from "../utils/rbac.js";
 
-const AuthContext = createContext(null);
 
 // Formats a clean human-readable name from email or profile data
 const formatDisplayName = (fullName, email, fallback = 'Traveler') => {
@@ -57,7 +37,7 @@ export const AuthProvider = ({ children }) => {
     if (saved) {
       try {
         return JSON.parse(saved);
-      } catch (e) {
+      } catch {
         // fallback
       }
     }
@@ -122,7 +102,7 @@ export const AuthProvider = ({ children }) => {
         setIsAuthenticated(true);
         const saved = localStorage.getItem('rc_user_profile');
         if (saved) {
-          try { setUser(JSON.parse(saved)); } catch {}
+          try { setUser(JSON.parse(saved)); } catch { setUser(null); }
         }
       }
     };
@@ -142,7 +122,7 @@ export const AuthProvider = ({ children }) => {
           setIsAuthenticated(true);
           const saved = localStorage.getItem('rc_user_profile');
           if (saved) {
-            try { setUser(JSON.parse(saved)); } catch {}
+            try { setUser(JSON.parse(saved)); } catch { setUser(null); }
           }
         }
       };
@@ -358,7 +338,13 @@ export const AuthProvider = ({ children }) => {
   const requestOtp = async (payload) => {
     try {
       const res = await authApi.requestOtp(payload);
-      toast.info('OTP Sent', 'One-time passcode has been sent to your device.');
+      const isEmail = Boolean(payload.email || (payload.identifier && payload.identifier.includes('@')));
+      toast.info(
+        isEmail ? 'Email OTP Sent' : 'SMS OTP Sent',
+        isEmail
+          ? 'Verification passcode sent to your email inbox.'
+          : 'Verification passcode sent via SMS to your mobile phone.'
+      );
       return res;
     } catch (err) {
       toast.error('OTP Request Failed', err.message || 'Failed to dispatch OTP.');
@@ -377,28 +363,34 @@ export const AuthProvider = ({ children }) => {
           ? response.roles.map((r) => (r.startsWith('ROLE_') ? r : `ROLE_${r}`))
           : [ROLES.USER];
 
-        const email = response.email || '';
-        const displayName = formatDisplayName(response.fullName, email, 'Passenger');
+        const isEmail = Boolean(payload.email || (payload.identifier && payload.identifier.includes('@')));
+        const targetEmail = response.email || (isEmail ? (payload.email || payload.identifier) : (user?.email || ''));
+        const targetPhone = response.phoneNumber || (!isEmail ? (payload.phoneNumber || payload.identifier) : (user?.phoneNumber || ''));
+        const displayName = formatDisplayName(response.fullName, targetEmail, 'Passenger');
 
         const updatedUser = {
           id: response.userId || 'usr_' + Date.now().toString(36),
-          phoneNumber: payload.phoneNumber,
+          phoneNumber: targetPhone,
           fullName: displayName,
-          email,
+          email: targetEmail,
           roles,
           role: roles[0],
           status: 'ACTIVE',
-          emailVerified: Boolean(response.emailVerified),
+          emailVerified: isEmail ? true : Boolean(response.emailVerified ?? true),
+          phoneVerified: !isEmail ? true : Boolean(response.phoneVerified ?? true),
           mfaEnabled: Boolean(response.mfaEnabled)
         };
         setUser(updatedUser);
         localStorage.setItem('rc_user_profile', JSON.stringify(updatedUser));
         wsService.connect();
-        toast.success('OTP Verified', `Signed in as ${displayName}`);
+        toast.success(
+          isEmail ? 'Email Verified & Signed In' : 'Mobile Verified & Signed In',
+          `Welcome back, ${displayName}`
+        );
       }
       return response;
     } catch (err) {
-      toast.error('OTP Verification Failed', err.message || 'Invalid or expired OTP.');
+      toast.error('Verification Failed', err.message || 'Invalid or expired OTP code.');
       throw err;
     } finally {
       setIsLoading(false);
@@ -559,13 +551,3 @@ export const AuthProvider = ({ children }) => {
     </AuthContext.Provider>
   );
 };
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-};
-
-export default AuthContext;

@@ -1,33 +1,16 @@
-import React, { useState } from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
+import { useState } from "react";
+import { useSimulation } from "../../context/useSimulation.js";
 import { LinearRailwayVisualizer } from '../../components/visualizers/LinearRailwayVisualizer.jsx';
 import { TrainStateBadge, DelayBadge, PriorityBadge } from '../../components/common/StatusBadges.jsx';
 import { DispatchActionModal } from '../../components/dialogs/DispatchActionModal.jsx';
-import { 
-  Train, 
-  Search, 
-  PauseCircle, 
-  PlayCircle, 
-  Sliders, 
-  MapPin, 
-  Gauge, 
-  Clock, 
-  ArrowRight, 
-  AlertTriangle,
-  Activity,
-  Layers,
-  ChevronRight,
-  Send
-} from 'lucide-react';
+import { Train, Search, PauseCircle, PlayCircle, Sliders, Clock, ArrowRight, Layers } from "lucide-react";
 
 export const LiveOperationsPage = ({ onNavigateTab }) => {
-  const { 
-    activeTrains, 
-    selectedTrain, 
-    setSelectedTrain, 
-    dispatchDecisions, 
-    speedFactor, 
-    clockTime 
+  const {
+    activeTrains,
+    selectedTrain,
+    setSelectedTrain,
+    dispatchDecisions
   } = useSimulation();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -36,10 +19,10 @@ export const LiveOperationsPage = ({ onNavigateTab }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const filteredTrains = activeTrains.filter((t) => {
-    const matchesSearch = 
+    const matchesSearch =
       t.trainNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
       t.trainName.toLowerCase().includes(searchQuery.toLowerCase());
-    
+
     if (statusFilter === 'RUNNING') return matchesSearch && t.state === 'RUNNING';
     if (statusFilter === 'DELAYED') return matchesSearch && t.delayMinutes > 0;
     if (statusFilter === 'HELD') return matchesSearch && t.state === 'HELD';
@@ -54,8 +37,8 @@ export const LiveOperationsPage = ({ onNavigateTab }) => {
   return (
     <div className="space-y-6 animate-fade-in text-slate-100">
       {/* Top: Linear Track Visualizer */}
-      <LinearRailwayVisualizer 
-        onSelectTrain={(train) => setSelectedTrain(train)} 
+      <LinearRailwayVisualizer
+        onSelectTrain={(train) => setSelectedTrain(train)}
         selectedTrainId={selectedTrain?.trainOperationId}
       />
 
@@ -252,7 +235,7 @@ export const LiveOperationsPage = ({ onNavigateTab }) => {
               <div className="flex-1 overflow-y-auto space-y-2 bg-slate-900/60 p-3 rounded-xl border border-slate-800/80">
                 <div className="flex items-center justify-between pb-1 text-[11px] font-bold text-slate-400 border-b border-slate-800">
                   <span>Operational Decision History</span>
-                  <button 
+                  <button
                     onClick={() => onNavigateTab && onNavigateTab('TRAIN_DETAIL')}
                     className="text-blue-400 hover:underline flex items-center gap-1 text-[10px]"
                   >

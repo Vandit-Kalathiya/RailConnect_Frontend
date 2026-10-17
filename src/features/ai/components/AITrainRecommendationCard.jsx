@@ -1,18 +1,7 @@
-import React, { useState } from 'react';
-import { useBooking } from '../../../context/BookingContext.jsx';
-import { StatusBadge } from '../../../components/ui/Badge.jsx';
+import { useState } from "react";
+import { useBooking } from "../../../context/useBooking.js";
 import { Button } from '../../../components/ui/Button.jsx';
-import { 
-  Clock, 
-  ArrowRight, 
-  Sparkles, 
-  Utensils, 
-  Zap, 
-  CheckCircle2, 
-  TrendingUp, 
-  ShieldCheck, 
-  Train 
-} from 'lucide-react';
+import { Clock, ArrowRight, Sparkles, Zap } from "lucide-react";
 
 export const AITrainRecommendationCard = ({ train }) => {
   const { selectTrainForBooking } = useBooking();

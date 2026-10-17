@@ -1,15 +1,5 @@
-import React, { useState } from 'react';
-import { 
-  Sparkles, 
-  Cpu, 
-  CheckCircle2, 
-  Users, 
-  Info, 
-  ShieldCheck, 
-  MapPin,
-  ArrowRight,
-  Maximize2
-} from 'lucide-react';
+import { useState } from "react";
+import { Sparkles, Cpu } from "lucide-react";
 
 export const CoachAllocationHeatmap = ({ booking }) => {
   const [selectedBerthInfo, setSelectedBerthInfo] = useState(null);
@@ -28,7 +18,7 @@ export const CoachAllocationHeatmap = ({ booking }) => {
   const totalBerths = travelClass === '1A' ? 24 : travelClass === '2A' ? 48 : isChairCar ? 78 : 72;
 
   // Build bays / coupes for SVG rendering
-  const baysCount = Math.ceil(totalBerths / (isChairCar ? 4 : 8));
+  Math.ceil(totalBerths / (isChairCar ? 4 : 8));
   const assignedSeatNumbers = new Set(
     assignedSeats.map((s) => Number(s.seatNumber || s.berthNumber))
   );

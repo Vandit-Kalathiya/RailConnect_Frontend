@@ -1,7 +1,7 @@
-import React from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
+
+import { useSimulation } from "../../context/useSimulation.js";
 import { MetricCard } from '../../components/common/MetricCard.jsx';
-import { Activity, Radio, Server, Database, Layers } from 'lucide-react';
+import { Activity, Radio, Database, Layers } from "lucide-react";
 
 export const TelemetryPage = () => {
   const { systemHealth, activeSimulation, speedFactor } = useSimulation();

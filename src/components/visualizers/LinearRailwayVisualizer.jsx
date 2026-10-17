@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
-import { useSimulation, CORRIDOR_STATIONS } from '../../context/SimulationContext.jsx';
-import { TrainStateBadge, DelayBadge, PriorityBadge } from '../common/StatusBadges.jsx';
-import { Train, Navigation, Gauge, AlertTriangle, ArrowRight, Eye } from 'lucide-react';
+import { useState } from "react";
+import { useSimulation } from "../../context/useSimulation.js";
+import { CORRIDOR_STATIONS } from "../../context/simulationModel.js";
+import { Train } from "lucide-react";
 
 export const LinearRailwayVisualizer = ({ onSelectTrain, selectedTrainId }) => {
-  const { activeTrains, conflicts } = useSimulation();
+  const { activeTrains } = useSimulation();
   const [directionFilter, setDirectionFilter] = useState('ALL'); // ALL, UP, DOWN
   const [selectedStation, setSelectedStation] = useState(null);
 
@@ -87,7 +87,7 @@ export const LinearRailwayVisualizer = ({ onSelectTrain, selectedTrainId }) => {
           <div className="relative my-10">
             {/* Upper Rail - Up Direction */}
             <div className="h-1 bg-gradient-to-r from-blue-700 via-sky-600 to-blue-700 rounded-full shadow-[0_0_12px_rgba(37,99,235,0.4)]" />
-            
+
             {/* Center Track Sleepers representation */}
             <div className="h-4 flex items-center justify-between opacity-30 px-2">
               {Array.from({ length: 45 }).map((_, i) => (
@@ -100,7 +100,7 @@ export const LinearRailwayVisualizer = ({ onSelectTrain, selectedTrainId }) => {
 
             {/* Station Nodes plotted on Track */}
             <div className="absolute inset-0 flex justify-between items-center -top-3">
-              {CORRIDOR_STATIONS.map((stn, idx) => {
+              {CORRIDOR_STATIONS.map((stn) => {
                 const totalKm = CORRIDOR_STATIONS[CORRIDOR_STATIONS.length - 1].km;
                 const leftPercent = (stn.km / totalKm) * 100;
                 const isSelected = selectedStation?.code === stn.code;
@@ -203,7 +203,7 @@ export const LinearRailwayVisualizer = ({ onSelectTrain, selectedTrainId }) => {
               <span className="text-xs text-slate-400">({selectedStation.km} km marker)</span>
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              Platform Capacity: <strong className="text-white">{selectedStation.platforms} Platforms</strong> | 
+              Platform Capacity: <strong className="text-white">{selectedStation.platforms} Platforms</strong> |
               Electrified Double Line with Automatic Block Signaling
             </p>
           </div>

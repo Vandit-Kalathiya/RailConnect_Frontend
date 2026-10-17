@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
-import { History, Camera, RotateCcw, Clock, ArrowRight, Layers } from 'lucide-react';
+import { useState } from "react";
+import { useSimulation } from "../../context/useSimulation.js";
+import { History, Camera, RotateCcw } from "lucide-react";
 
 export const SnapshotsPage = () => {
-  const { activeSimulation } = useSimulation();
-  const [snapshots, setSnapshots] = useState([]);
+  useSimulation();
+  const [snapshots] = useState([]);
 
   return (
     <div className="space-y-6 animate-fade-in text-slate-100">

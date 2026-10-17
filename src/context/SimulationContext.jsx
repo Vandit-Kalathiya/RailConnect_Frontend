@@ -1,48 +1,25 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { isValidUUID, generateUUID, CORRIDOR_STATIONS } from './simulationModel.js';
+import { SimulationContext } from './useSimulation.js';
+import { useState, useEffect, useCallback } from "react";
 import { simulationApi } from '../api/simulationApi.js';
 import { trainOpsApi } from '../api/trainOpsApi.js';
 import { dispatchApi } from '../api/dispatchApi.js';
-import { aiCopilotApi } from '../api/aiCopilotApi.js';
+import "../api/aiCopilotApi.js";
 import { analyticsApi } from '../api/analyticsApi.js';
 import { generationApi } from '../api/generationApi.js';
 import { simulationWs } from '../services/websocket/simulationWs.js';
-import { useAuth } from './AuthContext.jsx';
+import { useAuth } from "./useAuth.js";
 import { toast } from '../utils/toast.js';
 
-const SimulationContext = createContext(null);
 
 // Helper to validate UUID format for Spring Boot backend path parameters
-export const isValidUUID = (str) => {
-  if (!str || typeof str !== 'string') return false;
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(str);
-};
+
 
 // Generate deterministic or random UUID fallback
-export const generateUUID = () => {
-  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-    return crypto.randomUUID();
-  }
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-};
+
 
 // Standard railway stations on the Ahmedabad - Mumbai Western Railway Corridor
-export const CORRIDOR_STATIONS = [
-  { code: 'ADI', name: 'Ahmedabad Junction', km: 0, platforms: 12 },
-  { code: 'ND', name: 'Nadiad Junction', km: 46, platforms: 5 },
-  { code: 'ANND', name: 'Anand Junction', km: 65, platforms: 6 },
-  { code: 'BRC', name: 'Vadodara Junction', km: 100, platforms: 8 },
-  { code: 'BH', name: 'Bharuch Junction', km: 171, platforms: 5 },
-  { code: 'ST', name: 'Surat', km: 230, platforms: 6 },
-  { code: 'NVS', name: 'Navsari', km: 260, platforms: 3 },
-  { code: 'BL', name: 'Valsad', km: 299, platforms: 5 },
-  { code: 'VAPI', name: 'Vapi', km: 325, platforms: 4 },
-  { code: 'BVI', name: 'Borivali', km: 463, platforms: 10 },
-  { code: 'MMCT', name: 'Mumbai Central', km: 493, platforms: 7 }
-];
+
 
 export const SimulationProvider = ({ children }) => {
   // Active Simulation (using standard UUID or loaded from backend)
@@ -62,19 +39,19 @@ export const SimulationProvider = ({ children }) => {
   const [simStatus, setSimStatus] = useState('STOPPED'); // RUNNING, PAUSED, STOPPED
   const [activeTrains, setActiveTrains] = useState([]);
   const [selectedTrain, setSelectedTrain] = useState(null);
-  const [conflicts, setConflicts] = useState([]);
+  const [conflicts] = useState([]);
   const [aiRecommendations, setAiRecommendations] = useState([]);
   const [aiSafeMode, setAiSafeMode] = useState(false);
   const [dispatchDecisions, setDispatchDecisions] = useState([]);
   const [wsConnected, setWsConnected] = useState(false);
   const [systemHealth, setSystemHealth] = useState({
-    status: 'HEALTHY',
-    gateway: 'UP',
-    simulationService: 'UP',
-    catalogService: 'UP',
-    kafka: 'UP',
-    qdrant: 'UP',
-    influx: 'UP',
+    status: 'UNKNOWN',
+    gateway: 'UNKNOWN',
+    simulationService: 'UNKNOWN',
+    catalogService: 'UNKNOWN',
+    kafka: 'UNKNOWN',
+    qdrant: 'UNKNOWN',
+    influx: 'UNKNOWN',
     simulationLagMs: 0,
     tickDurationNanos: 0
   });
@@ -83,10 +60,9 @@ export const SimulationProvider = ({ children }) => {
   const { isAuthenticated } = useAuth();
 
   // Synchronize Simulation list from Backend API Gateway on Mount
-  const fetchSimulationsFromBackend = useCallback(async () => {
+  const fetchSimulationsFromBackend = useCallback(() => {
     if (!isAuthenticated) return;
-    try {
-      const list = await simulationApi.listSimulations();
+    return simulationApi.listSimulations().then(list => {
       if (list && Array.isArray(list) && list.length > 0) {
         setSimulationsList(list);
         const match = list.find((s) => s.id === activeSimulation.id) || list[0];
@@ -94,19 +70,19 @@ export const SimulationProvider = ({ children }) => {
         setSimStatus(match.status || 'STOPPED');
         setSpeedFactor(match.speedFactor || 1.0);
       }
-    } catch (e) {
+    }).catch(e => {
       console.info('[SimulationContext] Gateway simulations fetch note:', e.message);
-    }
+    });
   }, [isAuthenticated, activeSimulation.id]);
 
   useEffect(() => {
-    fetchSimulationsFromBackend();
+    void fetchSimulationsFromBackend();
   }, [fetchSimulationsFromBackend]);
 
   // Connect STOMP WebSocket on mount via API Gateway route — only when authenticated
   useEffect(() => {
     if (!isAuthenticated) {
-      setWsConnected(false);
+
       return;
     }
     simulationWs.connect();
@@ -156,9 +132,7 @@ export const SimulationProvider = ({ children }) => {
         if (isMounted) {
           if (liveTrainsRes.status === 'fulfilled' && Array.isArray(liveTrainsRes.value) && liveTrainsRes.value.length > 0) {
             setActiveTrains(liveTrainsRes.value);
-            if (!selectedTrain || !liveTrainsRes.value.find((t) => (t.trainOperationId || t.id) === (selectedTrain.trainOperationId || selectedTrain.id))) {
-              setSelectedTrain(liveTrainsRes.value[0]);
-            }
+            setSelectedTrain(previous => liveTrainsRes.value.find(train => (train.trainOperationId || train.id) === (previous?.trainOperationId || previous?.id)) || liveTrainsRes.value[0]);
           }
           if (decisionsRes.status === 'fulfilled' && Array.isArray(decisionsRes.value) && decisionsRes.value.length > 0) {
             setDispatchDecisions(decisionsRes.value);
@@ -371,7 +345,7 @@ export const SimulationProvider = ({ children }) => {
         if (trainsRes && Array.isArray(trainsRes) && trainsRes.length > 0) {
           setActiveTrains(trainsRes);
         }
-      } catch (tErr) {
+      } catch {
         // ignore
       }
       toast.success('Timetable Generation Completed', res?.message || 'Generated new schedule services successfully.');
@@ -421,7 +395,7 @@ export const SimulationProvider = ({ children }) => {
       toast.error('Hold Train Failed', err.message || 'Failed to hold train operation.');
       throw err;
     }
-  }, [activeSimulation.id, activeTrains]);
+  }, [activeSimulation, activeTrains]);
 
   const releaseTrain = useCallback(async (trainOpId, reason = 'Operator release') => {
     try {
@@ -460,7 +434,7 @@ export const SimulationProvider = ({ children }) => {
       toast.error('Release Train Failed', err.message || 'Failed to release train operation.');
       throw err;
     }
-  }, [activeSimulation.id, activeTrains]);
+  }, [activeSimulation, activeTrains]);
 
   const assignPlatform = useCallback(async (trainOpId, platformId, reason = 'Manual platform reassignment') => {
     try {
@@ -500,7 +474,7 @@ export const SimulationProvider = ({ children }) => {
       toast.error('Assign Platform Failed', err.message || 'Failed to reassign platform.');
       throw err;
     }
-  }, [activeSimulation.id, activeTrains]);
+  }, [activeSimulation, activeTrains]);
 
   const changePriority = useCallback(async (trainOpId, newPriority, reason = 'Priority override') => {
     try {
@@ -528,7 +502,7 @@ export const SimulationProvider = ({ children }) => {
       toast.error('Change Priority Failed', err.message || 'Failed to change train priority.');
       throw err;
     }
-  }, [activeSimulation.id, activeTrains]);
+  }, [activeSimulation, activeTrains]);
 
   const injectDelay = useCallback(async (trainOpId, delayMinutes, cause = 'SIGNAL_FAILURE') => {
     try {
@@ -564,7 +538,7 @@ export const SimulationProvider = ({ children }) => {
       toast.error('Inject Delay Failed', err.message || 'Failed to inject delay.');
       throw err;
     }
-  }, [activeSimulation.id, activeTrains]);
+  }, [activeSimulation, activeTrains]);
 
   // AI Recommendations & Autopilot
   const approveAIRecommendation = useCallback(async (recId) => {
@@ -738,11 +712,3 @@ export const SimulationProvider = ({ children }) => {
     </SimulationContext.Provider>
   );
 };
-
-export const useSimulation = () => {
-  const context = useContext(SimulationContext);
-  if (!context) throw new Error('useSimulation must be used within a SimulationProvider');
-  return context;
-};
-
-export default SimulationContext;

@@ -1,14 +1,5 @@
-import React from 'react';
-import { 
-  Search, 
-  Clock, 
-  CreditCard, 
-  QrCode, 
-  ArrowRight, 
-  ShieldCheck, 
-  Sparkles,
-  Zap 
-} from 'lucide-react';
+
+import { Search, Clock, CreditCard, QrCode, Sparkles, Zap } from "lucide-react";
 
 export const HowItWorksSection = () => {
   const steps = [

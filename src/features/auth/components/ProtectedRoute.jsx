@@ -1,12 +1,12 @@
-import React from 'react';
+
 import { useLocation, Navigate, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../context/AuthContext.jsx';
+import { useAuth } from "../../../context/useAuth.js";
 import { hasRole, getRoleDisplayName } from '../../../utils/rbac.js';
 import { ShieldAlert, ArrowLeft, Home, LogIn } from 'lucide-react';
 
 /**
  * ProtectedRoute — guards a route behind authentication + optional RBAC role check.
- * 
+ *
  * Usage:
  *   <ProtectedRoute>                     — any authenticated user
  *   <ProtectedRoute role="ROLE_ADMIN">   — strictly ROLE_ADMIN

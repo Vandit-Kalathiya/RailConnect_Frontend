@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { useAuth } from '../../../context/AuthContext.jsx';
-import { useUI } from '../../../context/UIContext.jsx';
+import { useState } from "react";
+import { useAuth } from "../../../context/useAuth.js";
+import { useUI } from "../../../context/useUI.js";
 import { AuthLayout } from '../components/AuthLayout.jsx';
 import { PasswordField } from '../components/PasswordField.jsx';
 import { AuthAlert } from '../components/AuthAlert.jsx';

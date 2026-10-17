@@ -1,21 +1,7 @@
-import React, { useState } from 'react';
-import { 
-  Bot, 
-  Sparkles, 
-  Clock, 
-  RotateCcw, 
-  MapPin, 
-  ShieldCheck, 
-  TrendingUp, 
-  CheckCircle2, 
-  ArrowRight,
-  Zap,
-  Lock,
-  Layers,
-  Train
-} from 'lucide-react';
+import { useState } from "react";
+import { Bot, Sparkles, Clock, RotateCcw, CheckCircle2, ArrowRight, Zap, Lock } from "lucide-react";
 import { Button } from '../../../components/ui/Button.jsx';
-import { useUI } from '../../../context/UIContext.jsx';
+import { useUI } from "../../../context/useUI.js";
 
 export const SystemCapabilityTabs = () => {
   const { navigateTo } = useUI();
@@ -61,7 +47,7 @@ export const SystemCapabilityTabs = () => {
           How RailConnect Powers Every Journey
         </h2>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-          Explore our proprietary infrastructure built from the ground up to eliminate booking anxiety, 
+          Explore our proprietary infrastructure built from the ground up to eliminate booking anxiety,
           prevent lost berths, and guarantee sub-second execution.
         </p>
       </div>
@@ -309,7 +295,7 @@ export const SystemCapabilityTabs = () => {
             <div className="lg:col-span-6 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 space-y-4 shadow-inner">
               <div className="space-y-2">
                 <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block">Settlement SLA Comparison:</span>
-                
+
                 {/* Legacy */}
                 <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-1">
                   <div className="flex justify-between font-bold text-slate-500 dark:text-slate-400">

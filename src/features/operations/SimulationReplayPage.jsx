@@ -1,24 +1,14 @@
-import React, { useState } from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
+import { useState } from "react";
+import { useSimulation } from "../../context/useSimulation.js";
 import { LinearRailwayVisualizer } from '../../components/visualizers/LinearRailwayVisualizer.jsx';
-import { 
-  RotateCcw, 
-  Play, 
-  Pause, 
-  Clock, 
-  Sliders, 
-  History, 
-  Train,
-  Rewind,
-  FastForward
-} from 'lucide-react';
+import { RotateCcw, Play, Pause, Rewind, FastForward } from "lucide-react";
 
 export const SimulationReplayPage = () => {
-  const { activeTrains } = useSimulation();
+  useSimulation();
 
   const [replayTimeOffset, setReplayTimeOffset] = useState(45); // Minutes into simulation
   const [isPlaying, setIsPlaying] = useState(false);
-  const [playbackSpeed, setPlaybackSpeed] = useState(1);
+
 
   const formatReplayTime = (offsetMinutes) => {
     const base = new Date();

@@ -1,16 +1,8 @@
-import React from 'react';
-import { useSimulation, CORRIDOR_STATIONS } from '../../context/SimulationContext.jsx';
+
+import { useSimulation } from "../../context/useSimulation.js";
+import { CORRIDOR_STATIONS } from "../../context/simulationModel.js";
 import { TrainStateBadge, DelayBadge, PriorityBadge } from '../../components/common/StatusBadges.jsx';
-import { 
-  CalendarClock, 
-  MapPin, 
-  Clock, 
-  ArrowLeft, 
-  CheckCircle2, 
-  CircleDot, 
-  Circle,
-  Train
-} from 'lucide-react';
+import { CalendarClock, ArrowLeft, CheckCircle2, Circle, Train } from "lucide-react";
 
 export const TrainTimelinePage = ({ onNavigateTab }) => {
   const { selectedTrain } = useSimulation();
@@ -81,7 +73,7 @@ export const TrainTimelinePage = ({ onNavigateTab }) => {
           {CORRIDOR_STATIONS.map((stn, idx) => {
             const isPassed = currentStnIdx > idx;
             const isCurrent = currentStnIdx === idx;
-            const isUpcoming = currentStnIdx < idx;
+
 
             return (
               <div key={stn.code} className="relative flex items-start gap-4">

@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import { useRef, useEffect } from "react";
 import { Clock, ShieldAlert, Sparkles, ArrowRight, X, HelpCircle, RefreshCw } from 'lucide-react';
 import { useOnScreen } from '../../hooks/useOnScreen.js';
 import { engagementService } from '../../services/api/engagement.service.js';

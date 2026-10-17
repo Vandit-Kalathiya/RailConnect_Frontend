@@ -1,16 +1,17 @@
-import React from 'react';
-import { useUI } from '../../context/UIContext.jsx';
-import { useAuth } from '../../context/AuthContext.jsx';
-import { 
-  LayoutDashboard, 
-  Train, 
-  RotateCcw, 
-  ShieldAlert, 
-  Bot, 
-  MapPin, 
-  Layers, 
-  Activity, 
+
+import { useUI } from "../../context/useUI.js";
+import { useAuth } from "../../context/useAuth.js";
+import {
+  LayoutDashboard,
+  Train,
+  RotateCcw,
+  ShieldAlert,
+  Bot,
+  MapPin,
+  Layers,
+  Activity,
   ArrowLeft,
+  Sparkles,
   Server
 } from 'lucide-react';
 

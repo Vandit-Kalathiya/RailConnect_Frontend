@@ -1,15 +1,16 @@
-import React from 'react';
+
 import { Modal } from '../../components/ui/Modal.jsx';
 import { Button } from '../../components/ui/Button.jsx';
-import { StatusBadge } from '../../components/ui/Badge.jsx';
-import { Clock, Zap, ArrowRight, X } from 'lucide-react';
+import { ArrowRight, X } from "lucide-react";
+import { isTrainDeparted } from '../../utils/validation/validators.js';
 
 export const TrainCompareModal = ({
   trains = [],
   isOpen,
   onClose,
   onRemoveTrain,
-  onSelectBooking
+  onSelectBooking,
+  travelDate = null
 }) => {
   if (!trains || trains.length === 0) return null;
 
@@ -74,18 +75,35 @@ export const TrainCompareModal = ({
                 </div>
               </div>
 
-              <Button
-                variant="primary"
-                size="sm"
-                className="w-full"
-                onClick={() => {
-                  onClose();
-                  onSelectBooking(train);
-                }}
-                rightIcon={<ArrowRight className="w-4 h-4" />}
-              >
-                Select Train
-              </Button>
+              {(() => {
+                const departed = train.departed === true || isTrainDeparted(train.departureTime, travelDate || train.travelDate);
+                if (departed) {
+                  return (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full opacity-60 cursor-not-allowed text-rose-600 dark:text-rose-400 border-rose-300 dark:border-rose-800"
+                      disabled
+                    >
+                      Train Departed
+                    </Button>
+                  );
+                }
+                return (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => {
+                      onClose();
+                      onSelectBooking(train);
+                    }}
+                    rightIcon={<ArrowRight className="w-4 h-4" />}
+                  >
+                    Select Train
+                  </Button>
+                );
+              })()}
             </div>
           ))}
         </div>

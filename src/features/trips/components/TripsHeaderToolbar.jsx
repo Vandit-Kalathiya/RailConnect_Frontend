@@ -1,4 +1,4 @@
-import React from 'react';
+
 import { Search, LayoutGrid, List, Plus } from 'lucide-react';
 import { Button } from '../../../components/ui/Button.jsx';
 
@@ -15,10 +15,10 @@ export const TripsHeaderToolbar = ({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
-            My Travel Bookings
+            My trips
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Manage your Indian Railways e-tickets, download PDFs, and track instant refund settlements.
+            View your bookings, check passenger details, and follow refund updates.
           </p>
         </div>
 
@@ -40,7 +40,7 @@ export const TripsHeaderToolbar = ({
           <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-2.5 pointer-events-none" />
           <input
             type="text"
-            placeholder="Search by PNR, train name, or city..."
+            aria-label="Search your bookings" placeholder="Search by PNR, train name, or city..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-xs border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-3 py-2 outline-none focus:border-blue-600 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900 transition-all"
@@ -57,7 +57,7 @@ export const TripsHeaderToolbar = ({
                 ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-xs ring-1 ring-slate-200 dark:ring-slate-700'
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
-            title="Grid View"
+            title="Grid View" aria-label="Grid view" aria-pressed={viewMode === 'grid'}
           >
             <LayoutGrid className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Grid</span>
@@ -71,7 +71,7 @@ export const TripsHeaderToolbar = ({
                 ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-xs ring-1 ring-slate-200 dark:ring-slate-700'
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
-            title="List View"
+            title="List View" aria-label="List view" aria-pressed={viewMode === 'list'}
           >
             <List className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">List</span>

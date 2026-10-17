@@ -1,9 +1,9 @@
-import React from 'react';
-import { useUI } from '../../../context/UIContext.jsx';
-import { LogIn, Clock, AlertTriangle } from 'lucide-react';
+
+import { useUI } from "../../../context/useUI.js";
+import { LogIn, Clock } from "lucide-react";
 
 export const SessionExpiredModal = ({ isOpen, onClose }) => {
-  const { navigateTo, currentView } = useUI();
+  const { navigateTo } = useUI();
 
   if (!isOpen) return null;
 

@@ -1,13 +1,13 @@
-import React from 'react';
+
 import { Button } from '../../../components/ui/Button.jsx';
-import { 
-  Sparkles, 
-  Plus, 
-  Search, 
-  MessageSquare, 
-  Trash2, 
-  X, 
-  Bot 
+import {
+  Sparkles,
+  Plus,
+  Search,
+  MessageSquare,
+  Trash2,
+  X,
+  Bot
 } from 'lucide-react';
 
 export const AIChatSidebar = ({

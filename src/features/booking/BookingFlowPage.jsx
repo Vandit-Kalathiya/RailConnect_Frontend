@@ -1,25 +1,51 @@
-import React, { useState } from 'react';
-import { useBooking } from '../../context/BookingContext.jsx';
+import { useBooking } from '../../context/useBooking.js';
 import { BOOKING_STEPS } from '../../constants/index.js';
 import { SeatHoldTimer } from './SeatHoldTimer.jsx';
 import { PassengerForm } from './PassengerForm.jsx';
 import { FareReview } from './FareReview.jsx';
-import { PaymentModal } from './PaymentModal.jsx';
 import { PaymentRecovery } from './PaymentRecovery.jsx';
-import { Check, ShieldCheck, Sparkles, Cpu } from 'lucide-react';
+import { PaymentCheckoutPage } from '../payment/index.js';
+import { Button } from '../../components/ui/Button.jsx';
+import { Check, AlertTriangle } from 'lucide-react';
+import { cn } from '../../utils/cn.js';
+import { useNavigate } from 'react-router-dom';
+import { isTrainDeparted } from '../../utils/validation/validators.js';
+import { useEffect, useState } from 'react';
 
 export const BookingFlowPage = () => {
-  const { currentStep, setCurrentStep, selectedTrain, selectedClass } = useBooking();
-  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const navigate = useNavigate();
+  const { currentStep, setCurrentStep, selectedTrain, searchParams, resetBookingFlow } = useBooking();
+
+  const journeyDate = searchParams?.journeyDate || new Date().toISOString().split('T')[0];
+  const [isDeparted, setIsDeparted] = useState(() =>
+    selectedTrain ? (selectedTrain.departed === true || isTrainDeparted(selectedTrain.departureTime, journeyDate)) : false
+  );
+
+  useEffect(() => {
+    const check = () => {
+      if (selectedTrain) {
+        setIsDeparted(selectedTrain.departed === true || isTrainDeparted(selectedTrain.departureTime, journeyDate));
+      }
+    };
+    check();
+    const interval = setInterval(check, 30_000);
+    return () => clearInterval(interval);
+  }, [selectedTrain, journeyDate]);
+
+  useEffect(() => {
+    if (currentStep === BOOKING_STEPS.SEARCH) {
+      setCurrentStep(BOOKING_STEPS.PASSENGER_DETAILS);
+    }
+  }, [currentStep, setCurrentStep]);
 
   const steps = [
-    { id: BOOKING_STEPS.PASSENGER_DETAILS, label: 'Passenger Preferences' },
-    { id: BOOKING_STEPS.FARE_REVIEW, label: 'Review & AI Allocation' },
-    { id: BOOKING_STEPS.PAYMENT, label: 'Payment & PNR' }
+    { id: BOOKING_STEPS.PASSENGER_DETAILS, label: 'Passenger details' },
+    { id: BOOKING_STEPS.FARE_REVIEW, label: 'Review booking' },
+    { id: BOOKING_STEPS.PAYMENT, label: 'Payment' }
   ];
 
   const getCurrentStepIndex = () => {
-    if (currentStep === BOOKING_STEPS.PASSENGER_DETAILS) return 0;
+    if (currentStep === BOOKING_STEPS.PASSENGER_DETAILS || currentStep === BOOKING_STEPS.SEARCH) return 0;
     if (currentStep === BOOKING_STEPS.FARE_REVIEW) return 1;
     if (currentStep === BOOKING_STEPS.PAYMENT || currentStep === BOOKING_STEPS.PAYMENT_PROCESSING) return 2;
     return 0;
@@ -30,39 +56,45 @@ export const BookingFlowPage = () => {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-20">
       {/* Top Stepper Breadcrumb Header */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 shadow-xs space-y-4 transition-colors">
-        {/* Step Progress Pills */}
+      <div className="rc-card p-5 space-y-4">
+        {/* Step Progress Pills with Railway Line Motif */}
         <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1">
           {steps.map((step, idx) => {
             const isCompleted = activeIndex > idx;
             const isCurrent = activeIndex === idx;
 
             return (
-              <div key={step.id} className="flex items-center gap-2 shrink-0">
+              <div
+                key={step.id}
+                aria-current={isCurrent ? 'step' : undefined}
+                className="flex items-center gap-2.5 shrink-0"
+              >
                 <div
-                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-mono font-bold transition-all ${
+                  className={cn(
+                    'w-7 h-7 rounded-full flex items-center justify-center text-xs font-mono font-bold transition-all',
                     isCompleted
                       ? 'bg-emerald-600 text-white'
                       : isCurrent
-                      ? 'bg-blue-600 dark:bg-blue-500 text-white shadow-sm shadow-blue-500/30 ring-4 ring-blue-100 dark:ring-blue-900/50'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
-                  }`}
+                      ? 'bg-primary text-primary-foreground shadow-xs ring-4 ring-primary/20'
+                      : 'bg-muted text-muted-foreground'
+                  )}
                 >
                   {isCompleted ? <Check className="w-3.5 h-3.5" /> : idx + 1}
                 </div>
                 <span
-                  className={`text-xs font-bold ${
-                    isCurrent 
-                      ? 'text-blue-600 dark:text-blue-400' 
-                      : isCompleted 
-                      ? 'text-slate-900 dark:text-white' 
-                      : 'text-slate-400 dark:text-slate-500'
-                  }`}
+                  className={cn(
+                    'text-xs font-bold transition-colors',
+                    isCurrent
+                      ? 'text-primary'
+                      : isCompleted
+                      ? 'text-foreground'
+                      : 'text-muted-foreground'
+                  )}
                 >
                   {step.label}
                 </span>
                 {idx < steps.length - 1 && (
-                  <div className="w-8 sm:w-16 h-[2px] bg-slate-200 dark:bg-slate-800 mx-1 hidden sm:block"></div>
+                  <div className="w-8 sm:w-16 h-[2px] bg-border mx-1 hidden sm:block" />
                 )}
               </div>
             );
@@ -70,25 +102,57 @@ export const BookingFlowPage = () => {
         </div>
 
         {/* Seat Hold Session Alert */}
-        <SeatHoldTimer />
+        {!isDeparted && <SeatHoldTimer />}
       </div>
 
       {/* Main Step Render Container */}
-      <main>
-        {currentStep === BOOKING_STEPS.PASSENGER_DETAILS && <PassengerForm />}
-        {currentStep === BOOKING_STEPS.FARE_REVIEW && (
-          <FareReview onOpenPaymentModal={() => setIsPaymentModalOpen(true)} />
-        )}
-        {currentStep === BOOKING_STEPS.PAYMENT_FAILED && (
-          <PaymentRecovery onRetryPayment={() => setIsPaymentModalOpen(true)} />
-        )}
-      </main>
-
-      {/* Payment Gateway Modal (Executes Intelligent Allocation Engine upon Payment) */}
-      <PaymentModal
-        isOpen={isPaymentModalOpen}
-        onClose={() => setIsPaymentModalOpen(false)}
-      />
+      {isDeparted ? (
+        <div className="rc-card p-8 text-center space-y-4 border-rose-300 dark:border-rose-900 bg-rose-50/60 dark:bg-rose-950/30">
+          <div className="w-14 h-14 mx-auto rounded-full bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-300 flex items-center justify-center">
+            <AlertTriangle className="w-7 h-7" />
+          </div>
+          <h2 className="text-xl font-bold text-foreground">
+            Booking Closed — Train Already Departed
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-md mx-auto">
+            {selectedTrain?.trainName ? (
+              <>
+                <strong>{selectedTrain.trainName} ({selectedTrain.trainNumber})</strong> departed at{' '}
+                <strong>{selectedTrain.departureTime}</strong> on <strong>{journeyDate}</strong>. Bookings cannot be completed for departed trains.
+              </>
+            ) : (
+              'This train has already departed. Bookings cannot be completed for departed trains.'
+            )}
+          </p>
+          <div className="pt-2 flex justify-center gap-3">
+            <Button
+              variant="primary"
+              onClick={() => {
+                resetBookingFlow();
+                navigate('/search');
+              }}
+            >
+              Search Available Trains
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <main>
+          {(currentStep === BOOKING_STEPS.PASSENGER_DETAILS || currentStep === BOOKING_STEPS.SEARCH) && <PassengerForm />}
+          {currentStep === BOOKING_STEPS.FARE_REVIEW && (
+            <FareReview onOpenPaymentModal={() => setCurrentStep(BOOKING_STEPS.PAYMENT)} />
+          )}
+          {(currentStep === BOOKING_STEPS.PAYMENT || currentStep === BOOKING_STEPS.PAYMENT_PROCESSING) && (
+            <PaymentCheckoutPage
+              embedded={true}
+              onPaymentCancel={() => setCurrentStep(BOOKING_STEPS.FARE_REVIEW)}
+            />
+          )}
+          {currentStep === BOOKING_STEPS.PAYMENT_FAILED && (
+            <PaymentRecovery onRetryPayment={() => setCurrentStep(BOOKING_STEPS.PAYMENT)} />
+          )}
+        </main>
+      )}
     </div>
   );
 };

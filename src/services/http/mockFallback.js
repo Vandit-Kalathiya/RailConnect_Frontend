@@ -3,19 +3,15 @@
  * Simulates backend responses when the API gateway (:4000) is unreachable or mock mode is active.
  */
 
-import {
-  MOCK_TRAINS,
-  STATIONS,
-  INITIAL_BOOKINGS,
-  CURRENT_USER,
-  INITIAL_NOTIFICATIONS as INITIAL_NOTIFS
-} from '../../data/mockData.js';
+import { MOCK_TRAINS, STATIONS, INITIAL_BOOKINGS, CURRENT_USER } from "../../data/mockData.js";
+import { createSignedDevJwt } from "../../utils/tokenGenerator.js";
 
 // In-memory persistent mock state
 let mockBookings = [...INITIAL_BOOKINGS];
 let mockUser = {
   ...CURRENT_USER,
-  id: 'usr_99f2e32a',
+  id: '53c5d3a2-a4bb-4ed1-ad5b-4a4f677d6ec1',
+  email: 'vanditkaj266@gmail.com',
   roles: ['ROLE_USER', 'ROLE_ADMIN'],
   status: 'ACTIVE',
   emailVerified: true,
@@ -60,17 +56,24 @@ let mockHeldSeats = new Map();
 export const mockFallback = {
   // Auth Handlers
   async login(payload) {
+    const email = payload.email || mockUser.email;
+    const token = await createSignedDevJwt({
+      userId: mockUser.id,
+      email,
+      roles: mockUser.roles
+    });
+
     return {
-      accessToken: `mock_jwt_access_${Date.now()}`,
-      refreshToken: `mock_jwt_refresh_${Date.now()}`,
+      accessToken: token,
+      refreshToken: token,
       tokenType: 'Bearer',
       expiresIn: 900000,
       mfaRequired: false,
       mfaToken: null,
       user: {
         id: mockUser.id,
-        email: payload.email || mockUser.email,
-        fullName: mockUser.name || 'Alex Morgan',
+        email,
+        fullName: mockUser.name || 'Dark Techie',
         roles: mockUser.roles,
         mfaEnabled: mockUser.mfaEnabled
       }
@@ -91,10 +94,65 @@ export const mockFallback = {
     };
   },
 
-  async refresh() {
+  async verifyEmail(token) {
+    mockUser = { ...mockUser, emailVerified: true };
+    return { success: true, message: 'Email verified successfully.' };
+  },
+
+  async requestOtp(payload) {
+    const isEmail = Boolean(payload?.email || (payload?.identifier && payload?.identifier.includes('@')));
+    const target = payload?.email || payload?.phoneNumber || payload?.identifier || '+919876543210';
     return {
-      accessToken: `mock_jwt_refreshed_${Date.now()}`,
-      refreshToken: `mock_jwt_refresh_rot_${Date.now()}`,
+      success: true,
+      channel: isEmail ? 'EMAIL' : 'SMS',
+      message: `OTP sent successfully via ${isEmail ? 'Email' : 'SMS'} to ${target}`,
+      expiresIn: 300,
+      demoCode: '123456'
+    };
+  },
+
+  async verifyOtp(payload) {
+    const isEmail = Boolean(payload?.email || (payload?.identifier && payload?.identifier.includes('@')));
+    const identifier = payload?.email || payload?.phoneNumber || payload?.identifier || 'vanditkaj266@gmail.com';
+    mockUser = {
+      ...mockUser,
+      email: isEmail ? identifier : mockUser.email,
+      phoneNumber: !isEmail ? identifier : mockUser.phoneNumber,
+      emailVerified: isEmail ? true : mockUser.emailVerified,
+      phoneVerified: !isEmail ? true : mockUser.phoneVerified
+    };
+
+    const token = await createSignedDevJwt({
+      userId: mockUser.id,
+      email: mockUser.email,
+      roles: mockUser.roles
+    });
+
+    return {
+      accessToken: token,
+      refreshToken: token,
+      tokenType: 'Bearer',
+      expiresIn: 900000,
+      userId: mockUser.id,
+      email: mockUser.email,
+      phoneNumber: mockUser.phoneNumber,
+      fullName: mockUser.name || 'Dark Techie',
+      roles: mockUser.roles,
+      emailVerified: true,
+      phoneVerified: true
+    };
+  },
+
+  async refresh() {
+    const token = await createSignedDevJwt({
+      userId: mockUser.id,
+      email: mockUser.email,
+      roles: mockUser.roles
+    });
+
+    return {
+      accessToken: token,
+      refreshToken: token,
       tokenType: 'Bearer',
       expiresIn: 900000,
       mfaRequired: false,
@@ -211,11 +269,17 @@ export const mockFallback = {
       }));
     }
 
+    const reqTravelDate = params.travelDate || params.journeyDate || new Date().toISOString().split('T')[0];
+    const todayStr = new Date().toISOString().split('T')[0];
+    const isPastDate = reqTravelDate < todayStr;
+
     return list.map((t) => {
       const orig = t.fromStation || STATIONS.find((s) => s.code === (t.originStationCode || origin)) || STATIONS[0];
       const dest = t.toStation || STATIONS.find((s) => s.code === (t.destinationStationCode || destination)) || STATIONS[1];
       const trainNum = t.trainNumber || t.number || '12952';
       const trainNm = t.trainName || t.name || 'Express Train';
+      const depTime = t.departureTime || '16:55';
+      const isDeparted = isPastDate || isTrainDeparted(depTime, reqTravelDate);
 
       return {
         ...t,
@@ -233,10 +297,14 @@ export const mockFallback = {
         originStationName: orig.name,
         destinationStationCode: dest.code,
         destinationStationName: dest.name,
-        departureTime: t.departureTime || '16:55',
+        departureTime: depTime,
         arrivalTime: t.arrivalTime || '08:35',
         duration: t.duration || '15h 40m',
         durationMinutes: t.durationMinutes || 940,
+        travelDate: reqTravelDate,
+        departed: isDeparted,
+        bookable: !isDeparted,
+        departureStatus: isDeparted ? 'DEPARTED' : 'ON_TIME',
         classes: t.classes || [
           { travelClass: '3A', fare: 2450, status: 'AVAILABLE', availableSeats: 42, confirmationProbability: 100 },
           { travelClass: '2A', fare: 3480, status: 'AVAILABLE', availableSeats: 12, confirmationProbability: 100 }
@@ -420,13 +488,16 @@ export const mockFallback = {
 
   // Payment Handlers
   async initiatePayment(payload) {
+    const paymentId = `pay_internal_${Date.now().toString().slice(-6)}`;
     return {
-      paymentId: `pay_internal_${Date.now().toString().slice(-4)}`,
-      gatewayOrderId: `order_${Math.random().toString(36).substring(2, 12)}`,
+      paymentId,
+      bookingId: payload.bookingId || `bkg_${Date.now().toString().slice(-6)}`,
+      pnr: payload.pnr || '4820193850',
       amount: payload.amount || 2450.0,
       currency: payload.currency || 'INR',
       paymentGateway: payload.paymentGateway || 'RAZORPAY',
-      gatewayKey: 'rzp_test_RailConnect2026MockKey'
+      gatewayOrderId: payload.paymentGateway === 'CASHFREE' ? `cf_sess_${Date.now()}` : `order_${Math.random().toString(36).substring(2, 12)}`,
+      status: 'PENDING'
     };
   },
 
@@ -436,22 +507,83 @@ export const mockFallback = {
       bookingId: `bkg_${Date.now().toString().slice(-6)}`,
       pnr: '4820193850',
       amount: 2450.0,
-      status: 'SUCCESS',
+      currency: 'INR',
+      paymentGateway: 'RAZORPAY',
+      gatewayOrderId: `order_${Date.now()}`,
       gatewayPaymentId: payload.gatewayPaymentId || `pay_${Date.now()}`,
+      status: 'CAPTURED',
       paymentMethod: 'UPI',
-      completedAt: new Date().toISOString()
+      createdAt: new Date(Date.now() - 30000).toISOString(),
+      updatedAt: new Date().toISOString()
     };
+  },
+
+  async getPaymentById(paymentId) {
+    return {
+      id: paymentId,
+      bookingId: 'bkg_0019fa8e',
+      pnr: '4820193850',
+      amount: 2450.0,
+      currency: 'INR',
+      paymentGateway: 'RAZORPAY',
+      gatewayOrderId: 'order_EK53Ju48x01',
+      gatewayPaymentId: 'pay_29QQoUBi66xm2f',
+      status: 'CAPTURED',
+      paymentMethod: 'UPI',
+      createdAt: new Date(Date.now() - 60000).toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+  },
+
+  async getProviderCapabilities() {
+    return [
+      {
+        providerType: 'RAZORPAY',
+        supportedMethods: ['UPI', 'NET_BANKING', 'CARD', 'WALLET'],
+        supportedCurrencies: ['INR'],
+        supportsPartialRefund: true,
+        supportsInstantRefund: true,
+        supportsCapture: true
+      },
+      {
+        providerType: 'CASHFREE',
+        supportedMethods: ['CARD', 'UPI', 'NETBANKING', 'WALLET'],
+        supportedCurrencies: ['INR'],
+        supportsPartialRefund: true,
+        supportsInstantRefund: true,
+        supportsCapture: true
+      }
+    ];
   },
 
   async processRefund(payload) {
     return {
-      refundId: `ref_${Date.now().toString().slice(-6)}`,
+      id: `ref_${Date.now().toString().slice(-6)}`,
       paymentId: payload.paymentId,
+      bookingId: 'bkg_0019fa8e',
+      pnr: payload.pnr || '4820193850',
       amount: payload.amount,
-      status: 'PROCESSED',
-      reason: payload.reason,
-      processedAt: new Date().toISOString()
+      gatewayRefundId: `rfnd_${Date.now()}`,
+      reason: payload.reason || 'Ticket Cancellation',
+      status: 'REFUND_COMPLETED',
+      createdAt: new Date().toISOString()
     };
+  },
+
+  async getRefundsByPaymentId(paymentId) {
+    return [
+      {
+        id: `ref_${Date.now().toString().slice(-6)}`,
+        paymentId,
+        bookingId: 'bkg_0019fa8e',
+        pnr: '4820193850',
+        amount: 500.0,
+        gatewayRefundId: 'rfnd_991823',
+        reason: 'Partial Passenger Cancellation',
+        status: 'REFUND_COMPLETED',
+        createdAt: new Date(Date.now() - 86400000).toISOString()
+      }
+    ];
   },
 
   // Notifications

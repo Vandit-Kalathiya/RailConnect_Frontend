@@ -1,14 +1,14 @@
-import React from 'react';
 
-export const MetricCard = ({ 
-  title, 
-  value, 
-  subtitle, 
-  icon, 
-  trend, 
-  trendPositive, 
+
+export const MetricCard = ({
+  title,
+  value,
+  subtitle,
+  icon,
+  trend,
+  trendPositive,
   accentColor = 'blue',
-  onClick 
+  onClick
 }) => {
   const getBorderAccent = (color) => {
     switch (color) {
@@ -25,10 +25,11 @@ export const MetricCard = ({
     }
   };
 
+  const Surface = onClick ? 'button' : 'div';
   return (
-    <div 
+    <Surface type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`bg-slate-900/90 border rounded-xl p-3.5 space-y-2 transition-all ${
+      className={`w-full text-left bg-slate-900/90 border rounded-xl p-3.5 space-y-2 transition-all ${
         onClick ? 'cursor-pointer hover:bg-slate-800/80 active:scale-[0.99]' : ''
       } ${getBorderAccent(accentColor)}`}
     >
@@ -40,7 +41,7 @@ export const MetricCard = ({
       </div>
 
       <div className="flex items-baseline justify-between gap-2">
-        <div className="font-mono text-2xl font-extrabold text-white tracking-tight">
+        <div className="tabular-nums font-mono text-2xl font-extrabold text-white tracking-tight">
           {value}
         </div>
         {trend && (
@@ -57,7 +58,7 @@ export const MetricCard = ({
           <span>{subtitle}</span>
         </div>
       )}
-    </div>
+    </Surface>
   );
 };
 

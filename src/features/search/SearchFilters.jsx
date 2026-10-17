@@ -1,13 +1,11 @@
-import React from 'react';
+
 import { TRAIN_CLASSES, TRAIN_TYPES } from '../../constants/index.js';
-import { Button } from '../../components/ui/Button.jsx';
 import { RotateCcw, SlidersHorizontal, Sun, Sunrise, Sunset, Moon } from 'lucide-react';
 
 export const SearchFilters = ({
   filters,
   onChange,
-  onReset,
-  totalResultsCount = 0
+  onReset
 }) => {
   const timeSlots = [
     { id: 'EARLY_MORNING', label: 'Early Morning', time: '00:00 - 06:00', icon: <Sunrise className="w-4 h-4" /> },

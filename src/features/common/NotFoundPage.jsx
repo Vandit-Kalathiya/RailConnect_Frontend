@@ -1,4 +1,4 @@
-import React from 'react';
+
 import { useNavigate } from 'react-router-dom';
 import { FileQuestion, Home, Search, HelpCircle, ArrowLeft, Ticket, Bot } from 'lucide-react';
 

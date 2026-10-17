@@ -1,24 +1,24 @@
-import React, { useState } from 'react';
-import { useAuth } from '../../../context/AuthContext.jsx';
-import { useUI } from '../../../context/UIContext.jsx';
+import { useState } from "react";
+import { useAuth } from "../../../context/useAuth.js";
+import { useUI } from "../../../context/useUI.js";
 import { AuthLayout } from '../components/AuthLayout.jsx';
 import { FormField } from '../components/FormField.jsx';
 import { PasswordField } from '../components/PasswordField.jsx';
 import { AuthAlert } from '../components/AuthAlert.jsx';
-import { 
-  User, 
-  Mail, 
-  Phone, 
-  UserPlus, 
-  ArrowRight, 
+import {
+  User,
+  Mail,
+  Phone,
+  UserPlus,
+  ArrowRight,
   CheckCircle2
 } from 'lucide-react';
-import { 
-  validateFullName, 
-  validateEmail, 
-  validatePhone, 
-  validatePassword, 
-  validateConfirmPassword 
+import {
+  validateFullName,
+  validateEmail,
+  validatePhone,
+  validatePassword,
+  validateConfirmPassword
 } from '../utils/validation.js';
 
 export const RegisterPage = () => {
@@ -36,7 +36,7 @@ export const RegisterPage = () => {
   const [error, setError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const [isSuccess, setIsSuccess] = useState(false);
-  const [createdUser, setCreatedUser] = useState(null);
+  const [, setCreatedUser] = useState(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -208,10 +208,10 @@ export const RegisterPage = () => {
                 type="checkbox"
                 checked={termsAccepted}
                 onChange={(e) => { setTermsAccepted(e.target.checked); setFieldErrors((p) => ({ ...p, terms: null })); }}
-                className="w-3.5 h-3.5 mt-0.5 rounded border-slate-700 bg-slate-900 text-blue-600 focus:ring-blue-500/20 shrink-0"
+                className="w-3.5 h-3.5 mt-0.5 rounded border-slate-700 bg-slate-900 text-teal-600 focus:ring-teal-500/20 shrink-0"
               />
               <span className="text-[11px] leading-tight text-slate-400 items-center">
-                I agree to the <span className="text-blue-400 hover:underline">Terms of Service</span> & <span className="text-blue-400 hover:underline">Privacy Policy</span>.
+                I agree to the <span className="text-teal-400 hover:underline">Terms of Service</span> & <span className="text-teal-400 hover:underline">Privacy Policy</span>.
               </span>
             </label>
             {fieldErrors.terms && (
@@ -224,7 +224,7 @@ export const RegisterPage = () => {
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white font-bold text-xs transition-all shadow-md shadow-blue-600/25 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 mt-1"
+          className="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 active:scale-[0.99] text-white font-bold text-xs transition-all shadow-md shadow-teal-900/40 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 mt-1"
         >
           <UserPlus className="w-4 h-4" />
           <span>{isLoading ? 'Creating Account...' : 'Create Account'}</span>
@@ -238,7 +238,7 @@ export const RegisterPage = () => {
           <button
             type="button"
             onClick={() => navigateTo('LOGIN')}
-            className="text-blue-400 hover:text-blue-300 font-bold hover:underline cursor-pointer transition-colors inline-flex items-center gap-1"
+            className="text-teal-400 hover:text-teal-300 font-bold hover:underline cursor-pointer transition-colors inline-flex items-center gap-1"
           >
             <span>Sign in instead</span>
             <ArrowRight className="w-3 h-3" />

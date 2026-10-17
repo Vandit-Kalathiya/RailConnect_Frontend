@@ -1,17 +1,7 @@
-import React, { useState } from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
+import { useState } from "react";
+import { useSimulation } from "../../context/useSimulation.js";
 import { aiCopilotApi } from '../../api/aiCopilotApi.js';
-import { 
-  FileText, 
-  Search, 
-  Sparkles, 
-  Brain, 
-  Clock, 
-  CheckCircle2, 
-  ArrowLeft,
-  Layers,
-  Database
-} from 'lucide-react';
+import { Search, Sparkles, ArrowLeft, Database } from "lucide-react";
 
 export const AIDecisionDetailsPage = ({ onNavigateTab }) => {
   const { activeSimulation } = useSimulation();

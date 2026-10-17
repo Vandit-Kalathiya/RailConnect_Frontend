@@ -1,28 +1,14 @@
-import React, { useState } from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
-import { SeverityBadge, PriorityBadge } from '../../components/common/StatusBadges.jsx';
+import { useState } from 'react';
+import { useSimulation } from "../../context/useSimulation.js";
+import { SeverityBadge } from "../../components/common/StatusBadges.jsx";
 import { DispatchActionModal } from '../../components/dialogs/DispatchActionModal.jsx';
-import { 
-  AlertTriangle, 
-  ArrowRight, 
-  GitMerge, 
-  ShieldAlert, 
-  CheckCircle2, 
-  Sliders,
-  Train
-} from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2 } from "lucide-react";
 
-export const ConflictManagementPage = ({ onNavigateTab }) => {
+export const ConflictManagementPage = () => {
   const { conflicts, activeTrains } = useSimulation();
-  const [selectedConflict, setSelectedConflict] = useState(null);
+  const [selectedConflictChoice, setSelectedConflict] = useState(null);
 
-  React.useEffect(() => {
-    if (conflicts.length > 0 && !selectedConflict) {
-      setSelectedConflict(conflicts[0]);
-    } else if (conflicts.length === 0) {
-      setSelectedConflict(null);
-    }
-  }, [conflicts, selectedConflict]);
+  const selectedConflict = conflicts.find(conflict => conflict.id === selectedConflictChoice?.id) || conflicts[0] || null;
 
   const [modalAction, setModalAction] = useState(null);
   const [targetTrain, setTargetTrain] = useState(null);

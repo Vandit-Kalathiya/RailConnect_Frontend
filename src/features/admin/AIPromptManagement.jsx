@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { useNotification } from '../../context/NotificationContext.jsx';
+import { useState } from "react";
+import { useNotification } from "../../context/useNotification.js";
 import { Button } from '../../components/ui/Button.jsx';
 import { Select } from '../../components/ui/Input.jsx';
-import { Bot, Sparkles, Sliders, Cpu, Activity, Play, Check } from 'lucide-react';
+import { Sparkles, Sliders, Cpu, Activity, Play } from "lucide-react";
 
 export const AIPromptManagement = () => {
   const { showToast } = useNotification();

@@ -1,5 +1,5 @@
-import React from 'react';
-import { Check, X } from 'lucide-react';
+
+import { Check } from "lucide-react";
 import { evaluatePasswordRequirements } from '../utils/validation.js';
 
 export const PasswordRequirements = ({ password = '' }) => {

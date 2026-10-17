@@ -1,16 +1,8 @@
-import React, { useState } from 'react';
-import { useBooking } from '../../context/BookingContext.jsx';
+
+import { useBooking } from "../../context/useBooking.js";
 import { Button } from '../../components/ui/Button.jsx';
 import { BOOKING_STEPS } from '../../constants/index.js';
-import { 
-  Sparkles, 
-  Check, 
-  ArrowRight, 
-  ArrowLeft, 
-  ShieldCheck, 
-  RotateCcw,
-  Users
-} from 'lucide-react';
+import { Sparkles, ArrowRight, ArrowLeft, Users } from "lucide-react";
 
 export const CoachSeatMap = () => {
   const {
@@ -30,7 +22,7 @@ export const CoachSeatMap = () => {
   const seats = activeCoach.seats || [];
 
   const requiredSeatsCount = passengers.length || 1;
-  const isSelectionComplete = selectedSeats.length === requiredSeatsCount;
+  selectedSeats.length === requiredSeatsCount;
 
   return (
     <div className="space-y-6">

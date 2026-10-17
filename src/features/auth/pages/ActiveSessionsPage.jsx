@@ -1,99 +1,47 @@
-import React, { useEffect, useState } from 'react';
-import { useAuth } from '../../../context/AuthContext.jsx';
-import { useUI } from '../../../context/UIContext.jsx';
+import { useCallback, useState } from 'react';
+import { useAsyncResource } from '../../../hooks/useAsyncResource.js';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog.jsx';
+import { useAuth } from "../../../context/useAuth.js";
+import { useUI } from "../../../context/useUI.js";
 import { authApi } from '../api/authApi.js';
-import { 
-  Laptop, 
-  Smartphone, 
-  Globe, 
-  ShieldAlert, 
-  Trash2, 
-  LogOut, 
-  ArrowLeft, 
-  CheckCircle2,
-  Clock,
-  ShieldCheck,
-  RefreshCw
-} from 'lucide-react';
+import { Laptop, Smartphone, Trash2, LogOut, ArrowLeft, Clock, RefreshCw } from "lucide-react";
 
 export const ActiveSessionsPage = () => {
   const { logoutAll, isAuthenticated } = useAuth();
   const { navigateTo } = useUI();
 
-  const [sessions, setSessions] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [isRevoking, setIsRevoking] = useState(false);
   const [revokingId, setRevokingId] = useState(null);
-
-  const fetchSessions = async () => {
-    if (!isAuthenticated) {
-      setIsLoading(false);
-      return;
-    }
-    setIsLoading(true);
-    try {
-      const res = await authApi.getSessions();
-      const rawList = Array.isArray(res) 
-        ? res 
-        : Array.isArray(res?.data) 
-        ? res.data 
-        : [];
-
-      if (rawList.length > 0) {
-        setSessions(rawList);
-      } else {
-        // Fallback current browser session
-        setSessions([
-          {
-            sessionId: 'ses_curr_device',
-            ipAddress: '127.0.0.1 (Local)',
-            deviceInfo: navigator.userAgent,
-            issuedAt: new Date().toISOString(),
-            expiresAt: new Date(Date.now() + 86400000).toISOString(),
-            currentSession: true
-          }
-        ]);
-      }
-    } catch {
-      setSessions([
-        {
-          sessionId: 'ses_curr_device',
-          ipAddress: '127.0.0.1 (Local)',
-          deviceInfo: navigator.userAgent,
-          issuedAt: new Date().toISOString(),
-          expiresAt: new Date(Date.now() + 86400000).toISOString(),
-          currentSession: true
-        }
-      ]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchSessions();
+  const [confirmation, setConfirmation] = useState(null);
+  const [actionError, setActionError] = useState('');
+  const load = useCallback(async () => {
+    const response = await authApi.getSessions();
+    return Array.isArray(response) ? response : Array.isArray(response?.data) ? response.data : [];
   }, []);
-
+  const { data, loading: isLoading, error: loadError, refresh: fetchSessions } = useAsyncResource(load, { enabled: isAuthenticated });
+  const sessions = data || [];
   const handleRevoke = async (sessionId) => {
     setRevokingId(sessionId);
+    setActionError('');
     try {
       await authApi.revokeSession(sessionId);
-      setSessions((prev) => prev.filter((s) => s.sessionId !== sessionId));
+      fetchSessions();
+      setConfirmation(null);
     } catch {
-      setSessions((prev) => prev.filter((s) => s.sessionId !== sessionId));
+      setActionError('The session could not be revoked. Please try again.');
     } finally {
       setRevokingId(null);
     }
   };
 
   const handleLogoutAll = async () => {
-    if (!window.confirm('Are you sure you want to sign out from all other active devices?')) {
-      return;
-    }
+
     setIsRevoking(true);
     try {
       await logoutAll();
       navigateTo('LOGIN');
+    } catch {
+      setActionError('Could not sign out the sessions. Please try again.');
     } finally {
       setIsRevoking(false);
     }
@@ -120,7 +68,7 @@ export const ActiveSessionsPage = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
-              onClick={() => navigateTo('ACCOUNT')}
+              aria-label="Back to account" onClick={() => navigateTo('ACCOUNT')}
               className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -136,13 +84,13 @@ export const ActiveSessionsPage = () => {
               onClick={fetchSessions}
               disabled={isLoading}
               className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white transition-colors cursor-pointer"
-              title="Refresh sessions"
+              title="Refresh sessions" aria-label="Refresh sessions"
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
             </button>
 
             <button
-              onClick={handleLogoutAll}
+              onClick={() => { setActionError(''); setConfirmation('all'); }}
               disabled={isRevoking}
               className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-bold transition-all cursor-pointer shadow-sm disabled:opacity-50"
             >
@@ -152,6 +100,9 @@ export const ActiveSessionsPage = () => {
           </div>
         </div>
 
+        <ConfirmDialog isOpen={Boolean(confirmation)} onClose={() => setConfirmation(null)} onConfirm={() => confirmation === 'all' ? handleLogoutAll() : handleRevoke(confirmation)} title="Sign out devices?" description="Selected sessions will lose access and need to sign in again." confirmLabel="Sign out" isLoading={isRevoking || Boolean(revokingId)} error={actionError} />
+        {loadError && <p role="alert" className="rounded-xl border border-rose-800 p-4 text-sm text-rose-300">Sessions could not be loaded. Use Refresh sessions to try again.</p>}
+        {!isLoading && !loadError && sessions.length === 0 && <p className="text-sm text-slate-400">No session records were returned.</p>}
         {/* Sessions List */}
         {isLoading ? (
           <div className="space-y-3 animate-pulse">
@@ -173,14 +124,14 @@ export const ActiveSessionsPage = () => {
                   key={ses.sessionId}
                   className={`p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl ${
                     ses.currentSession
-                      ? 'bg-blue-950/40 border-blue-500/60 shadow-blue-900/10'
+                      ? 'bg-teal-950/40 border-teal-500/60 shadow-teal-900/10'
                       : 'bg-[#0F172A] border-slate-800 hover:border-slate-700'
                   }`}
                 >
                   <div className="flex items-start gap-3.5">
                     <div className={`p-3 rounded-xl border shrink-0 ${
-                      ses.currentSession 
-                        ? 'bg-blue-900/40 border-blue-500/40 text-blue-400'
+                      ses.currentSession
+                        ? 'bg-teal-900/40 border-teal-500/40 text-teal-300'
                         : 'bg-slate-900 border-slate-800 text-slate-400'
                     }`}>
                       {isMobile ? <Smartphone className="w-5 h-5" /> : <Laptop className="w-5 h-5" />}
@@ -200,7 +151,7 @@ export const ActiveSessionsPage = () => {
                       </div>
 
                       <p className="text-[11px] text-slate-400 font-mono">
-                        IP: <span className="text-slate-300">{ip}</span> · Session: <span className="text-blue-400">{ses.sessionId}</span>
+                        IP: <span className="text-slate-300">{ip}</span> · Session: <span className="text-teal-400">{ses.sessionId}</span>
                       </p>
 
                       <p className="text-[10px] text-slate-500 truncate max-w-md font-mono" title={rawDevice}>
@@ -218,7 +169,7 @@ export const ActiveSessionsPage = () => {
 
                   {!ses.currentSession && (
                     <button
-                      onClick={() => handleRevoke(ses.sessionId)}
+                      onClick={() => { setActionError(''); setConfirmation(ses.sessionId); }}
                       disabled={revokingId === ses.sessionId}
                       className="self-end sm:self-center px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-950 hover:text-rose-400 border border-slate-700 text-slate-300 text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                     >

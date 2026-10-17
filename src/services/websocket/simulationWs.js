@@ -1,7 +1,14 @@
 import { Client } from '@stomp/stompjs';
-import SockJS from 'sockjs-client';
 import { ENV_CONFIG } from '../../config/env.config.js';
 import { tokenManager } from '../http/tokenManager.js';
+
+let sockJsSimPromise = null;
+const loadSockJS = () => {
+  if (!sockJsSimPromise) {
+    sockJsSimPromise = import('sockjs-client').then((m) => m.default || m);
+  }
+  return sockJsSimPromise;
+};
 
 class SimulationWebSocketClient {
   constructor() {
@@ -14,7 +21,7 @@ class SimulationWebSocketClient {
     this.maxRetries = 3;
   }
 
-  connect(customUrl, onConnected) {
+  async connect(customUrl, onConnected) {
     // Feature Flag: If live backend is disabled, do not attempt network connections
     if (!ENV_CONFIG.USE_LIVE_BACKEND) {
       this.isConnected = false;
@@ -33,18 +40,18 @@ class SimulationWebSocketClient {
     this.isConnecting = true;
 
     try {
+      const SockJS = await loadSockJS();
       this.client = new Client({
         webSocketFactory: () => new SockJS(wsUrl),
-        connectHeaders: token ? { Authorization: `Bearer ${token}` } : {},
+        beforeConnect: () => {
+          const token = tokenManager.getAccessToken();
+          this.client.connectHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+        },
         reconnectDelay: 10000,
         heartbeatIncoming: 10000,
         heartbeatOutgoing: 10000,
-        debug: (msg) => {
-          if (ENV_CONFIG.ENABLE_REQUEST_LOGGING && false) {
-            console.debug('[SIM-WS]', msg);
-          }
-        },
-        onConnect: (frame) => {
+        debug: () => {},
+        onConnect: () => {
           this.isConnected = true;
           this.isConnecting = false;
           this.retryCount = 0;
@@ -66,7 +73,7 @@ class SimulationWebSocketClient {
             if (this.client) {
               try {
                 this.client.deactivate();
-              } catch (e) {
+              } catch {
                 // ignore
               }
             }
@@ -77,7 +84,7 @@ class SimulationWebSocketClient {
 
       this.client.activate();
     } catch (err) {
-      console.warn('[SIM-WS] Handshake failed, operating with simulated live state:', err.message);
+      console.warn('[SIM-WS] Connection unavailable:', err.message);
       this.isConnected = false;
       this.isConnecting = false;
       this.notifyConnectionState(false);
@@ -103,7 +110,7 @@ class SimulationWebSocketClient {
           try {
             const payload = JSON.parse(message.body);
             entry.callbacks.forEach((cb) => cb(payload));
-          } catch (e) {
+          } catch {
             entry.callbacks.forEach((cb) => cb(message.body));
           }
         });
@@ -120,7 +127,7 @@ class SimulationWebSocketClient {
           if (currentEntry.stompSub) {
             try {
               currentEntry.stompSub.unsubscribe();
-            } catch (e) {
+            } catch {
               // ignore
             }
           }
@@ -137,7 +144,7 @@ class SimulationWebSocketClient {
       if (entry.stompSub) {
         try {
           entry.stompSub.unsubscribe();
-        } catch (e) {
+        } catch {
           // ignore
         }
       }
@@ -147,7 +154,7 @@ class SimulationWebSocketClient {
           try {
             const payload = JSON.parse(message.body);
             entry.callbacks.forEach((cb) => cb(payload));
-          } catch (e) {
+          } catch {
             entry.callbacks.forEach((cb) => cb(message.body));
           }
         });
@@ -177,7 +184,7 @@ class SimulationWebSocketClient {
     if (this.client) {
       try {
         this.client.deactivate();
-      } catch (e) {
+      } catch {
         // ignore
       }
       this.client = null;

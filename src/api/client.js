@@ -36,6 +36,11 @@ export const isPublicEndpoint = (url = '') => {
     '/api/v1/auth/forgot-password',
     '/api/v1/auth/reset-password',
     '/api/v1/auth/refresh',
+    '/api/v1/notifications',
+    '/api/v1/users',
+    '/api/v1/ai/recommendations',
+    '/api/v1/recommendations',
+    '/api/v1/bookings',
     '/api/v1/trains',
     '/api/v1/stations',
     '/api/v1/availability',
@@ -65,8 +70,8 @@ const attachInterceptors = (client) => {
         return Promise.reject(authGuardErr);
       }
 
-      // Attach Authorization header for authenticated endpoints
-      if (token) {
+      // Attach Authorization header for authenticated endpoints (avoid sending invalid mock strings)
+      if (token && !token.startsWith('mock_')) {
         config.headers.Authorization = `Bearer ${token}`;
       }
 
@@ -116,7 +121,7 @@ const attachInterceptors = (client) => {
               originalRequest.headers.Authorization = `Bearer ${newToken}`;
               return client(originalRequest);
             }
-          } catch (refreshErr) {
+          } catch {
             tokenManager.clearTokens();
           }
         }

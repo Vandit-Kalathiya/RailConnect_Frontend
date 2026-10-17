@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
+import { useState, useEffect } from "react";
+import { useSimulation } from "../../context/useSimulation.js";
 import { MetricCard } from '../../components/common/MetricCard.jsx';
-import { BarChart3, TrendingUp, Clock, Zap, Award, CheckCircle2, TrendingDown } from 'lucide-react';
+import { BarChart3, TrendingUp, Clock, Zap, Award } from "lucide-react";
 
 export const AnalyticsDashboardPage = () => {
-  const { activeTrains, fetchOTPMetrics, fetchEnergyMetrics } = useSimulation();
+  const { fetchOTPMetrics, fetchEnergyMetrics } = useSimulation();
 
   const [otpData, setOtpData] = useState(null);
   const [energyData, setEnergyData] = useState(null);

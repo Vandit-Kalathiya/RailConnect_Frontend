@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
-import { useAuth } from '../../../context/AuthContext.jsx';
-import { useUI } from '../../../context/UIContext.jsx';
+import { useState } from "react";
+import { useAuth } from "../../../context/useAuth.js";
+import { useUI } from "../../../context/useUI.js";
 import { AuthLayout } from '../components/AuthLayout.jsx';
 import { OtpInput } from '../components/OtpInput.jsx';
 import { FormField } from '../components/FormField.jsx';
 import { AuthAlert } from '../components/AuthAlert.jsx';
-import { ShieldCheck, Key, ArrowLeft, CheckCircle2, Lock } from 'lucide-react';
+import { ShieldCheck, Key, CheckCircle2 } from "lucide-react";
 
 export const MfaChallengePage = ({ mfaSessionToken, returnUrl }) => {
   const { verifyMfa, mfaSessionToken: contextSessionToken } = useAuth();

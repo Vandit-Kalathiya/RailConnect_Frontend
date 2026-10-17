@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import { useState } from "react";
 import { Tag, Sparkles, ArrowRight, ArrowLeft } from 'lucide-react';
 import { Button } from '../../../components/ui/Button.jsx';
 
 export const FareBreakdownSummary = ({
-  fareBreakdown,
+  fareBreakdown = {},
   appliedCoupon,
   applyPromoCode,
   onOpenPaymentModal,
@@ -11,6 +11,8 @@ export const FareBreakdownSummary = ({
 }) => {
   const [promoInput, setPromoInput] = useState('');
   const [promoMessage, setPromoMessage] = useState(null);
+
+  const totalAmount = fareBreakdown.totalFare ?? fareBreakdown.total ?? 0;
 
   const handleApplyPromo = (e) => {
     e.preventDefault();
@@ -31,38 +33,45 @@ export const FareBreakdownSummary = ({
       <div className="space-y-2.5 text-xs divide-y divide-slate-100 dark:divide-slate-800">
         <div className="flex justify-between pt-1">
           <span className="text-slate-600 dark:text-slate-400">Base Railway Ticket Fare:</span>
-          <span className="font-mono font-bold text-slate-900 dark:text-white">₹{fareBreakdown.baseFare}</span>
+          <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">₹{fareBreakdown.baseFare ?? 0}</span>
         </div>
+
+        {(fareBreakdown.reservationFee > 0 || fareBreakdown.superfastCharge > 0) && (
+          <div className="flex justify-between pt-2">
+            <span className="text-slate-600 dark:text-slate-400">Reservation & Superfast Charges:</span>
+            <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">₹{(fareBreakdown.reservationFee || 0) + (fareBreakdown.superfastCharge || 0)}</span>
+          </div>
+        )}
 
         {fareBreakdown.cancellationFee > 0 && (
           <div className="flex justify-between pt-2">
             <span className="text-slate-600 dark:text-slate-400">Zero-Deduction Cancellation Protection:</span>
-            <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">₹{fareBreakdown.cancellationFee}</span>
+            <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">₹{fareBreakdown.cancellationFee}</span>
           </div>
         )}
 
         <div className="flex justify-between pt-2">
           <span className="text-slate-600 dark:text-slate-400">IRCTC PRS Gateway & Convenience Fee:</span>
-          <span className="font-mono font-bold text-slate-900 dark:text-white">₹{fareBreakdown.irctcConvenienceFee || 20}</span>
+          <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">₹{fareBreakdown.irctcConvenienceFee || 20}</span>
         </div>
 
         <div className="flex justify-between pt-2">
           <span className="text-slate-600 dark:text-slate-400">GST (Goods & Services Tax 5%):</span>
-          <span className="font-mono font-bold text-slate-900 dark:text-white">₹{fareBreakdown.gst}</span>
+          <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">₹{fareBreakdown.gst ?? 0}</span>
         </div>
 
         {fareBreakdown.discount > 0 && (
           <div className="flex justify-between pt-2 text-emerald-600 dark:text-emerald-400 font-bold">
             <span className="flex items-center gap-1">
-              <Sparkles className="w-3.5 h-3.5" /> Promo Discount ({appliedCoupon}):
+              <Sparkles className="w-3.5 h-3.5" /> Promo Discount ({appliedCoupon?.code || appliedCoupon || 'APPLIED'}):
             </span>
-            <span className="font-mono">-₹{fareBreakdown.discount}</span>
+            <span className="font-mono tabular-nums">-₹{fareBreakdown.discount}</span>
           </div>
         )}
 
         <div className="flex justify-between pt-3 text-sm font-extrabold text-slate-900 dark:text-white border-t-2 border-slate-200 dark:border-slate-800">
           <span>Total Amount Payable:</span>
-          <span className="font-mono text-base text-blue-600 dark:text-blue-400">₹{fareBreakdown.total}</span>
+          <span className="font-mono text-base text-teal-700 dark:text-teal-400 tabular-nums">₹{totalAmount}</span>
         </div>
       </div>
 
@@ -76,7 +85,7 @@ export const FareBreakdownSummary = ({
               placeholder="Enter Promo Code (e.g. FIRSTTRAIN, DIWALI100)"
               value={promoInput}
               onChange={(e) => setPromoInput(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 uppercase text-xs border border-slate-200 dark:border-slate-700 rounded-xl pl-8 pr-3 py-2.5 outline-none focus:border-blue-600 dark:focus:border-blue-500 focus:bg-white dark:focus:bg-slate-800"
+              className="w-full bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 uppercase text-xs border border-slate-200 dark:border-slate-700 rounded-xl pl-8 pr-3 py-2.5 outline-none focus:border-teal-600 dark:focus:border-teal-500 focus:bg-white dark:focus:bg-slate-800 transition-colors"
             />
           </div>
           <button
@@ -114,9 +123,9 @@ export const FareBreakdownSummary = ({
           size="lg"
           onClick={onOpenPaymentModal}
           rightIcon={<ArrowRight className="w-4 h-4" />}
-          className="shadow-lg shadow-blue-500/25 font-bold"
+          className="shadow-lg shadow-teal-700/20 font-bold tabular-nums"
         >
-          Pay ₹{fareBreakdown.total} & Confirm Ticket
+          Pay ₹{totalAmount} & Confirm Ticket
         </Button>
       </div>
     </div>

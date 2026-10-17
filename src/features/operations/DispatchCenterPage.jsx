@@ -1,26 +1,14 @@
-import React, { useState } from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
-import { TrainStateBadge, DelayBadge, SeverityBadge, PriorityBadge } from '../../components/common/StatusBadges.jsx';
+import { useState } from "react";
+import { useSimulation } from "../../context/useSimulation.js";
+import { SeverityBadge } from "../../components/common/StatusBadges.jsx";
 import { DispatchActionModal } from '../../components/dialogs/DispatchActionModal.jsx';
-import { 
-  Sliders, 
-  AlertTriangle, 
-  PlayCircle, 
-  PauseCircle, 
-  Layers, 
-  Clock, 
-  History, 
-  Train,
-  CheckCircle2,
-  ShieldAlert
-} from 'lucide-react';
+import { Sliders, AlertTriangle, History } from "lucide-react";
 
-export const DispatchCenterPage = ({ onNavigateTab, onSelectTrain }) => {
-  const { 
-    activeTrains, 
-    conflicts, 
-    dispatchDecisions, 
-    setSelectedTrain 
+export const DispatchCenterPage = ({ onNavigateTab }) => {
+  const {
+    activeTrains,
+    conflicts,
+    dispatchDecisions
   } = useSimulation();
 
   const [modalAction, setModalAction] = useState(null);
@@ -33,11 +21,6 @@ export const DispatchCenterPage = ({ onNavigateTab, onSelectTrain }) => {
     setIsModalOpen(true);
   };
 
-  const handleTrainClick = (train) => {
-    setSelectedTrain(train);
-    if (onSelectTrain) onSelectTrain(train);
-    if (onNavigateTab) onNavigateTab('TRAIN_DETAIL');
-  };
 
   return (
     <div className="space-y-6 animate-fade-in text-slate-100">

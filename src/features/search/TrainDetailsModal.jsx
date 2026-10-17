@@ -1,44 +1,29 @@
-import React, { useState, useEffect } from 'react';
+import { useCallback } from 'react';
+import { useAsyncResource } from '../../hooks/useAsyncResource.js';
 import { Modal } from '../../components/ui/Modal.jsx';
 import { Button } from '../../components/ui/Button.jsx';
-import { StatusBadge } from '../../components/ui/Badge.jsx';
 import { DelayRiskBadge } from '../../components/ai/DelayRiskBadge.jsx';
 import { aiService } from '../../services/api/ai.service.js';
-import { Train, Clock, MapPin, CheckCircle2, Utensils, Zap, ArrowRight, Sparkles } from 'lucide-react';
+import { Train, Zap, ArrowRight, Sparkles } from "lucide-react";
+
+import { isTrainDeparted } from '../../utils/validation/validators.js';
 
 export const TrainDetailsModal = ({
   train,
   isOpen,
   onClose,
-  onSelectBooking
+  onSelectBooking,
+  travelDate = null
 }) => {
-  const [delayPrediction, setDelayPrediction] = useState(null);
-  const [loadingDelay, setLoadingDelay] = useState(false);
-
-  useEffect(() => {
-    if (isOpen && train?.trainNumber) {
-      setLoadingDelay(true);
-      aiService
-        .predictDelay({
-          trainNumber: train.trainNumber,
-          origin: train.fromStation?.code || train.origin,
-          destination: train.toStation?.code || train.destination
-        })
-        .then((res) => {
-          setDelayPrediction(res?.data || res || null);
-        })
-        .catch((err) => {
-          console.warn('Could not fetch delay prediction:', err);
-        })
-        .finally(() => {
-          setLoadingDelay(false);
-        });
-    } else {
-      setDelayPrediction(null);
-    }
-  }, [isOpen, train]);
+  const load = useCallback(async () => {
+    const response = await aiService.predictDelay({ trainNumber: train?.trainNumber, origin: train?.fromStation?.code || train?.origin, destination: train?.toStation?.code || train?.destination });
+    return response?.data || response;
+  }, [train]);
+  const { data: delayPrediction } = useAsyncResource(load, { enabled: Boolean(isOpen && train?.trainNumber) });
 
   if (!train) return null;
+
+  const departed = train.departed === true || isTrainDeparted(train.departureTime, travelDate || train.travelDate);
 
   return (
     <Modal
@@ -146,17 +131,23 @@ export const TrainDetailsModal = ({
             <Button variant="ghost" size="sm" onClick={onClose}>
               Close
             </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                onClose();
-                onSelectBooking(train);
-              }}
-              rightIcon={<ArrowRight className="w-4 h-4" />}
-            >
-              Book Train
-            </Button>
+            {departed ? (
+              <span className="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
+                Train Departed
+              </span>
+            ) : (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  onClose();
+                  onSelectBooking(train);
+                }}
+                rightIcon={<ArrowRight className="w-4 h-4" />}
+              >
+                Book Train
+              </Button>
+            )}
           </div>
         </div>
       </div>

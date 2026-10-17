@@ -1,29 +1,14 @@
-import React from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
+
+import { useSimulation } from "../../context/useSimulation.js";
 import { MetricCard } from '../../components/common/MetricCard.jsx';
 import { LinearRailwayVisualizer } from '../../components/visualizers/LinearRailwayVisualizer.jsx';
 import { TrainStateBadge, DelayBadge, SeverityBadge, PriorityBadge } from '../../components/common/StatusBadges.jsx';
-import { 
-  Train, 
-  Clock, 
-  AlertTriangle, 
-  Activity, 
-  Layers, 
-  TrendingDown, 
-  Sliders, 
-  ShieldAlert, 
-  ArrowRight,
-  Radio
-} from 'lucide-react';
+import { Train, Clock, AlertTriangle, Activity, TrendingDown, ShieldAlert, ArrowRight, Radio } from "lucide-react";
 
 export const OperationsOverviewPage = ({ onNavigateTab, onSelectTrain }) => {
-  const { 
-    activeTrains, 
-    conflicts, 
-    dispatchDecisions, 
-    systemHealth, 
-    speedFactor, 
-    simStatus,
+  const {
+    activeTrains,
+    conflicts,
     setSelectedTrain
   } = useSimulation();
 
@@ -31,7 +16,7 @@ export const OperationsOverviewPage = ({ onNavigateTab, onSelectTrain }) => {
   const runningTrains = activeTrains.filter((t) => t.state === 'RUNNING').length;
   const delayedTrains = activeTrains.filter((t) => t.delayMinutes > 0).length;
   const heldTrains = activeTrains.filter((t) => t.state === 'HELD').length;
-  const approachingTrains = activeTrains.filter((t) => t.state === 'APPROACHING_STATION').length;
+  activeTrains.filter((t) => t.state === 'APPROACHING_STATION').length;
   const averageDelay = Math.round(
     activeTrains.reduce((acc, t) => acc + (t.delayMinutes || 0), 0) / (totalTrains || 1)
   );

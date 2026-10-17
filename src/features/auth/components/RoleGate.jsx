@@ -1,10 +1,10 @@
-import React from 'react';
-import { useAuth } from '../../../context/AuthContext.jsx';
+
+import { useAuth } from "../../../context/useAuth.js";
 import { hasRole } from '../../../utils/rbac.js';
 
 /**
  * RoleGate — declarative role-based conditional rendering.
- * 
+ *
  * Usage:
  *   <RoleGate roles={['ROLE_ADMIN']}>          — shows only for admins
  *   <RoleGate roles={['ROLE_ADMIN', 'ROLE_SUPPORT']}>  — shows for admin or support

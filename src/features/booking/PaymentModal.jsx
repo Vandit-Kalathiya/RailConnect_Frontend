@@ -1,23 +1,10 @@
-import React, { useState } from 'react';
-import { useBooking } from '../../context/BookingContext.jsx';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useState } from "react";
+import { useBooking } from "../../context/useBooking.js";
+import { useAuth } from "../../context/useAuth.js";
 import { Modal } from '../../components/ui/Modal.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { Select } from '../../components/ui/Select.jsx';
-import { 
-  CreditCard, 
-  QrCode, 
-  Building2, 
-  Wallet, 
-  ShieldCheck, 
-  Lock, 
-  CheckCircle2, 
-  Loader2,
-  Sparkles,
-  Cpu,
-  Radio,
-  Zap
-} from 'lucide-react';
+import { CreditCard, QrCode, Building2, Wallet, ShieldCheck, Sparkles, Cpu } from "lucide-react";
 
 export const PaymentModal = ({ isOpen, onClose }) => {
   const {
@@ -27,8 +14,7 @@ export const PaymentModal = ({ isOpen, onClose }) => {
     isProcessingPayment,
     paymentStage,
     processPayment,
-    passengers,
-    selectedTrain
+    passengers
   } = useBooking();
 
   const { user } = useAuth();
@@ -37,6 +23,8 @@ export const PaymentModal = ({ isOpen, onClose }) => {
   const [cardExpiry, setCardExpiry] = useState('08/29');
   const [cardCvv, setCardCvv] = useState('412');
   const [selectedBank, setSelectedBank] = useState('SBI');
+
+  const payableAmount = fareBreakdown?.totalFare ?? fareBreakdown?.total ?? 0;
 
   const methods = [
     { id: 'UPI', label: 'UPI / QR Code', icon: <QrCode className="w-4 h-4" />, sub: 'Instant GPay, PhonePe, Paytm' },
@@ -59,7 +47,7 @@ export const PaymentModal = ({ isOpen, onClose }) => {
     try {
       await processPayment(paymentMethod);
       onClose();
-    } catch (err) {
+    } catch {
       onClose();
     }
   };
@@ -69,7 +57,7 @@ export const PaymentModal = ({ isOpen, onClose }) => {
       isOpen={isOpen}
       onClose={isProcessingPayment ? () => {} : onClose}
       title="Secure 256-Bit Payment Gateway"
-      subtitle={`Total Payable: ₹${fareBreakdown.totalFare} (${passengers.length} Passenger${passengers.length > 1 ? 's' : ''})`}
+      subtitle={`Total Payable: ₹${payableAmount} (${passengers.length} Passenger${passengers.length > 1 ? 's' : ''})`}
       size="lg"
       showClose={!isProcessingPayment}
     >
@@ -249,7 +237,7 @@ export const PaymentModal = ({ isOpen, onClose }) => {
               onClick={handlePay}
               className="px-6 shadow-md shadow-blue-500/20 font-bold"
             >
-              Pay ₹{fareBreakdown.totalFare} & Allocate Seats
+              Pay ₹{payableAmount} & Allocate Seats
             </Button>
           </div>
         </div>

@@ -1,11 +1,11 @@
-import React from 'react';
-import { useBooking } from '../../context/BookingContext.jsx';
+
+import { useBooking } from "../../context/useBooking.js";
 import { Button } from '../../components/ui/Button.jsx';
 import { BOOKING_STEPS } from '../../constants/index.js';
-import { AlertTriangle, RotateCcw, ArrowLeft, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, RotateCcw, ArrowLeft } from "lucide-react";
 
 export const PaymentRecovery = ({ onRetryPayment }) => {
-  const { paymentError, fareBreakdown, setCurrentStep, resetBookingFlow } = useBooking();
+  const { paymentError, fareBreakdown, setCurrentStep } = useBooking();
 
   return (
     <div className="max-w-xl mx-auto bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 rounded-3xl p-6 sm:p-8 shadow-md text-center space-y-6 animate-fade-in transition-colors">

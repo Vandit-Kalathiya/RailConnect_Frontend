@@ -1,15 +1,5 @@
-import React, { useState } from 'react';
-import { 
-  Bot, 
-  User, 
-  Sparkles, 
-  Copy, 
-  Check, 
-  TrendingUp, 
-  Clock, 
-  ShieldCheck, 
-  ArrowRight 
-} from 'lucide-react';
+import { useState } from "react";
+import { Bot, User, Sparkles, Copy, Check, TrendingUp, ArrowRight } from "lucide-react";
 import { AITrainRecommendationCard } from './AITrainRecommendationCard.jsx';
 
 export const AIChatMessage = ({ message, onQuickQuery }) => {
@@ -59,12 +49,12 @@ export const AIChatMessage = ({ message, onQuickQuery }) => {
             <div className="flex items-center gap-2 mb-2 pb-1.5 border-b border-slate-100 dark:border-slate-800 text-[10px] text-slate-500 dark:text-slate-400">
               <span className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-bold">
                 <Sparkles className="w-3 h-3 text-amber-500" />
-                {message.meta.model || 'Gemini 2.0 Flash'}
+                {message.meta.model || 'Assistant'}
               </span>
               <span>•</span>
-              <span>Confidence: {message.meta.confidence || 98}%</span>
+              {Number.isFinite(message.meta.confidence) && <span>Confidence: {message.meta.confidence}%</span>}
               <span>•</span>
-              <span className="font-mono">{message.meta.latency || '78ms'}</span>
+              <span className="font-mono">{message.meta.latency || ''}</span>
             </div>
           )}
 

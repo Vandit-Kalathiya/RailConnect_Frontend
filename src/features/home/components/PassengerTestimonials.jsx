@@ -1,5 +1,5 @@
-import React from 'react';
-import { Star, Quote, CheckCircle2, User } from 'lucide-react';
+
+import { Star } from "lucide-react";
 
 export const PassengerTestimonials = () => {
   const testimonials = [

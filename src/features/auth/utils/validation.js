@@ -54,14 +54,14 @@ export const evaluatePasswordRequirements = (password = '') => {
     {
       id: 'special',
       label: 'One special character (!@#$%^&*...)',
-      satisfied: /[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/.test(password)
+      satisfied: /[!@#$%^&*()_+\-=[\]{}|;:,.<>?]/.test(password)
     }
   ];
 };
 
 export const calculatePasswordStrength = (password = '') => {
   if (!password) return { score: 0, label: 'Empty', color: 'slate' };
-  
+
   const requirements = evaluatePasswordRequirements(password);
   const satisfiedCount = requirements.filter((r) => r.satisfied).length;
 

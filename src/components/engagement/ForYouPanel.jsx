@@ -1,51 +1,26 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useAsyncResource } from '../../hooks/useAsyncResource.js';
+import { useState, useCallback } from "react";
 import { engagementService } from '../../services/api/engagement.service.js';
 import { RecommendationCard } from './RecommendationCard.jsx';
 import { RecommendationExplanationModal } from './RecommendationExplanationModal.jsx';
 import { Sparkles, RefreshCw } from 'lucide-react';
 import SkeletonLoader from '../ui/SkeletonLoader.jsx';
-import { useUI } from '../../context/UIContext.jsx';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useUI } from "../../context/useUI.js";
+import { useAuth } from "../../context/useAuth.js";
 
 export function ForYouPanel({ onSelectRecommendation, className = '' }) {
   const { navigateTo } = useUI();
   const { isAuthenticated } = useAuth();
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [explainingId, setExplainingId] = useState(null);
-
-  const fetchFeed = useCallback(async () => {
-    if (!isAuthenticated) {
-      setLoading(false);
-      setItems([]);
-      return;
-    }
-    try {
-      setLoading(true);
-      const res = await engagementService.getMyRecommendations(0, 6);
-      const content = res?.data?.content || res?.content || [];
-      setItems(Array.isArray(content) ? content : []);
-    } catch (err) {
-      console.warn('Could not load recommendation feed:', err);
-      setItems([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [isAuthenticated]);
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      setLoading(false);
-      setItems([]);
-      return;
-    }
-    fetchFeed();
-  }, [isAuthenticated, fetchFeed]);
-
-  const handleDismiss = (id) => {
-    setItems((prev) => prev.filter((item) => item.id !== id));
-  };
-
+  const [dismissed, setDismissed] = useState([]);
+  const load = useCallback(async () => {
+    const response = await engagementService.getMyRecommendations(0, 6);
+    const content = response?.data?.content || response?.content || [];
+    return Array.isArray(content) ? content : [];
+  }, []);
+  const { data, loading, refresh: fetchFeed } = useAsyncResource(load, { enabled: isAuthenticated });
+  const items = (data || []).filter(item => !dismissed.includes(item.id));
+  const handleDismiss = id => setDismissed(previous => [...previous, id]);
   const handleAction = (item) => {
     if (onSelectRecommendation) {
       onSelectRecommendation(item);

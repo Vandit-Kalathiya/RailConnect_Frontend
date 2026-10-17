@@ -1,5 +1,5 @@
-import React from 'react';
-import { useBooking } from '../../context/BookingContext.jsx';
+
+import { useBooking } from "../../context/useBooking.js";
 import { BOOKING_STEPS } from '../../constants/index.js';
 import { JourneySummaryCard } from './components/JourneySummaryCard.jsx';
 import { AllocationForecastCard } from './components/AllocationForecastCard.jsx';

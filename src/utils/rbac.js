@@ -1,6 +1,6 @@
 /**
  * RailConnect Role-Based Access Control (RBAC) System
- * 
+ *
  * Sourced directly from `RBAC_SPECIFICATION.md` & backend `SecurityConstants.java`
  * Implements 2-tier defense-in-depth authorization matching all 9 microservices.
  */

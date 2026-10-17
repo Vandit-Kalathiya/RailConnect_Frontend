@@ -1,13 +1,13 @@
-import React, { useState, useEffect } from 'react';
-import { useSimulation, CORRIDOR_STATIONS } from '../../context/SimulationContext.jsx';
-import { TrainStateBadge, DelayBadge } from '../../components/common/StatusBadges.jsx';
-import { MapPin, Layers, Clock, Train, ArrowRight, Activity, Search } from 'lucide-react';
+import { useState, useEffect } from "react";
+import { useSimulation } from "../../context/useSimulation.js";
+import { CORRIDOR_STATIONS } from "../../context/simulationModel.js";
+import { MapPin, Layers, Activity, Search } from "lucide-react";
 
 export const StationOperationsPage = ({ onNavigateTab, onSelectTrain }) => {
   const { activeTrains, setSelectedTrain, fetchStationDisplayBoard } = useSimulation();
   const [selectedStationCode, setSelectedStationCode] = useState('BRC');
   const [search, setSearch] = useState('');
-  const [liveBoard, setLiveBoard] = useState(null);
+  const [, setLiveBoard] = useState(null);
 
   useEffect(() => {
     let isCurrent = true;

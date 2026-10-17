@@ -1,5 +1,5 @@
-import React from 'react';
-import { ShieldCheck, CheckCircle2, RotateCcw, Lock } from 'lucide-react';
+
+import { ShieldCheck, CheckCircle2, Lock } from "lucide-react";
 
 export const BookingAddons = ({
   isFreeCancellationOpted,

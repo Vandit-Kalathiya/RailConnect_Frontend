@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
-import { FileText, Search, ShieldCheck } from 'lucide-react';
+import { useState } from "react";
+import { useSimulation } from "../../context/useSimulation.js";
+import { FileText, Search } from "lucide-react";
 
 export const AuditLogsPage = () => {
   const { dispatchDecisions } = useSimulation();

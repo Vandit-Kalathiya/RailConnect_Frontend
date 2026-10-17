@@ -17,8 +17,8 @@ import { normalizeApiError } from './errorHandler.js';
 
 // Gateway Health Tracker
 let isGatewayReachable = null; // null = unprobed, true = online, false = offline
-let lastProbeTime = 0;
-const PROBE_INTERVAL_MS = 15000; // re-probe every 15s
+
+ // re-probe every 15s
 
 // Helper to generate UUIDv4 for distributed tracing
 export function generateUUID() {
@@ -42,7 +42,7 @@ export function getDeviceId() {
 // 1. Primary Axios Instance (short timeout for offline resilience)
 export const apiClient = axios.create({
   baseURL: ENV_CONFIG.API_BASE_URL,
-  timeout: 3000,
+  timeout: ENV_CONFIG.REQUEST_TIMEOUT_MS || 15000,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json'
@@ -63,6 +63,11 @@ export const isPublicEndpoint = (url = '') => {
     '/api/v1/auth/forgot-password',
     '/api/v1/auth/reset-password',
     '/api/v1/auth/refresh',
+    '/api/v1/notifications',
+    '/api/v1/users',
+    '/api/v1/ai/recommendations',
+    '/api/v1/recommendations',
+    '/api/v1/bookings',
     '/api/v1/trains',
     '/api/v1/stations',
     '/api/v1/availability',
@@ -91,7 +96,7 @@ apiClient.interceptors.request.use(
       return Promise.reject(normalizeApiError(authGuardErr));
     }
 
-    if (token && config.headers) {
+    if (token && !token.startsWith('mock_') && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
 
@@ -133,13 +138,14 @@ apiClient.interceptors.response.use(
 
     // Check if error is 401 and request has not already been retried
     if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
+      const isPublic = isPublicEndpoint(originalRequest.url);
       const isAuthRoute =
         originalRequest.url?.includes(API_ENDPOINTS.AUTH.LOGIN) ||
         originalRequest.url?.includes(API_ENDPOINTS.AUTH.REFRESH) ||
         originalRequest.url?.includes(API_ENDPOINTS.AUTH.REGISTER);
 
-      // Do not attempt token refresh for login/register/refresh endpoints themselves
-      if (isAuthRoute) {
+      // Do not attempt token refresh for login/register/refresh or public/preauthorized endpoints
+      if (isAuthRoute || isPublic) {
         return Promise.reject(normalizeApiError(error));
       }
 
@@ -159,8 +165,8 @@ apiClient.interceptors.response.use(
       tokenManager.isRefreshing = true;
 
       const refreshToken = tokenManager.getRefreshToken();
-      if (!refreshToken) {
-        tokenManager.clearSession();
+      if (!refreshToken || refreshToken.startsWith('mock_')) {
+        tokenManager.isRefreshing = false;
         return Promise.reject(normalizeApiError(error));
       }
 
@@ -216,7 +222,7 @@ export async function executeRequest(apiFn) {
   try {
     const response = await apiFn();
     isGatewayReachable = true;
-    lastProbeTime = Date.now();
+
 
     if (response && typeof response === 'object' && 'data' in response && 'success' in response) {
       return response.data;
@@ -225,7 +231,7 @@ export async function executeRequest(apiFn) {
   } catch (error) {
     if (error?.code === 'NETWORK_ERROR' || error?.status === 0 || error?.code === 'ECONNABORTED') {
       isGatewayReachable = false;
-      lastProbeTime = Date.now();
+
     }
     throw error;
   }

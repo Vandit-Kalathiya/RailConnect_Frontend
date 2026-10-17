@@ -58,18 +58,28 @@ export const API_ENDPOINTS = {
     CANCEL: (pnr) => `/api/v1/bookings/${pnr}/cancel`
   },
 
-  // 4.1 Intelligent Seat Allocation Engine Service (/api/v1/allocations)
+  // 4.1 Intelligent Seat Allocation Engine Service (/api/v1/seat-allocations)
   ALLOCATIONS: {
-    PREVIEW: '/api/v1/allocations/preview',
-    ALLOCATE: '/api/v1/allocations/allocate',
+    PREVIEW: '/api/v1/seat-allocations/preview',
+    ALLOCATE: '/api/v1/seat-allocations',
+    CONFIRM: (holdRef) => `/api/v1/seat-allocations/confirm/${holdRef}`,
+    RELEASE: (holdRef) => `/api/v1/seat-allocations/release/${holdRef}`,
+    CANCEL_PASSENGER: (allocId, passId) => `/api/v1/seat-allocations/${allocId}/cancel-passenger/${passId}`,
     COACH_LAYOUT: (trainId, coachId) => `/api/v1/allocations/coaches/${trainId}/${coachId}`
   },
 
   // 5. Payment, Refund & Gateway Service (/api/v1/payments)
   PAYMENTS: {
+    CREATE: '/api/v1/payments',
     INITIATE: '/api/v1/payments/initiate',
     VERIFY: '/api/v1/payments/verify',
-    REFUND: '/api/v1/payments/refund'
+    GET_BY_ID: (id) => `/api/v1/payments/${id}`,
+    GET_BY_BOOKING_ID: (bookingId) => `/api/v1/payments/booking/${bookingId}`,
+    GET_BY_PNR: (pnr) => `/api/v1/payments/pnr/${pnr}`,
+    PROVIDERS: '/api/v1/payments/providers',
+    REFUND: '/api/v1/payments/refund',
+    REFUND_BY_ID: (id) => `/api/v1/payments/${id}/refunds`,
+    GET_REFUNDS_BY_ID: (id) => `/api/v1/payments/${id}/refunds`
   },
 
   // 6. Notification & Device Token Service (/api/v1/notifications)

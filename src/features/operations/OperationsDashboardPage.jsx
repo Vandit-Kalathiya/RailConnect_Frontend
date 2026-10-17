@@ -1,7 +1,11 @@
-import React from 'react';
+import { OPS_SLUG_TO_TAB, OPS_TAB_TO_SLUG } from './operationsRoutes.js';
+import { useState } from 'react';
+import { Drawer } from '../../components/ui/Modal.jsx';
+import { Menu } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useUI } from '../../context/UIContext.jsx';
-import { useSimulation } from '../../context/SimulationContext.jsx';
+
+import { useSimulation } from "../../context/useSimulation.js";
+import { SimulationProvider } from "../../context/SimulationContext.jsx";
 import { OpsTopBar } from '../../components/shell/OpsTopBar.jsx';
 import { OpsSidebar } from '../../components/shell/OpsSidebar.jsx';
 
@@ -31,63 +35,9 @@ import { TelemetryPage } from './TelemetryPage.jsx';
 import { SystemHealthPage } from './SystemHealthPage.jsx';
 import { AuditLogsPage } from './AuditLogsPage.jsx';
 
-export const OPS_SLUG_TO_TAB = {
-  overview: 'OVERVIEW',
-  live: 'LIVE_OPS',
-  'live-ops': 'LIVE_OPS',
-  trains: 'TRAINS',
-  'train-detail': 'TRAIN_DETAIL',
-  timeline: 'TRAIN_TIMELINE',
-  stations: 'STATIONS',
-  tracks: 'TRACKS',
-  dispatch: 'DISPATCH_CENTER',
-  conflicts: 'CONFLICTS',
-  delays: 'DELAYS',
-  'sim-control': 'SIM_CONTROL',
-  snapshots: 'SNAPSHOTS',
-  replay: 'REPLAY',
-  events: 'EVENT_EXPLORER',
-  generator: 'GENERATION_DASHBOARD',
-  'generator-preview': 'GENERATION_PREVIEW',
-  'generator-history': 'GENERATION_HISTORY',
-  'ai-ops': 'AI_OPS',
-  'ai-decisions': 'AI_DECISIONS',
-  'ai-safety': 'AI_SAFETY',
-  analytics: 'ANALYTICS_OTP',
-  telemetry: 'TELEMETRY',
-  health: 'SYSTEM_HEALTH',
-  'system-health': 'SYSTEM_HEALTH',
-  'audit-logs': 'AUDIT_LOGS'
-};
 
-export const OPS_TAB_TO_SLUG = {
-  OVERVIEW: 'overview',
-  LIVE_OPS: 'live',
-  TRAINS: 'trains',
-  TRAIN_DETAIL: 'train-detail',
-  TRAIN_TIMELINE: 'timeline',
-  STATIONS: 'stations',
-  TRACKS: 'tracks',
-  DISPATCH_CENTER: 'dispatch',
-  CONFLICTS: 'conflicts',
-  DELAYS: 'delays',
-  SIM_CONTROL: 'sim-control',
-  SNAPSHOTS: 'snapshots',
-  REPLAY: 'replay',
-  EVENT_EXPLORER: 'events',
-  GENERATION_DASHBOARD: 'generator',
-  GENERATION_PREVIEW: 'generator-preview',
-  GENERATION_HISTORY: 'generator-history',
-  AI_OPS: 'ai-ops',
-  AI_DECISIONS: 'ai-decisions',
-  AI_SAFETY: 'ai-safety',
-  ANALYTICS_OTP: 'analytics',
-  TELEMETRY: 'telemetry',
-  SYSTEM_HEALTH: 'health',
-  AUDIT_LOGS: 'audit-logs'
-};
-
-export const OperationsDashboardPage = () => {
+const OperationsWorkspace = () => {
+  const [navigationOpen, setNavigationOpen] = useState(false);
   const { tabSlug } = useParams();
   const navigate = useNavigate();
   const { setSelectedTrain } = useSimulation();
@@ -98,6 +48,7 @@ export const OperationsDashboardPage = () => {
   const handleSelectTab = (tabId) => {
     const slug = OPS_TAB_TO_SLUG[tabId] || 'overview';
     navigate(`/operations/${slug}`);
+    setNavigationOpen(false);
   };
 
   const handleSelectTrain = (train) => {
@@ -105,17 +56,20 @@ export const OperationsDashboardPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#060B13] text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
+    <div className="dark min-h-screen bg-[#060B13] text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
       {/* Mission Control Top Bar */}
+<a href="#ops-content" className="rc-skip-link">Skip to workspace</a>
       <OpsTopBar />
+      <button type="button" onClick={() => setNavigationOpen(true)} className="lg:hidden flex items-center gap-2 p-4 text-sm border-b border-slate-800"><Menu size={18} /> Browse operations</button>
+      <Drawer isOpen={navigationOpen} onClose={() => setNavigationOpen(false)} title="Operations workspaces" position="left"><OpsSidebar activeTab={activeTab} onSelectTab={handleSelectTab} /></Drawer>
 
       {/* Main Operations Work Area */}
       <div className="flex-1 flex overflow-hidden">
         {/* Left Operations Categorized Sidebar */}
-        <OpsSidebar activeTab={activeTab} onSelectTab={handleSelectTab} />
+        <div className="hidden lg:block"><OpsSidebar activeTab={activeTab} onSelectTab={handleSelectTab} /></div>
 
         {/* Dynamic Center Work Area */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-[1600px] w-full mx-auto">
+        <main id="ops-content" tabIndex={-1} className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-[1600px] w-full mx-auto">
           {activeTab === 'OVERVIEW' && (
             <OperationsOverviewPage onNavigateTab={handleSelectTab} onSelectTrain={handleSelectTrain} />
           )}
@@ -194,4 +148,7 @@ export const OperationsDashboardPage = () => {
   );
 };
 
+export function OperationsDashboardPage() {
+  return <SimulationProvider><OperationsWorkspace /></SimulationProvider>;
+}
 export default OperationsDashboardPage;

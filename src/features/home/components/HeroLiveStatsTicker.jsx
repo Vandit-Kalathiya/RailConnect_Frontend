@@ -1,5 +1,5 @@
-import React from 'react';
-import { Zap, ShieldCheck, Clock, RotateCcw, Sparkles } from 'lucide-react';
+
+import { Zap, Clock, RotateCcw, Sparkles } from "lucide-react";
 
 export const HeroLiveStatsTicker = () => {
   const stats = [

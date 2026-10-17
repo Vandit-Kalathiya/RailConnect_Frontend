@@ -1,80 +1,41 @@
-import React from 'react';
-import { useUI } from '../../context/UIContext.jsx';
-import { useBooking } from '../../context/BookingContext.jsx';
-import { Search, Ticket, Sparkles, User, HelpCircle, Bot } from 'lucide-react';
+import { NavLink } from 'react-router-dom';
+import { Search, Ticket, MapPin, User, HelpCircle } from 'lucide-react';
 
-export const MobileNav = () => {
-  const { currentView, navigateTo } = useUI();
-  const { resetBookingFlow } = useBooking();
+const navItems = [
+  { to: '/', label: 'Explore', icon: Search },
+  { to: '/trips', label: 'My trips', icon: Ticket },
+  { to: '/pnr-status', label: 'PNR status', icon: MapPin },
+  { to: '/help', label: 'Help', icon: HelpCircle },
+  { to: '/account', label: 'Account', icon: User }
+];
 
-  const handleNav = (view) => {
-    resetBookingFlow();
-    navigateTo(view);
-  };
-
+export function MobileNav() {
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 shadow-xl px-2 py-1.5 safe-area-pb transition-colors">
-      <div className="flex items-center justify-around">
-        <button
-          onClick={() => handleNav('HOME')}
-          className={`flex flex-col items-center gap-1 p-2 rounded-xl text-[10px] font-semibold transition-all ${
-            currentView === 'HOME' 
-              ? 'text-blue-600 dark:text-blue-400 font-bold' 
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
-        >
-          <Search className="w-5 h-5" />
-          <span>Search</span>
-        </button>
-
-        <button
-          onClick={() => handleNav('MY_TRIPS')}
-          className={`flex flex-col items-center gap-1 p-2 rounded-xl text-[10px] font-semibold transition-all ${
-            currentView === 'MY_TRIPS' 
-              ? 'text-blue-600 dark:text-blue-400 font-bold' 
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
-        >
-          <Ticket className="w-5 h-5" />
-          <span>Trips</span>
-        </button>
-
-        {/* Floating Center Dedicated AI Copilot button */}
-        <button
-          onClick={() => handleNav('AI_COPILOT')}
-          className={`flex flex-col items-center justify-center -mt-5 w-12 h-12 rounded-2xl shadow-lg border-2 border-white dark:border-slate-800 transition-transform ${
-            currentView === 'AI_COPILOT'
-              ? 'bg-blue-800 text-white scale-110 shadow-blue-600/40 ring-2 ring-blue-400'
-              : 'bg-gradient-to-tr from-blue-700 via-blue-600 to-indigo-600 text-white shadow-blue-500/35 hover:scale-105'
-          }`}
-        >
-          <Sparkles className="w-6 h-6 text-amber-300 animate-pulse" />
-        </button>
-
-        <button
-          onClick={() => handleNav('ACCOUNT')}
-          className={`flex flex-col items-center gap-1 p-2 rounded-xl text-[10px] font-semibold transition-all ${
-            currentView === 'ACCOUNT' 
-              ? 'text-blue-600 dark:text-blue-400 font-bold' 
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
-        >
-          <User className="w-5 h-5" />
-          <span>Account</span>
-        </button>
-
-        <button
-          onClick={() => handleNav('HELP')}
-          className={`flex flex-col items-center gap-1 p-2 rounded-xl text-[10px] font-semibold transition-all ${
-            currentView === 'HELP' 
-              ? 'text-blue-600 dark:text-blue-400 font-bold' 
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
-        >
-          <HelpCircle className="w-5 h-5" />
-          <span>Help</span>
-        </button>
+    <nav
+      aria-label="Mobile bottom navigation"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-card/95 backdrop-blur-lg border-t border-border px-3 pt-2 safe-area-pb transition-colors"
+    >
+      <div className="flex justify-around items-center">
+        {navItems.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={to === '/'}
+            className={({ isActive }) =>
+              `flex min-w-[56px] min-h-[48px] flex-col items-center justify-center gap-1 px-2.5 py-1.5 rounded-2xl text-[11px] font-semibold transition-all select-none ${
+                isActive
+                  ? 'bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-200 shadow-2xs scale-105'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`
+            }
+          >
+            <Icon className="w-5 h-5 shrink-0" />
+            <span className="leading-none">{label}</span>
+          </NavLink>
+        ))}
       </div>
-    </div>
+    </nav>
   );
-};
+}
+
+export default MobileNav;

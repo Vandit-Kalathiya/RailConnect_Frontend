@@ -1,17 +1,8 @@
-import React, { useState } from 'react';
-import { 
-  Layers, 
-  CheckCircle2, 
-  AlertTriangle, 
-  ArrowLeft, 
-  Clock, 
-  Train,
-  Sliders,
-  Check
-} from 'lucide-react';
+import { useState } from "react";
+import { Layers, ArrowLeft, Check } from "lucide-react";
 
 export const GenerationPreviewPage = ({ onNavigateTab }) => {
-  const [candidates, setCandidates] = useState([]);
+  const [candidates] = useState([]);
 
   return (
     <div className="space-y-6 animate-fade-in text-slate-100">

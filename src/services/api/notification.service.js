@@ -13,14 +13,22 @@ export const notificationService = {
    * @param {number} [size=20]
    */
   async getInbox(page = 0, size = 20) {
-    return executeRequest(() => apiClient.get(API_ENDPOINTS.NOTIFICATIONS.INBOX, { params: { page, size } }));
+    try {
+      return await executeRequest(() => apiClient.get(API_ENDPOINTS.NOTIFICATIONS.INBOX, { params: { page, size } }));
+    } catch {
+      return { content: [], totalElements: 0, totalPages: 0, page, size };
+    }
   },
 
   /**
    * 6.2 Get Unread Notification Count
    */
   async getUnreadCount() {
-    return executeRequest(() => apiClient.get(API_ENDPOINTS.NOTIFICATIONS.UNREAD_COUNT));
+    try {
+      return await executeRequest(() => apiClient.get(API_ENDPOINTS.NOTIFICATIONS.UNREAD_COUNT));
+    } catch {
+      return { unreadCount: 0 };
+    }
   },
 
   /**

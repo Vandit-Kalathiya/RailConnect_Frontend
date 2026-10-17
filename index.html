@@ -11,6 +11,46 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+    <script>
+      (function() {
+        if (typeof window !== 'undefined') {
+          if (typeof window.global === 'undefined') {
+            window.global = window;
+          }
+          if (typeof window.chrome === 'undefined') {
+            window.chrome = {};
+          }
+          try {
+            if (!window.chrome.app) {
+              window.chrome.app = { runtime: true };
+            }
+          } catch (e) {}
+
+          var patchTarget = function(proto) {
+            if (!proto || !proto.addEventListener) return;
+            var origAdd = proto.addEventListener;
+            var origRemove = proto.removeEventListener;
+            proto.addEventListener = function(type, listener, options) {
+              if (type === 'unload') {
+                return origAdd.call(this, 'pagehide', listener, options);
+              }
+              return origAdd.apply(this, arguments);
+            };
+            proto.removeEventListener = function(type, listener, options) {
+              if (type === 'unload') {
+                return origRemove.call(this, 'pagehide', listener, options);
+              }
+              return origRemove.apply(this, arguments);
+            };
+          };
+
+          if (typeof EventTarget !== 'undefined' && EventTarget.prototype) {
+            patchTarget(EventTarget.prototype);
+          }
+          patchTarget(window);
+        }
+      })();
+    </script>
   </head>
   <body class="bg-[#F8FAFC] text-[#0F172A] font-['Poppins',sans-serif] antialiased selection:bg-blue-100 selection:text-blue-900 min-h-screen">
 

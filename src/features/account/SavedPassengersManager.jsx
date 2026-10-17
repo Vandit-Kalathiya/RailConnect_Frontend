@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useState } from "react";
+import { useAuth } from "../../context/useAuth.js";
 import { Button } from '../../components/ui/Button.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
 import { Input, Select } from '../../components/ui/Input.jsx';
-import { BERTH_PREFERENCES, FOOD_PREFERENCES } from '../../constants/index.js';
+import { BERTH_PREFERENCES } from "../../constants/index.js";
 import { toast } from '../../utils/toast.js';
-import { UserCheck, Plus, Trash2, Edit2, ShieldCheck, User } from 'lucide-react';
+import { UserCheck, Plus, Trash2, User } from "lucide-react";
 
 export const SavedPassengersManager = () => {
   const { user, addSavedPassenger, removeSavedPassenger } = useAuth();

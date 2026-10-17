@@ -1,32 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import { useCallback } from 'react';
+import { useAsyncResource } from '../../hooks/useAsyncResource.js';
 import { aiService } from '../../services/api/ai.service.js';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useAuth } from "../../context/useAuth.js";
 import { Sparkles, AlertTriangle, CheckCircle, RefreshCw } from 'lucide-react';
 import SkeletonLoader from '../ui/SkeletonLoader.jsx';
 
 export function AiStrategicBriefing({ className = '' }) {
   const { isAuthenticated } = useAuth();
-  const [insights, setInsights] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  const fetchInsights = () => {
-    if (!isAuthenticated) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    aiService
-      .getOperationalInsights()
-      .then((res) => {
-        setInsights(res?.data || res || null);
-      })
-      .catch(() => setInsights(null))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => {
-    fetchInsights();
-  }, [isAuthenticated]);
+  const load = useCallback(async () => {
+    const response = await aiService.getOperationalInsights();
+    return response?.data || response;
+  }, []);
+  const { data: insights, loading, refresh: fetchInsights } = useAsyncResource(load, { enabled: isAuthenticated });
 
   if (loading) {
     return (
@@ -49,20 +34,20 @@ export function AiStrategicBriefing({ className = '' }) {
           AI Operational Strategic Briefing
         </h4>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Live neural operational telemetry is momentarily calibrating.
+          Operational insights are unavailable. Try refreshing the briefing.
         </p>
         <button
           onClick={fetchInsights}
           className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5" />
-          <span>Retry Briefing Sync</span>
+          <span>Try again</span>
         </button>
       </div>
     );
   }
 
-  const efficiencyScore = Math.round((insights.networkEfficiencyScore ?? 0.94) * 100);
+  const efficiencyScore = Number.isFinite(insights.networkEfficiencyScore) ? `${Math.round(insights.networkEfficiencyScore * 100)}%` : 'Not available';
 
   return (
     <div className={`rc-card p-6 bg-gradient-to-br from-blue-50/50 via-white to-blue-50/30 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/30 border border-blue-200/80 dark:border-blue-900/60 shadow-xs space-y-5 ${className}`}>
@@ -96,7 +81,7 @@ export function AiStrategicBriefing({ className = '' }) {
               Network Efficiency
             </span>
             <div className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400 font-mono leading-tight">
-              {efficiencyScore}%
+              {efficiencyScore}
             </div>
           </div>
         </div>

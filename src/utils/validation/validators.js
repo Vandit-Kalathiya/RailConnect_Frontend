@@ -168,4 +168,120 @@ export const validators = {
   }
 };
 
+/**
+ * Check whether a train has already departed for a given travel date.
+ * Compares the train's scheduled departure time ("HH:mm" or "HH:mm:ss")
+ * against the **current local time** (Indian Railways operates on IST).
+ *
+ * @param {string|null} departureTime  - "HH:mm" or "HH:mm:ss" string from the API / mock
+ * @param {string|Date|null} travelDate - ISO date string or Date object for the journey date
+ * @param {number} [bufferMinutes=0]    - extra grace buffer so trains departing within N minutes are also flagged
+ * @returns {boolean} true if the train has already departed or is within the buffer window
+ */
+export function isTrainDeparted(departureTime, travelDate, bufferMinutes = 0) {
+  if (!departureTime) return false;
+
+  try {
+    // Normalise travel date to a YYYY-MM-DD string
+    const travelDateStr = travelDate instanceof Date
+      ? travelDate.toISOString().split('T')[0]
+      : (typeof travelDate === 'string' ? travelDate.split('T')[0] : null);
+
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    // Only same-day trains can be "already departed"
+    if (travelDateStr && travelDateStr !== todayStr) {
+      // Past dates are always "departed" (booking should have been rejected earlier anyway)
+      if (travelDateStr < todayStr) return true;
+      return false;
+    }
+
+    // Parse departure time - accept "HH:mm" or "HH:mm:ss"
+    const timeParts = departureTime.trim().split(':');
+    if (timeParts.length < 2) return false;
+    const depHour = parseInt(timeParts[0], 10);
+    const depMin = parseInt(timeParts[1], 10);
+    if (isNaN(depHour) || isNaN(depMin)) return false;
+
+    const now = new Date();
+    const depTotalMinutes = depHour * 60 + depMin;
+    const nowTotalMinutes = now.getHours() * 60 + now.getMinutes();
+
+    return (depTotalMinutes + bufferMinutes) <= nowTotalMinutes;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Get how many minutes remain until a train's departure.
+ * Returns null if the date is not today or times are unparseable.
+ * Returns 0 (or negative clamped to 0) if already departed.
+ *
+ * @param {string|null} departureTime - "HH:mm" or "HH:mm:ss"
+ * @param {string|null} travelDate   - ISO date string
+ * @returns {number|null}
+ */
+export function getMinutesUntilDeparture(departureTime, travelDate) {
+  if (!departureTime) return null;
+  try {
+    const travelDateStr = travelDate instanceof Date
+      ? travelDate.toISOString().split('T')[0]
+      : (typeof travelDate === 'string' ? travelDate.split('T')[0] : null);
+    const todayStr = new Date().toISOString().split('T')[0];
+    if (travelDateStr && travelDateStr !== todayStr) return null;
+
+    const timeParts = departureTime.trim().split(':');
+    if (timeParts.length < 2) return null;
+    const depHour = parseInt(timeParts[0], 10);
+    const depMin = parseInt(timeParts[1], 10);
+    if (isNaN(depHour) || isNaN(depMin)) return null;
+
+    const now = new Date();
+    const depTotalMinutes = depHour * 60 + depMin;
+    const nowTotalMinutes = now.getHours() * 60 + now.getMinutes();
+    return Math.max(0, depTotalMinutes - nowTotalMinutes);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Check if a train's journey/departure date is strictly in the past (yesterday or older).
+ * @param {string|Date|null} travelDate
+ * @returns {boolean}
+ */
+export function isDepartedPastDay(travelDate) {
+  if (!travelDate) return false;
+  try {
+    const travelDateStr = travelDate instanceof Date
+      ? travelDate.toISOString().split('T')[0]
+      : (typeof travelDate === 'string' ? travelDate.split('T')[0] : null);
+    const todayStr = new Date().toISOString().split('T')[0];
+    return Boolean(travelDateStr && travelDateStr < todayStr);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Check if a train has departed today (same day departure where current time >= depTime).
+ * @param {string|null} departureTime
+ * @param {string|Date|null} travelDate
+ * @returns {boolean}
+ */
+export function isDepartedToday(departureTime, travelDate) {
+  if (!departureTime) return false;
+  try {
+    const travelDateStr = travelDate instanceof Date
+      ? travelDate.toISOString().split('T')[0]
+      : (typeof travelDate === 'string' ? travelDate.split('T')[0] : null);
+    const todayStr = new Date().toISOString().split('T')[0];
+    if (travelDateStr && travelDateStr !== todayStr) return false;
+    return isTrainDeparted(departureTime, todayStr);
+  } catch {
+    return false;
+  }
+}
+
 export default validators;

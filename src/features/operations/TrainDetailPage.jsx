@@ -1,22 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { useSimulation, CORRIDOR_STATIONS } from '../../context/SimulationContext.jsx';
+import { useState, useEffect } from "react";
+import { useSimulation } from "../../context/useSimulation.js";
 import { TrainStateBadge, DelayBadge, PriorityBadge } from '../../components/common/StatusBadges.jsx';
 import { DispatchActionModal } from '../../components/dialogs/DispatchActionModal.jsx';
-import { 
-  Train, 
-  Clock, 
-  MapPin, 
-  Gauge, 
-  AlertTriangle, 
-  ArrowLeft, 
-  Sliders, 
-  Layers, 
-  PauseCircle, 
-  PlayCircle,
-  TrendingDown,
-  Activity,
-  History
-} from 'lucide-react';
+import { Train, Clock, ArrowLeft, Sliders, PauseCircle, PlayCircle, TrendingDown, History } from "lucide-react";
 
 export const TrainDetailPage = ({ onNavigateTab }) => {
   const { selectedTrain, dispatchDecisions, fetchTrainStops, fetchTrainDelays } = useSimulation();
@@ -24,7 +10,7 @@ export const TrainDetailPage = ({ onNavigateTab }) => {
   const [modalAction, setModalAction] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [backendStops, setBackendStops] = useState(null);
-  const [backendDelays, setBackendDelays] = useState(null);
+  const [, setBackendDelays] = useState(null);
 
   useEffect(() => {
     let isMounted = true;

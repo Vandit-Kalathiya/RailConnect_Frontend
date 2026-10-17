@@ -1,18 +1,8 @@
-import React, { useState } from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
-import { generationApi } from '../../api/generationApi.js';
+import { useState } from "react";
+import { useSimulation } from "../../context/useSimulation.js";
+import "../../api/generationApi.js";
 import { MetricCard } from '../../components/common/MetricCard.jsx';
-import { 
-  Cpu, 
-  Layers, 
-  Clock, 
-  CheckCircle2, 
-  Play, 
-  History, 
-  AlertTriangle, 
-  Sparkles,
-  ArrowRight
-} from 'lucide-react';
+import { Cpu, Layers, Clock, CheckCircle2, Play, Sparkles } from "lucide-react";
 
 export const GenerationDashboardPage = ({ onNavigateTab }) => {
   const { activeSimulation, runGeneration } = useSimulation();
@@ -33,7 +23,7 @@ export const GenerationDashboardPage = ({ onNavigateTab }) => {
         seed
       });
       setGenerationResult(res?.data || res);
-    } catch (err) {
+    } catch {
       setGenerationResult(null);
     } finally {
       setIsRunning(false);

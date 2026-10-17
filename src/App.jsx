@@ -1,12 +1,15 @@
-import React from 'react';
+import { lazy, Suspense } from 'react';
+import { ErrorBoundary } from './components/ui/ErrorBoundary.jsx';
+import { RouteAnnouncer } from './components/navigation/RouteAnnouncer.jsx';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom';
 
 // Providers
-import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import { AuthProvider } from "./context/AuthContext.jsx";
+import { useAuth } from "./context/useAuth.js";
 import { NotificationProvider } from './context/NotificationContext.jsx';
 import { BookingProvider } from './context/BookingContext.jsx';
 import { UIProvider } from './context/UIContext.jsx';
-import { SimulationProvider } from './context/SimulationContext.jsx';
+
 
 // Core Navigation & Layout Shell
 import { Navbar } from './components/navigation/Navbar.jsx';
@@ -19,28 +22,30 @@ import { SessionExpiredModal } from './features/auth/components/SessionExpiredMo
 import { ProtectedRoute } from './features/auth/components/ProtectedRoute.jsx';
 
 // Passenger Portal Pages
-import { HomePage } from './features/home/HomePage.jsx';
-import { SearchResultsPage } from './features/search/SearchResultsPage.jsx';
-import { BookingFlowPage } from './features/booking/BookingFlowPage.jsx';
-import { ConfirmationPage } from './features/trips/ConfirmationPage.jsx';
-import { MyTripsPage } from './features/trips/MyTripsPage.jsx';
-import { PNRStatusTracker } from './features/trips/PNRStatusTracker.jsx';
-import { ProfilePage } from './features/account/ProfilePage.jsx';
-import { HelpCenterPage } from './features/support/HelpCenterPage.jsx';
-import { AIAssistantPage } from './features/ai/AIAssistantPage.jsx';
-import { NotFoundPage } from './features/common/NotFoundPage.jsx';
+const HomePage = lazy(() => import('./features/home/HomePage.jsx').then(module => ({ default: module.HomePage })));
+const SearchResultsPage = lazy(() => import('./features/search/SearchResultsPage.jsx').then(module => ({ default: module.SearchResultsPage })));
+const BookingFlowPage = lazy(() => import('./features/booking/BookingFlowPage.jsx').then(module => ({ default: module.BookingFlowPage })));
+const ConfirmationPage = lazy(() => import('./features/trips/ConfirmationPage.jsx').then(module => ({ default: module.ConfirmationPage })));
+const MyTripsPage = lazy(() => import('./features/trips/MyTripsPage.jsx').then(module => ({ default: module.MyTripsPage })));
+const PNRStatusTracker = lazy(() => import('./features/trips/PNRStatusTracker.jsx').then(module => ({ default: module.PNRStatusTracker })));
+const ProfilePage = lazy(() => import('./features/account/ProfilePage.jsx').then(module => ({ default: module.ProfilePage })));
+const HelpCenterPage = lazy(() => import('./features/support/HelpCenterPage.jsx').then(module => ({ default: module.HelpCenterPage })));
+const AIAssistantPage = lazy(() => import('./features/ai/AIAssistantPage.jsx').then(module => ({ default: module.AIAssistantPage })));
+const NotFoundPage = lazy(() => import('./features/common/NotFoundPage.jsx').then(module => ({ default: module.NotFoundPage })));
+const PaymentCheckoutPage = lazy(() => import('./features/payment/pages/PaymentCheckoutPage.jsx').then(module => ({ default: module.PaymentCheckoutPage })));
+const PaymentProcessingPage = lazy(() => import('./features/payment/pages/PaymentProcessingPage.jsx').then(module => ({ default: module.PaymentProcessingPage })));
 
 // Operations & Mission Control
-import { OperationsDashboardPage } from './features/operations/OperationsDashboardPage.jsx';
+const OperationsDashboardPage = lazy(() => import('./features/operations/OperationsDashboardPage.jsx').then(module => ({ default: module.OperationsDashboardPage })));
 
 // Auth Pages
-import { LoginPage } from './features/auth/pages/LoginPage.jsx';
-import { RegisterPage } from './features/auth/pages/RegisterPage.jsx';
-import { ForgotPasswordPage } from './features/auth/pages/ForgotPasswordPage.jsx';
-import { ResetPasswordPage } from './features/auth/pages/ResetPasswordPage.jsx';
-import { VerifyEmailPage } from './features/auth/pages/VerifyEmailPage.jsx';
-import { MfaChallengePage } from './features/auth/pages/MfaChallengePage.jsx';
-import { ActiveSessionsPage } from './features/auth/pages/ActiveSessionsPage.jsx';
+const LoginPage = lazy(() => import('./features/auth/pages/LoginPage.jsx').then(module => ({ default: module.LoginPage })));
+const RegisterPage = lazy(() => import('./features/auth/pages/RegisterPage.jsx').then(module => ({ default: module.RegisterPage })));
+const ForgotPasswordPage = lazy(() => import('./features/auth/pages/ForgotPasswordPage.jsx').then(module => ({ default: module.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import('./features/auth/pages/ResetPasswordPage.jsx').then(module => ({ default: module.ResetPasswordPage })));
+const VerifyEmailPage = lazy(() => import('./features/auth/pages/VerifyEmailPage.jsx').then(module => ({ default: module.VerifyEmailPage })));
+const MfaChallengePage = lazy(() => import('./features/auth/pages/MfaChallengePage.jsx').then(module => ({ default: module.MfaChallengePage })));
+const ActiveSessionsPage = lazy(() => import('./features/auth/pages/ActiveSessionsPage.jsx').then(module => ({ default: module.ActiveSessionsPage })));
 
 /**
  * Passenger Layout Shell
@@ -49,7 +54,7 @@ import { ActiveSessionsPage } from './features/auth/pages/ActiveSessionsPage.jsx
 const PassengerLayout = () => {
   const location = useLocation();
   const { isSessionExpiredModalOpen, setIsSessionExpiredModalOpen } = useAuth();
-  
+
   const isAICopilotView = location.pathname === '/ai-support';
 
   return (
@@ -57,11 +62,12 @@ const PassengerLayout = () => {
       isAICopilotView ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'
     }`}>
       {/* Top Main Navigation */}
+      <a href="#main-content" className="rc-skip-link">Skip to main content</a>
       <Navbar />
 
       {/* Main Content Area based on Active Route */}
-      <main className={`flex-1 min-h-0 flex flex-col ${
-        isAICopilotView ? 'overflow-hidden' : 'pb-16 md:pb-0 overflow-y-auto'
+      <main id="main-content" tabIndex={-1} className={`flex-1 min-h-0 flex flex-col ${
+        isAICopilotView ? 'overflow-hidden' : 'pb-24 lg:pb-0'
       }`}>
         <div className={`flex-1 min-h-0 flex flex-col ${isAICopilotView ? 'h-full overflow-hidden' : ''}`}>
           <Outlet />
@@ -71,10 +77,9 @@ const PassengerLayout = () => {
         {!isAICopilotView && <Footer />}
       </main>
 
-      {/* Global Drawers, Floating Action Buttons & Toasts */}
+      {/* Global Drawers, Floating Action Buttons */}
       <NotificationDrawer />
       <FloatingAICopilotButton />
-      <ToastContainer />
       <SessionExpiredModal
         isOpen={isSessionExpiredModalOpen}
         onClose={() => setIsSessionExpiredModalOpen(false)}
@@ -93,7 +98,6 @@ const AuthLayoutWrapper = () => {
   return (
     <div className="min-h-screen bg-[#060B13] flex flex-col">
       <Outlet />
-      <ToastContainer />
     </div>
   );
 };
@@ -117,13 +121,13 @@ const MainAppContent = () => {
         <Route path="/mfa-challenge" element={<MfaChallengePage />} />
 
         {/* Protected Active Sessions & Security */}
-        <Route 
-          path="/active-sessions" 
+        <Route
+          path="/active-sessions"
           element={
             <ProtectedRoute>
               <ActiveSessionsPage />
             </ProtectedRoute>
-          } 
+          }
         />
         <Route path="/sessions" element={<Navigate to="/active-sessions" replace />} />
         <Route path="/security" element={<Navigate to="/active-sessions" replace />} />
@@ -131,21 +135,21 @@ const MainAppContent = () => {
       </Route>
 
       {/* Railway Operations & Simulation Mission Control (RBAC Staff & Admin only) */}
-      <Route 
-        path="/operations" 
+      <Route
+        path="/operations"
         element={
           <ProtectedRoute requiresOpsAccess>
             <OperationsDashboardPage />
           </ProtectedRoute>
-        } 
+        }
       />
-      <Route 
-        path="/operations/:tabSlug" 
+      <Route
+        path="/operations/:tabSlug"
         element={
           <ProtectedRoute requiresOpsAccess>
             <OperationsDashboardPage />
           </ProtectedRoute>
-        } 
+        }
       />
       {/* Admin & Operations Route Aliases */}
       <Route path="/admin" element={<Navigate to="/operations" replace />} />
@@ -155,7 +159,7 @@ const MainAppContent = () => {
       <Route path="/control-room" element={<Navigate to="/operations" replace />} />
       <Route path="/mission-control" element={<Navigate to="/operations" replace />} />
       <Route path="/dashboard" element={<Navigate to="/operations" replace />} />
-      <Route path="/simulation" element={<Navigate to="/operations/simulation" replace />} />
+      <Route path="/simulation" element={<Navigate to="/operations/sim-control" replace />} />
 
       {/* Main Passenger Portal Layout & Routes */}
       <Route element={<PassengerLayout />}>
@@ -163,45 +167,71 @@ const MainAppContent = () => {
         <Route path="/home" element={<Navigate to="/" replace />} />
 
         {/* Protected Train Search & Results */}
-        <Route 
-          path="/search" 
+        <Route
+          path="/search"
           element={
             <ProtectedRoute>
               <SearchResultsPage />
             </ProtectedRoute>
-          } 
+          }
         />
 
         {/* Protected Booking Flow & Ticket Confirmation */}
-        <Route 
-          path="/booking" 
+        <Route
+          path="/booking"
           element={
             <ProtectedRoute>
               <BookingFlowPage />
             </ProtectedRoute>
-          } 
+          }
         />
-        <Route path="/checkout" element={<Navigate to="/booking" replace />} />
-        <Route path="/payment" element={<Navigate to="/booking" replace />} />
+        <Route
+          path="/booking/payment"
+          element={
+            <ProtectedRoute>
+              <PaymentCheckoutPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/checkout" element={<Navigate to="/booking/payment" replace />} />
+        <Route path="/payment" element={<Navigate to="/booking/payment" replace />} />
         <Route path="/passenger-details" element={<Navigate to="/booking" replace />} />
 
-        <Route 
-          path="/confirmation" 
+        {/* Reload-Safe Payment Processing & Verification Routes */}
+        <Route
+          path="/payments/:transactionId/processing"
+          element={
+            <ProtectedRoute>
+              <PaymentProcessingPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/payments/:transactionId/status"
+          element={
+            <ProtectedRoute>
+              <PaymentProcessingPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/confirmation"
           element={
             <ProtectedRoute>
               <ConfirmationPage />
             </ProtectedRoute>
-          } 
+          }
         />
 
         {/* Protected Passenger Trips & Tickets */}
-        <Route 
-          path="/trips" 
+        <Route
+          path="/trips"
           element={
             <ProtectedRoute>
               <MyTripsPage />
             </ProtectedRoute>
-          } 
+          }
         />
         <Route path="/my-trips" element={<Navigate to="/trips" replace />} />
         <Route path="/tickets" element={<Navigate to="/trips" replace />} />
@@ -211,13 +241,13 @@ const MainAppContent = () => {
         <Route path="/history" element={<Navigate to="/trips" replace />} />
 
         {/* Protected Passenger Profile & Account */}
-        <Route 
-          path="/account" 
+        <Route
+          path="/account"
           element={
             <ProtectedRoute>
               <ProfilePage />
             </ProtectedRoute>
-          } 
+          }
         />
         <Route path="/profile" element={<Navigate to="/account" replace />} />
         <Route path="/my-account" element={<Navigate to="/account" replace />} />
@@ -226,26 +256,26 @@ const MainAppContent = () => {
         <Route path="/kyc" element={<Navigate to="/account" replace />} />
 
         {/* Protected PNR Tracker */}
-        <Route 
-          path="/pnr-status" 
+        <Route
+          path="/pnr-status"
           element={
             <ProtectedRoute>
               <PNRStatusTracker />
             </ProtectedRoute>
-          } 
+          }
         />
         <Route path="/pnr" element={<Navigate to="/pnr-status" replace />} />
         <Route path="/pnr-tracker" element={<Navigate to="/pnr-status" replace />} />
         <Route path="/track" element={<Navigate to="/pnr-status" replace />} />
 
         {/* Protected AI Support Assistant (Canonical path: /ai-support) */}
-        <Route 
-          path="/ai-support" 
+        <Route
+          path="/ai-support"
           element={
             <ProtectedRoute>
               <AIAssistantPage />
             </ProtectedRoute>
-          } 
+          }
         />
         <Route path="/ai-copilot" element={<Navigate to="/ai-support" replace />} />
         <Route path="/copilot" element={<Navigate to="/ai-support" replace />} />
@@ -274,9 +304,11 @@ export function App() {
         <NotificationProvider>
           <BookingProvider>
             <UIProvider>
-              <SimulationProvider>
-                <MainAppContent />
-              </SimulationProvider>
+
+                <RouteAnnouncer />
+                <ErrorBoundary><Suspense fallback={<div role="status" className="min-h-[60vh] flex items-center justify-center text-slate-500">Loading your workspace…</div>}><MainAppContent /></Suspense></ErrorBoundary>
+                <ToastContainer />
+
             </UIProvider>
           </BookingProvider>
         </NotificationProvider>

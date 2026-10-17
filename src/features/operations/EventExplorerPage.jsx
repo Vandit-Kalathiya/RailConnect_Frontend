@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
-import { Activity, Search, Filter, ArrowUpDown } from 'lucide-react';
+import { useState } from "react";
+import { Activity, Search } from "lucide-react";
 
 export const EventExplorerPage = () => {
   const [search, setSearch] = useState('');
   const [eventTypeFilter, setEventTypeFilter] = useState('ALL');
-  const [events, setEvents] = useState([]);
+  const [events] = useState([]);
 
   const filteredEvents = events.filter((e) => {
     const matchesSearch =

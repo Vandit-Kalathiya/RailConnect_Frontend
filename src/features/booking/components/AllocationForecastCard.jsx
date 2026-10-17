@@ -1,22 +1,11 @@
-import React, { useEffect } from 'react';
-import { useBooking } from '../../../context/BookingContext.jsx';
-import { 
-  Sparkles, 
-  ShieldCheck, 
-  Users, 
-  Layers, 
-  CheckCircle2, 
-  Cpu, 
-  Info,
-  Clock
-} from 'lucide-react';
+import { useEffect } from "react";
+import { useBooking } from "../../../context/useBooking.js";
+import { Sparkles, CheckCircle2, Cpu, Info } from "lucide-react";
 
 export const AllocationForecastCard = () => {
   const {
     allocationPreview,
-    isLoadingPreview,
     fetchAllocationPreview,
-    selectedTrain,
     selectedClass,
     passengers,
     groupPreferences

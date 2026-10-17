@@ -1,35 +1,20 @@
-import React, { useState } from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
-import { 
-  PlaySquare, 
-  Play, 
-  Pause, 
-  Square, 
-  RotateCcw, 
-  Gauge, 
-  Clock, 
-  Sparkles, 
-  Plus, 
-  ShieldAlert, 
-  Cpu, 
-  CheckCircle2,
-  Server
-} from 'lucide-react';
+import { useState } from "react";
+import { useSimulation } from "../../context/useSimulation.js";
+import { PlaySquare, Play, Pause, Square, RotateCcw, Plus, ShieldAlert } from "lucide-react";
 
 export const SimulationControlPage = () => {
-  const { 
-    activeSimulation, 
-    simulationsList, 
-    simStatus, 
-    speedFactor, 
-    clockTime, 
-    startSimulation, 
-    pauseSimulation, 
-    resumeSimulation, 
-    stopSimulation, 
-    setSpeed, 
-    switchSimulation, 
-    createSimulation 
+  const {
+    activeSimulation,
+    simulationsList,
+    simStatus,
+    speedFactor,
+    startSimulation,
+    pauseSimulation,
+    resumeSimulation,
+    stopSimulation,
+    setSpeed,
+    switchSimulation,
+    createSimulation
   } = useSimulation();
 
   const [isCreatingSim, setIsCreatingSim] = useState(false);

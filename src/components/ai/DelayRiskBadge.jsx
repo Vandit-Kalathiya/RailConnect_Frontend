@@ -1,4 +1,4 @@
-import React from 'react';
+
 import { ShieldCheck, AlertTriangle, AlertOctagon } from 'lucide-react';
 
 const RISK_CONFIG = {

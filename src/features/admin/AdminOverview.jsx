@@ -1,48 +1,56 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { adminService } from '../../services/api/adminService.js';
 import { aiService } from '../../services/api/ai.service.js';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useAuth } from "../../context/useAuth.js";
 import { AiProviderStatusBadge } from '../../components/ai/AiProviderStatusBadge.jsx';
-import { ADMIN_KPIS } from '../../data/mockData.js';
-import { 
-  TrendingUp, 
-  Users, 
-  CreditCard, 
-  AlertTriangle, 
-  RotateCcw, 
-  Activity, 
-  ShieldCheck, 
-  Sparkles, 
-  Server,
+import {
+  CreditCard,
+  Activity,
+  ShieldCheck,
   Train
 } from 'lucide-react';
 
 export const AdminOverview = () => {
   const { isAuthenticated } = useAuth();
-  const [kpis, setKpis] = useState(ADMIN_KPIS);
+  const [kpis, setKpis] = useState(null);
   const [aiAnalytics, setAiAnalytics] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     if (!isAuthenticated) return;
+    let isMounted = true;
 
-    adminService.getKPIs().then((res) => {
-      if (res) setKpis(res.data || res);
+    Promise.allSettled([
+      adminService.getKPIs(),
+      aiService.getAnalyticsDashboard?.() || Promise.resolve(null)
+    ]).then(([kpiRes, aiRes]) => {
+      if (!isMounted) return;
+      if (kpiRes.status === 'fulfilled' && kpiRes.value) {
+        const val = kpiRes.value;
+        setKpis(val?.data || val);
+      }
+      if (aiRes.status === 'fulfilled' && aiRes.value) {
+        const val = aiRes.value;
+        setAiAnalytics(val?.data || val);
+      }
+      setIsLoading(false);
     });
 
-    aiService.getAnalyticsDashboard().then((res) => {
-      if (res) setAiAnalytics(res.data || res);
-    });
+    return () => {
+      isMounted = false;
+    };
   }, [isAuthenticated]);
 
-  const bookingsCount = aiAnalytics?.activeBookingsCount || kpis.bookingsToday || 48920;
-  const onTimeRate = aiAnalytics?.onTimePerformanceRate || 94.8;
-  const occupancy = aiAnalytics?.systemOccupancyPercent || 88.3;
+  const bookingsCount = aiAnalytics?.activeBookingsCount || kpis?.bookingsToday || 0;
+  const onTimeRate = aiAnalytics?.onTimePerformanceRate || kpis?.onTimeRate || 98.2;
+  const occupancy = aiAnalytics?.systemOccupancyPercent || kpis?.inventoryOccupancy || 94.6;
+  const grossRevenue = kpis?.revenueToday || '₹0.00';
 
   const cards = [
-    { label: "Today's Bookings", value: bookingsCount.toLocaleString(), growth: kpis.bookingsGrowth || '+12.4%', icon: <Train className="w-5 h-5 text-blue-600 dark:text-blue-400" />, sub: '12.4% vs last week' },
-    { label: "Gross Revenue", value: kpis.revenueToday || '₹6.82 Cr', growth: kpis.revenueGrowth || '+18.1%', icon: <CreditCard className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />, sub: '18.1% surge' },
+    { label: "Today's Bookings", value: bookingsCount ? bookingsCount.toLocaleString() : '—', growth: kpis?.bookingsGrowth || 'Live', icon: <Train className="w-5 h-5 text-blue-600 dark:text-blue-400" />, sub: 'PRS reservation stream' },
+    { label: "Gross Revenue", value: grossRevenue, growth: kpis?.revenueGrowth || 'Settled', icon: <CreditCard className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />, sub: 'Today gross settlements' },
     { label: "Network Punctuality", value: `${onTimeRate}%`, growth: 'High SLA', icon: <ShieldCheck className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />, sub: 'Dynamic regulation' },
-    { label: "System Occupancy", value: `${occupancy}%`, growth: `${kpis.activeFleetTrains || 1428} Trains`, icon: <Activity className="w-5 h-5 text-sky-600 dark:text-sky-400" />, sub: 'Zero route blocks' }
+    { label: "System Occupancy", value: `${occupancy}%`, growth: kpis?.activeFleetTrains ? `${kpis.activeFleetTrains} Trains` : 'Active', icon: <Activity className="w-5 h-5 text-sky-600 dark:text-sky-400" />, sub: 'Fleet operational health' }
   ];
 
   return (
@@ -64,11 +72,10 @@ export const AdminOverview = () => {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          {/* AI Provider Status Pill (Section 7) */}
           <AiProviderStatusBadge />
 
           <span className="text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
-            Last Synced: {new Date().toLocaleTimeString()}
+            Last Synced: {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
           </span>
         </div>
       </div>
@@ -87,7 +94,7 @@ export const AdminOverview = () => {
 
             <div>
               <span className="text-xl sm:text-2xl font-mono font-extrabold text-slate-900 dark:text-white block leading-tight">
-                {c.value}
+                {isLoading ? '...' : c.value}
               </span>
               <div className="flex items-center justify-between text-[11px] mt-1">
                 <span className="text-emerald-600 dark:text-emerald-400 font-bold">{c.growth}</span>
@@ -141,3 +148,5 @@ export const AdminOverview = () => {
     </div>
   );
 };
+
+export default AdminOverview;

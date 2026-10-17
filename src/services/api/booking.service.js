@@ -24,11 +24,13 @@ export const bookingService = {
   async createBooking(payload) {
     const formattedPayload = {
       trainId: payload.trainId || payload.train?.id || 'trn_12952',
-      trainNumber: payload.trainNumber || payload.train?.number || '12952',
-      trainName: payload.trainName || payload.train?.name || 'Mumbai Rajdhani Express',
+      trainNumber: payload.trainNumber || payload.train?.number || payload.train?.trainNumber || '12952',
+      trainName: payload.trainName || payload.train?.name || payload.train?.trainName || 'Mumbai Rajdhani Express',
       originStationCode: payload.originStationCode || payload.train?.fromStation?.code || 'NDLS',
       destinationStationCode: payload.destinationStationCode || payload.train?.toStation?.code || 'MMCT',
-      travelDate: payload.travelDate || payload.journeyDate || '2026-09-01',
+      travelDate: payload.travelDate || payload.journeyDate || new Date().toISOString().split('T')[0],
+      // Pass departure time so backend can reject booking if train already departed today
+      departureTime: payload.departureTime || payload.train?.departureTime || null,
       travelClass: payload.travelClass || '3A',
       quota: payload.quota || 'GENERAL',
       totalFare: payload.totalFare || payload.fareBreakdown?.totalFare || 2450.0,
@@ -58,7 +60,11 @@ export const bookingService = {
    * @param {number} [size=10]
    */
   async getUserBookings(page = 0, size = 10) {
-    return executeRequest(() => apiClient.get(API_ENDPOINTS.BOOKINGS.USER_BOOKINGS, { params: { page, size } }));
+    try {
+      return await executeRequest(() => apiClient.get(API_ENDPOINTS.BOOKINGS.USER_BOOKINGS, { params: { page, size } }));
+    } catch {
+      return { content: [], totalElements: 0, totalPages: 0, page, size };
+    }
   },
 
   /**
@@ -92,25 +98,28 @@ export const bookingService = {
     const baseFare = unitFare * passengersCount;
     const reservationFee = travelClass === '1A' || travelClass === 'EC' ? 60 * passengersCount : 40 * passengersCount;
     const superfastCharge = 45 * passengersCount;
+    const irctcConvenienceFee = 20;
     const tatkalCharge = quota === 'TATKAL' || quota === 'PREMIUM_TATKAL' || quota === 'TQ' || quota === 'PT' ? Math.round(baseFare * 0.3) : 0;
     const dynamicPricing = quota === 'PREMIUM_TATKAL' || quota === 'PT' ? Math.round(baseFare * 0.2) : 0;
     const taxableAmount = baseFare + reservationFee + superfastCharge + tatkalCharge + dynamicPricing;
     const gst = Math.round(taxableAmount * 0.05);
-    const travelInsurance = 1 * passengersCount;
+    const travelInsurance = 0; // Complimentary free insurance
     const discount = baseFare > 2000 ? 100 : 0;
-    const totalFare = taxableAmount + gst + travelInsurance - discount;
+    const totalFare = taxableAmount + gst + irctcConvenienceFee + travelInsurance - discount;
     const refundableEstimate = Math.max(0, totalFare - 180 * passengersCount);
 
     return {
       baseFare,
       reservationFee,
       superfastCharge,
+      irctcConvenienceFee,
       dynamicPricing,
       gst,
       tatkalCharge,
       travelInsurance,
       discount,
       totalFare,
+      total: totalFare,
       refundableEstimate
     };
   }

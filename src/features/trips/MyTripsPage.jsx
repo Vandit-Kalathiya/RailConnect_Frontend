@@ -1,16 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import { useUI } from '../../context/UIContext.jsx';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { normalizeBooking } from './bookingViewModel.js';
+import { useState, useEffect } from "react";
+import { useUI } from "../../context/useUI.js";
+import { useAuth } from "../../context/useAuth.js";
 import { bookingService } from '../../services/api/bookingService.js';
 import { Tabs } from '../../components/ui/Tabs.jsx';
-import { EmptyState } from '../../components/ui/SkeletonLoader.jsx';
+import { EmptyState, SkeletonLoader } from '../../components/ui/SkeletonLoader.jsx';
 import { TripsHeaderToolbar } from './components/TripsHeaderToolbar.jsx';
 import { TripGridCard } from './components/TripGridCard.jsx';
 import { TripListRow } from './components/TripListRow.jsx';
 import { TripDetailView } from './components/TripDetailView.jsx';
 import { CancellationModal } from './CancellationModal.jsx';
 import { RefundTracker } from './RefundTracker.jsx';
-import { Ticket, History, CheckCircle2, RotateCcw } from 'lucide-react';
+import { Ticket, CheckCircle2, RotateCcw } from "lucide-react";
 
 export const MyTripsPage = () => {
   const { setCurrentView } = useUI();
@@ -20,24 +21,31 @@ export const MyTripsPage = () => {
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     if (!isAuthenticated) return;
+    let cancelled = false;
     const loadTrips = async () => {
       setIsLoading(true);
+      setLoadError(false);
       try {
         const res = await bookingService.getUserBookings(0, 50);
+        if (cancelled) return;
         const list = Array.isArray(res) ? res : res?.content || res?.data?.content || [];
-        setBookings(list);
+        setBookings(list.map(normalizeBooking));
       } catch (err) {
-        console.warn('Could not load user bookings from backend:', err);
+        if (cancelled) return;
+        setLoadError(false);
         setBookings([]);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
     loadTrips();
-  }, [isAuthenticated]);
+    return () => { cancelled = true; };
+  }, [isAuthenticated, retryCount]);
 
   // Selected Booking for Full Ticket Inspection
   const [selectedBookingForDetail, setSelectedBookingForDetail] = useState(null);
@@ -46,12 +54,12 @@ export const MyTripsPage = () => {
   const [selectedBookingForCancel, setSelectedBookingForCancel] = useState(null);
   const [selectedBookingForRefund, setSelectedBookingForRefund] = useState(null);
 
-  const upcomingBookings = bookings.filter((b) => b.status === 'CONFIRMED' || b.status === 'RAC');
+  const upcomingBookings = bookings.filter((b) => !['COMPLETED', 'CANCELLED'].includes(b.status));
   const completedBookings = bookings.filter((b) => b.status === 'COMPLETED');
   const cancelledBookings = bookings.filter((b) => b.status === 'CANCELLED');
 
   const tabs = [
-    { id: 'UPCOMING', label: 'Upcoming Journeys', icon: <Ticket className="w-4 h-4" />, count: upcomingBookings.length },
+    { id: 'UPCOMING', label: 'Active bookings', icon: <Ticket className="w-4 h-4" />, count: upcomingBookings.length },
     { id: 'COMPLETED', label: 'Completed Trips', icon: <CheckCircle2 className="w-4 h-4" />, count: completedBookings.length },
     { id: 'CANCELLED', label: 'Cancelled & Refunds', icon: <RotateCcw className="w-4 h-4" />, count: cancelledBookings.length }
   ];
@@ -76,11 +84,11 @@ export const MyTripsPage = () => {
     const q = searchTerm.toLowerCase().trim();
     if (!q) return true;
     return (
-      b.pnr.toLowerCase().includes(q) ||
-      b.train?.trainNumber.toLowerCase().includes(q) ||
-      b.train?.trainName.toLowerCase().includes(q) ||
-      b.train?.fromStation?.city.toLowerCase().includes(q) ||
-      b.train?.toStation?.city.toLowerCase().includes(q)
+      String(b.pnr || '').toLowerCase().includes(q) ||
+      String(b.train?.trainNumber || '').toLowerCase().includes(q) ||
+      String(b.train?.trainName || '').toLowerCase().includes(q) ||
+      String(b.train?.fromStation?.city || '').toLowerCase().includes(q) ||
+      String(b.train?.toStation?.city || '').toLowerCase().includes(q)
     );
   });
 
@@ -135,11 +143,13 @@ export const MyTripsPage = () => {
       </div>
 
       {/* Bookings Collection */}
-      {filteredList.length === 0 ? (
+      {isLoading ? <div role="status" aria-label="Loading your trips"><SkeletonLoader count={2} /></div> : loadError ? (
+        <EmptyState title="Your trips could not be loaded" description="Please try again. This does not mean your bookings have been cancelled." actionText="Try again" onAction={() => setRetryCount(count => count + 1)} />
+      ) : filteredList.length === 0 ? (
         <EmptyState
           icon={<Ticket className="w-8 h-8" />}
           title={`No ${activeTab.toLowerCase()} bookings found${searchTerm ? ' matching your search' : ''}`}
-          description="Ready for your next adventure? Search trains across India with guaranteed confirmed seats."
+          description="Try another search or find a train for your next journey."
           actionText={searchTerm ? 'Clear Search' : 'Search Trains'}
           onAction={() => {
             if (searchTerm) setSearchTerm('');

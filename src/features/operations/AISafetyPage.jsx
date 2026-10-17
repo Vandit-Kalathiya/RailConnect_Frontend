@@ -1,6 +1,6 @@
-import React from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
-import { ShieldAlert, ShieldCheck, CheckCircle2, AlertTriangle, ArrowLeft, Sliders, Lock } from 'lucide-react';
+
+import { useSimulation } from "../../context/useSimulation.js";
+import { ShieldAlert, ShieldCheck, ArrowLeft } from "lucide-react";
 
 export const AISafetyPage = ({ onNavigateTab }) => {
   const { aiSafeMode, toggleAISafeMode } = useSimulation();

@@ -1,19 +1,8 @@
-import React, { useState } from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
+import { useState } from "react";
+import { useSimulation } from "../../context/useSimulation.js";
 import { TrainStateBadge, DelayBadge, PriorityBadge } from '../../components/common/StatusBadges.jsx';
 import { DispatchActionModal } from '../../components/dialogs/DispatchActionModal.jsx';
-import { 
-  Train, 
-  Search, 
-  Filter, 
-  ArrowUpDown, 
-  Sliders, 
-  Eye, 
-  PlayCircle, 
-  PauseCircle,
-  Clock,
-  Layers
-} from 'lucide-react';
+import { Train, Search, ArrowUpDown, Sliders, Eye, PlayCircle, PauseCircle } from "lucide-react";
 
 export const TrainMonitoringPage = ({ onNavigateTab, onSelectTrain }) => {
   const { activeTrains, setSelectedTrain } = useSimulation();

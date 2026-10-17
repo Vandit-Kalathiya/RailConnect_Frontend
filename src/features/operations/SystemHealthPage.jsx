@@ -1,6 +1,6 @@
-import React from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
-import { Server, CheckCircle2, Activity, Database, Radio, Layers, Bot } from 'lucide-react';
+
+import { useSimulation } from "../../context/useSimulation.js";
+import { Server } from "lucide-react";
 import { AiProviderStatusBadge } from '../../components/ai/AiProviderStatusBadge.jsx';
 
 export const SystemHealthPage = () => {

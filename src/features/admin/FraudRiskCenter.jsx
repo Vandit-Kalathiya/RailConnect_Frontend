@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 import { adminService } from '../../services/api/adminService.js';
-import { useNotification } from '../../context/NotificationContext.jsx';
-import { Button } from '../../components/ui/Button.jsx';
-import { ShieldAlert, ShieldCheck, AlertTriangle, Eye, Ban, Check } from 'lucide-react';
+import { useNotification } from "../../context/useNotification.js";
+import { ShieldCheck, Ban, Check } from "lucide-react";
 
 export const FraudRiskCenter = () => {
   const { showToast } = useNotification();

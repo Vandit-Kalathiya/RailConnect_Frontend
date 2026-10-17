@@ -1,12 +1,12 @@
 /**
  * Production-Grade Notification Content Sanitizer & Parser
- * 
- * Handles both plain text notifications and full HTML email templates 
+ *
+ * Handles both plain text notifications and full HTML email templates
  * (e.g., LOGIN_SUCCEEDED, EMAIL_VERIFICATION, PASSWORD_RESET, BOOKING_CONFIRMATION, PAYMENT_RECEIPT)
  * dispatched from backend `NotificationTemplateEngine.java`.
  */
 
-export function parseNotificationContent(rawMessage, title = '', metadata = null) {
+export function parseNotificationContent(rawMessage, title = '') {
   if (!rawMessage || typeof rawMessage !== 'string') {
     return {
       cleanMessage: '',
@@ -18,10 +18,10 @@ export function parseNotificationContent(rawMessage, title = '', metadata = null
 
   const raw = rawMessage.trim();
   const lowerTitle = (title || '').toLowerCase();
-  const isHtml = raw.includes('<!DOCTYPE') || 
-                 raw.includes('<html') || 
-                 raw.includes('<head') || 
-                 raw.includes('<body') || 
+  const isHtml = raw.includes('<!DOCTYPE') ||
+                 raw.includes('<html') ||
+                 raw.includes('<head') ||
+                 raw.includes('<body') ||
                  /<[a-z][\s\S]*>/i.test(raw);
 
   if (!isHtml) {
@@ -40,7 +40,7 @@ export function parseNotificationContent(rawMessage, title = '', metadata = null
 
   try {
     // 1. Extract verification or action token using Regex from raw HTML
-    const tokenMatch = raw.match(/token=([a-zA-Z0-9_\-\.]+)/i);
+    const tokenMatch = raw.match(/token=([a-zA-Z0-9_.-]+)/i);
     if (tokenMatch && tokenMatch[1]) {
       extractedToken = tokenMatch[1];
     }
@@ -144,7 +144,7 @@ export function parseNotificationContent(rawMessage, title = '', metadata = null
         .replace(/&amp;/g, '&')
         .replace(/\s+/g, ' ')
         .trim();
-      
+
       // Clean slogans
       cleanText = cleanText
         .replace(/Journeys, Simplified/gi, '')

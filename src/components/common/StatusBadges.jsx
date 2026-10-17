@@ -1,4 +1,4 @@
-import React from 'react';
+
 
 export const TrainStateBadge = ({ state }) => {
   const getStyle = (s) => {
@@ -80,8 +80,8 @@ export const DelayBadge = ({ minutes }) => {
   }
   return (
     <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border ${
-      m > 15 
-        ? 'bg-rose-950/80 text-rose-300 border-rose-700' 
+      m > 15
+        ? 'bg-rose-950/80 text-rose-300 border-rose-700'
         : 'bg-amber-950/80 text-amber-300 border-amber-700'
     }`}>
       +{m}m

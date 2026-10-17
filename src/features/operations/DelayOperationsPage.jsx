@@ -1,16 +1,7 @@
-import React, { useState } from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
+import { useState } from "react";
+import { useSimulation } from "../../context/useSimulation.js";
 import { DelayBadge, PriorityBadge } from '../../components/common/StatusBadges.jsx';
-import { DispatchActionModal } from '../../components/dialogs/DispatchActionModal.jsx';
-import { 
-  TrendingDown, 
-  Clock, 
-  AlertTriangle, 
-  Play, 
-  Sliders, 
-  Activity,
-  Train
-} from 'lucide-react';
+import { TrendingDown, Clock, Play, Activity } from "lucide-react";
 
 export const DelayOperationsPage = ({ onNavigateTab, onSelectTrain }) => {
   const { activeTrains, injectDelay, setSelectedTrain } = useSimulation();

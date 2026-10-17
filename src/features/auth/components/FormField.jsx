@@ -1,8 +1,8 @@
-import React from 'react';
+import { useId } from 'react';
 import { AlertCircle } from 'lucide-react';
 
 export const FormField = ({
-  id,
+  id: providedId,
   label,
   type = 'text',
   value,
@@ -19,6 +19,8 @@ export const FormField = ({
   helperText,
   rightElement
 }) => {
+  const generatedId = useId();
+  const id = providedId || generatedId;
   const errorId = id ? `${id}-error` : undefined;
   const helperId = id ? `${id}-helper` : undefined;
 
@@ -54,7 +56,7 @@ export const FormField = ({
           maxLength={maxLength}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : helperText ? helperId : undefined}
-          className={`w-full bg-slate-900/90 border rounded-xl py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none transition-all ${
+          className={`w-full bg-slate-900/90 border rounded-xl min-h-11 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none transition-all ${
             Icon ? 'pl-10' : 'pl-3.5'
           } pr-3.5 ${
             error

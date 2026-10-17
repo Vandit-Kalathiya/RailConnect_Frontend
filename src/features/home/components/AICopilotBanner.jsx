@@ -1,6 +1,6 @@
-import React from 'react';
-import { Bot, Sparkles, ArrowRight, Lightbulb, MessageSquare } from 'lucide-react';
-import { useUI } from '../../../context/UIContext.jsx';
+
+import { Sparkles, ArrowRight, Lightbulb } from "lucide-react";
+import { useUI } from "../../../context/useUI.js";
 import { Button } from '../../../components/ui/Button.jsx';
 
 export const AICopilotBanner = () => {

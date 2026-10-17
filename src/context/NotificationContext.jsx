@@ -1,58 +1,23 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { formatNotificationItem } from './notificationModel.js';
+import { NotificationContext } from './useNotification.js';
+import { useState, useEffect, useCallback } from "react";
 import { notificationService } from '../services/api/notification.service.js';
 import { wsChannels } from '../services/websocket/wsChannels.js';
 import { wsService } from '../services/websocket/stompClient.js';
-import { useAuth } from './AuthContext.jsx';
-import { parseNotificationContent } from '../utils/notificationParser.js';
+import { useAuth } from "./useAuth.js";
 
 import { toast } from '../utils/toast.js';
 
-const NotificationContext = createContext(null);
 
 // Helper to normalize and sanitize raw notification payloads from REST/WebSocket/Email templates
-export const formatNotificationItem = (item) => {
-  if (!item || (typeof item !== 'object')) return null;
 
-  let timeStr = item.timestamp;
-  if (!timeStr && item.createdAt) {
-    try {
-      const diffMs = Date.now() - new Date(item.createdAt).getTime();
-      const diffMins = Math.floor(diffMs / 60000);
-      if (diffMins < 1) timeStr = 'Just now';
-      else if (diffMins < 60) timeStr = `${diffMins} min${diffMins > 1 ? 's' : ''} ago`;
-      else if (diffMins < 1440) timeStr = `${Math.floor(diffMins / 60)} hr${Math.floor(diffMins / 60) > 1 ? 's' : ''} ago`;
-      else timeStr = new Date(item.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' });
-    } catch {
-      timeStr = 'Recent';
-    }
-  }
 
-  const title = (item.title || item.subject || 'Travel Update').trim();
-  const rawBody = item.content || item.message || item.body || '';
+export function NotificationProvider({ children }) {
+  const { user, isAuthenticated } = useAuth();
+  return <NotificationState key={isAuthenticated ? user?.id || user?.email || 'signed-in' : 'guest'}>{children}</NotificationState>;
+}
 
-  // Parse and strip HTML email boilerplate
-  const parsed = parseNotificationContent(rawBody, title, item.metadata);
-
-  // Filter out blank ghost notifications
-  if (!title && !parsed.cleanMessage) {
-    return null;
-  }
-
-  return {
-    id: item.id || `notif_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
-    title,
-    message: parsed.cleanMessage,
-    actionUrl: parsed.actionUrl,
-    actionLabel: parsed.actionLabel,
-    token: parsed.extractedToken,
-    timestamp: timeStr || 'Just now',
-    category: (item.category || item.channel || item.templateName || item.eventType || 'JOURNEY').toUpperCase(),
-    priority: item.priority || 'NORMAL',
-    read: Boolean(item.read ?? item.isRead ?? false)
-  };
-};
-
-export const NotificationProvider = ({ children }) => {
+const NotificationState = ({ children }) => {
   const { isAuthenticated } = useAuth();
 
   // Pure dynamic real-time state — NO dummy/mock notifications
@@ -81,29 +46,42 @@ export const NotificationProvider = ({ children }) => {
     return unsub;
   }, [removeToast]);
 
-  // Dynamic Toast Dispatcher (Section 2.3)
-  const handleIncomingNotification = useCallback((notification) => {
-    const { eventType, subject, title, content, message, pnr, amount } = notification;
-    const displayTitle = title || subject || 'RailConnect Alert';
-    const displayMsg = message || content || '';
+  // Dynamic Toast Dispatcher
+  const handleIncomingNotification = useCallback((notification, formatted) => {
+    const eventType = notification?.eventType || formatted?.category || '';
+    const displayTitle = formatted?.title || notification?.title || notification?.subject || 'RailConnect Alert';
+    const displayMsg = formatted?.message || '';
+
+    // Check if this is a login security notice
+    const lowerTitle = displayTitle.toLowerCase();
+    const isLoginNotification =
+      eventType === 'LOGIN_SUCCEEDED' ||
+      eventType === 'USER_LOGGED_IN' ||
+      lowerTitle.includes('login successful') ||
+      lowerTitle.includes('signed in');
+
+    // On login, user is already active. Suppress noisy floating toast on every login
+    // (the audit notification remains properly saved in the Notification Drawer / Inbox).
+    if (isLoginNotification) {
+      return;
+    }
 
     switch (eventType) {
       case 'USER_LOGGED_OUT':
         showToast('info', 'Session Ended', 'Logged out successfully');
         break;
-      case 'LOGIN_SUCCEEDED':
-        showToast('success', 'Authentication Successful', displayMsg || 'Welcome back to RailConnect!');
-        break;
       case 'BookingConfirmed':
       case 'BOOKING_CONFIRMED':
-        showToast('success', 'Booking Confirmed!', `PNR: ${pnr || notification.id || 'Confirmed'}`);
+        showToast('success', 'Booking Confirmed!', `PNR: ${notification?.pnr || notification?.id || 'Confirmed'}`);
         break;
       case 'PaymentSucceeded':
       case 'PAYMENT_COMPLETED':
-        showToast('success', 'Payment Successful', `Payment Receipt received for amount ₹${amount || '0.00'}`);
+        showToast('success', 'Payment Successful', `Payment Receipt received for amount ₹${notification?.amount || '0.00'}`);
         break;
       default:
-        showToast('info', displayTitle, displayMsg);
+        if (displayTitle || displayMsg) {
+          showToast('info', displayTitle, displayMsg);
+        }
         break;
     }
   }, [showToast]);
@@ -128,7 +106,13 @@ export const NotificationProvider = ({ children }) => {
 
         if (rawList.length > 0) {
           const formatted = rawList.map(formatNotificationItem).filter(Boolean);
-          setNotifications(formatted);
+          const seen = new Set();
+          const unique = formatted.filter((item) => {
+            if (seen.has(item.id)) return false;
+            seen.add(item.id);
+            return true;
+          });
+          setNotifications(unique);
         } else {
           setNotifications([]);
         }
@@ -151,6 +135,16 @@ export const NotificationProvider = ({ children }) => {
     return 'info';
   }, []);
 
+  const addUniqueNotification = useCallback((formatted) => {
+    if (!formatted) return;
+    setNotifications((prev) => {
+      const filtered = prev.filter((n) => n.id !== formatted.id);
+      const isDup = filtered.some((n) => n.title === formatted.title && n.message === formatted.message);
+      if (isDup) return prev;
+      return [formatted, ...filtered];
+    });
+  }, []);
+
   // Subscribe to real-time WebSocket notifications & alerts — only when authenticated
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -161,8 +155,8 @@ export const NotificationProvider = ({ children }) => {
     const subUserNotifId = wsChannels.subscribeToUserNotifications((msg) => {
       const formatted = formatNotificationItem(msg);
       if (formatted) {
-        setNotifications((prev) => [formatted, ...prev.filter((n) => n.id !== formatted.id)]);
-        handleIncomingNotification(msg);
+        addUniqueNotification(formatted);
+        handleIncomingNotification(msg, formatted);
       }
     });
 
@@ -176,7 +170,7 @@ export const NotificationProvider = ({ children }) => {
         read: false
       });
       if (formatted) {
-        setNotifications((prev) => [formatted, ...prev.filter((n) => n.id !== formatted.id)]);
+        addUniqueNotification(formatted);
         showToast('info', `📢 ${formatted.title}`, formatted.message);
       }
     });
@@ -192,7 +186,7 @@ export const NotificationProvider = ({ children }) => {
         read: false
       });
       if (formatted) {
-        setNotifications((prev) => [formatted, ...prev.filter((n) => n.id !== formatted.id)]);
+        addUniqueNotification(formatted);
         showToast('warning', `⚠️ ${formatted.title}`, formatted.message);
       }
     });
@@ -210,7 +204,7 @@ export const NotificationProvider = ({ children }) => {
         read: false
       });
       if (formatted) {
-        setNotifications((prev) => [formatted, ...prev.filter((n) => n.id !== formatted.id)]);
+        addUniqueNotification(formatted);
         const toastType = severityToToastType(insight.severity);
         showToast(toastType, formatted.title, formatted.message);
       }
@@ -228,7 +222,7 @@ export const NotificationProvider = ({ children }) => {
         read: false
       });
       if (formatted) {
-        setNotifications((prev) => [formatted, ...prev.filter((n) => n.id !== formatted.id)]);
+        addUniqueNotification(formatted);
         const toastType = severityToToastType(insight.severity);
         showToast(toastType, `💡 ${formatted.title}`, formatted.message);
       }
@@ -243,12 +237,6 @@ export const NotificationProvider = ({ children }) => {
     };
   }, [isAuthenticated, handleIncomingNotification, showToast, severityToToastType]);
 
-  // Clear notifications on logout
-  useEffect(() => {
-    if (!isAuthenticated) {
-      setNotifications([]);
-    }
-  }, [isAuthenticated]);
 
   // ─── Production Lifecycle Operations with Optimistic State + Backend Sync ────
 
@@ -343,11 +331,3 @@ export const NotificationProvider = ({ children }) => {
     </NotificationContext.Provider>
   );
 };
-
-export const useNotification = () => {
-  const context = useContext(NotificationContext);
-  if (!context) throw new Error('useNotification must be used within a NotificationProvider');
-  return context;
-};
-
-export default NotificationContext;

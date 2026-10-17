@@ -1,51 +1,69 @@
-import React from 'react';
-import { useBooking } from '../../context/BookingContext.jsx';
-import { Clock, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { useBooking } from '../../context/useBooking.js';
+import { Clock, AlertTriangle } from 'lucide-react';
+import { Progress } from '../../components/ui/Progress.jsx';
+import { cn } from '../../utils/cn.js';
 
 export const SeatHoldTimer = () => {
   const { seatHoldTime, formatSeatHoldTime, isHoldExpiringSoon, isHoldExpired } = useBooking();
 
   if (seatHoldTime <= 0) return null;
 
+  // Assume standard 10-minute hold (600 seconds) for progress calculation
+  const progressPercent = Math.min(100, Math.max(0, (seatHoldTime / 600) * 100));
+
   return (
     <div
-      className={`px-4 py-3 rounded-2xl border flex items-center justify-between transition-all duration-300 shadow-xs ${
+      className={cn(
+        'p-4 rounded-2xl border space-y-2.5 transition-all shadow-xs',
         isHoldExpired
           ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900 text-rose-800 dark:text-rose-300'
           : isHoldExpiringSoon
-          ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-900 text-amber-900 dark:text-amber-300 animate-pulse'
-          : 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900 text-blue-950 dark:text-blue-200'
-      }`}
+          ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-900 text-amber-900 dark:text-amber-300'
+          : 'bg-teal-50/70 dark:bg-teal-950/40 border-teal-200 dark:border-teal-900 text-teal-950 dark:text-teal-200'
+      )}
     >
-      <div className="flex items-center gap-3 text-xs">
-        {isHoldExpiringSoon ? (
-          <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
-        ) : (
-          <Clock className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
-        )}
-        <div>
-          <span className="font-bold block text-sm">
-            {isHoldExpired ? 'Seat Hold Expired' : 'Berths Temporarily Held (Locked)'}
-          </span>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-            {isHoldExpired
-              ? 'Please re-select berths to renew session hold'
-              : 'Reserved exclusively for your checkout session'}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 text-xs">
+          {isHoldExpiringSoon ? (
+            <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+          ) : (
+            <Clock className="w-5 h-5 text-primary shrink-0" />
+          )}
+          <div>
+            <span className="font-bold block text-sm leading-tight text-foreground">
+              {isHoldExpired ? 'Seat Hold Expired' : 'Berths Temporarily Held'}
+            </span>
+            <span className="text-[11px] text-muted-foreground font-medium">
+              {isHoldExpired
+                ? 'Please return to search to renew your booking session'
+                : 'Inventory locked for your reservation checkout'}
+            </span>
+          </div>
+        </div>
+
+        <div className="text-right">
+          <span
+            className={cn(
+              'font-mono text-sm sm:text-base font-extrabold px-3 py-1.5 rounded-xl border tabular-nums',
+              isHoldExpiringSoon
+                ? 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-800'
+                : 'bg-card text-primary border-border shadow-xs'
+            )}
+          >
+            {formatSeatHoldTime()}
           </span>
         </div>
       </div>
 
-      <div className="text-right">
-        <span
-          className={`font-mono text-sm sm:text-base font-extrabold px-3 py-1.5 rounded-xl border rc-number ${
-            isHoldExpiringSoon
-              ? 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-800'
-              : 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800 shadow-xs'
-          }`}
-        >
-          {formatSeatHoldTime()}
-        </span>
-      </div>
+      {!isHoldExpired && (
+        <Progress
+          value={progressPercent}
+          className="h-1.5 bg-border/60"
+          indicatorClassName={isHoldExpiringSoon ? 'bg-amber-500' : 'bg-primary'}
+        />
+      )}
     </div>
   );
 };
+
+export default SeatHoldTimer;

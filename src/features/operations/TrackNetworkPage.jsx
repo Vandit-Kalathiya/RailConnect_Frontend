@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { useSimulation, CORRIDOR_STATIONS } from '../../context/SimulationContext.jsx';
-import { TrainStateBadge, DelayBadge } from '../../components/common/StatusBadges.jsx';
-import { Layers, Activity, AlertTriangle, ShieldCheck, CheckCircle2, Sliders } from 'lucide-react';
+import { useState } from "react";
+import { useSimulation } from "../../context/useSimulation.js";
+import { CORRIDOR_STATIONS } from "../../context/simulationModel.js";
+import { DelayBadge } from "../../components/common/StatusBadges.jsx";
+import { Layers } from "lucide-react";
 
 export const TrackNetworkPage = ({ onNavigateTab, onSelectTrain }) => {
   const { activeTrains, setSelectedTrain } = useSimulation();

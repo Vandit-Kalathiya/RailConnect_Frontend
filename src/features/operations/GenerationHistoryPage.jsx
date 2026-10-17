@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { History, CheckCircle2, Clock, Cpu, ArrowLeft } from 'lucide-react';
+import { useState } from "react";
+import { History, ArrowLeft } from "lucide-react";
 
 export const GenerationHistoryPage = ({ onNavigateTab }) => {
-  const [history, setHistory] = useState([]);
+  const [history] = useState([]);
 
   return (
     <div className="space-y-6 animate-fade-in text-slate-100">

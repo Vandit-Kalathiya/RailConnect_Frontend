@@ -1,26 +1,15 @@
-import React from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
+
+import { useSimulation } from "../../context/useSimulation.js";
 import { SeverityBadge } from '../../components/common/StatusBadges.jsx';
-import { 
-  Sparkles, 
-  ShieldAlert, 
-  CheckCircle2, 
-  XCircle, 
-  Play, 
-  Brain, 
-  Clock, 
-  History, 
-  ArrowRight,
-  ShieldCheck
-} from 'lucide-react';
+import { Sparkles, ShieldAlert, CheckCircle2, XCircle, Brain, Clock, History, ArrowRight, ShieldCheck } from "lucide-react";
 
 export const AIControlCenterPage = ({ onNavigateTab }) => {
-  const { 
-    aiRecommendations, 
-    approveAIRecommendation, 
-    rejectAIRecommendation, 
-    aiSafeMode, 
-    toggleAISafeMode 
+  const {
+    aiRecommendations,
+    approveAIRecommendation,
+    rejectAIRecommendation,
+    aiSafeMode,
+    toggleAISafeMode
   } = useSimulation();
 
   return (

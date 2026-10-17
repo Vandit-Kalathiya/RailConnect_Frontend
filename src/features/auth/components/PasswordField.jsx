@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from "react";
 import { Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { PasswordRequirements } from './PasswordRequirements.jsx';
 import { calculatePasswordStrength } from '../utils/validation.js';
@@ -49,7 +49,7 @@ export const PasswordField = ({
           autoComplete={autoComplete}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}
-          className={`w-full bg-slate-900/90 border rounded-xl py-2.5 pl-10 pr-10 text-xs text-white placeholder-slate-500 focus:outline-none transition-all ${
+          className={`w-full bg-slate-900/90 border rounded-xl min-h-11 py-2.5 pl-10 pr-10 text-sm text-white placeholder-slate-500 focus:outline-none transition-all ${
             error
               ? 'border-rose-500/80 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-rose-100'
               : 'border-slate-700/80 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20'

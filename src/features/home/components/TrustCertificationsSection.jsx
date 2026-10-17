@@ -1,5 +1,5 @@
-import React from 'react';
-import { ShieldCheck, Lock, Award, RotateCcw, Headphones, CheckCircle2 } from 'lucide-react';
+
+import { ShieldCheck, Lock, Award, RotateCcw, Headphones } from "lucide-react";
 
 export const TrustCertificationsSection = () => {
   const trustBadges = [

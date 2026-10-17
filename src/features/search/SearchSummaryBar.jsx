@@ -1,8 +1,8 @@
-import React from 'react';
-import { useBooking } from '../../context/BookingContext.jsx';
-import { useUI } from '../../context/UIContext.jsx';
+
+import { useBooking } from "../../context/useBooking.js";
+import { useUI } from "../../context/useUI.js";
 import { Button } from '../../components/ui/Button.jsx';
-import { ArrowLeft, ArrowRight, Calendar, Users, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Calendar, SlidersHorizontal } from "lucide-react";
 
 export const SearchSummaryBar = ({ onToggleFilters, activeFiltersCount = 0 }) => {
   const { searchParams } = useBooking();

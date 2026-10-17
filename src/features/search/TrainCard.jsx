@@ -1,43 +1,142 @@
-import React, { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext.jsx';
-import { useBooking } from '../../context/BookingContext.jsx';
-import { StatusBadge } from '../../components/ui/Badge.jsx';
+import { useAuth } from '../../context/useAuth.js';
+import { useBooking } from '../../context/useBooking.js';
 import { Button } from '../../components/ui/Button.jsx';
-import { DelayRiskBadge } from '../../components/ai/DelayRiskBadge.jsx';
-import { 
-  Clock, 
-  ArrowRight, 
-  Sparkles, 
-  Utensils, 
-  Zap, 
-  Info, 
-  CheckCircle2, 
-  AlertTriangle,
+import { Badge } from '../../components/ui/Badge.jsx';
+import {
+  Clock,
+  ArrowRight,
+  Utensils,
+  Zap,
+  Info,
   Scale,
-  Users,
   Flame,
   TrendingUp,
-  MapPin
+  CheckCircle2,
+  AlertTriangle,
+  Timer
 } from 'lucide-react';
+import { cn } from '../../utils/cn.js';
+import { isTrainDeparted, getMinutesUntilDeparture } from '../../utils/validation/validators.js';
 
 export const TrainCard = ({
   train,
   onOpenDetails,
   onToggleCompare,
-  isComparing = false
+  isComparing = false,
+  travelDate = null
 }) => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const { selectTrainForBooking } = useBooking();
+
+  // Normalize both backend and mock field shapes
+  const classes = train.classAvailabilities || train.classes || [];
+  const trainType = train.trainType || train.type || '';
+  const fromStation = train.fromStation || {
+    code: train.originStationCode || '',
+    name: train.originStationName || '',
+    city: train.originStationName?.split(' ')?.[0] || train.originStationCode || ''
+  };
+  const toStation = train.toStation || {
+    code: train.destinationStationCode || '',
+    name: train.destinationStationName || '',
+    city: train.destinationStationName?.split(' ')?.[0] || train.destinationStationCode || ''
+  };
+
   const [selectedClassCode, setSelectedClassCode] = useState(
-    train.classes && train.classes.length > 0 ? train.classes[0].travelClass : '3A'
+    classes.length > 0 ? classes[0].travelClass : '3A'
   );
 
-  const activeClassInfo = train.classes?.find((c) => c.travelClass === selectedClassCode) || train.classes?.[0] || {};
+  // ─── Departure Guard ─────────────────────────────────────────────────────────
+  const journeyDate = travelDate || train.travelDate || train.journeyDate || null;
+  const depTime = train.departureTime || null;
+
+  const computeDeparted = () =>
+    train.departed === true || isTrainDeparted(depTime, journeyDate);
+
+  const [departed, setDeparted] = useState(computeDeparted);
+  const [minutesLeft, setMinutesLeft] = useState(() => getMinutesUntilDeparture(depTime, journeyDate));
+
+  // Re-evaluate every 60 seconds
+  const intervalRef = useRef(null);
+  useEffect(() => {
+    const tick = () => {
+      setDeparted(computeDeparted());
+      setMinutesLeft(getMinutesUntilDeparture(depTime, journeyDate));
+    };
+    intervalRef.current = setInterval(tick, 60_000);
+    tick();
+    return () => clearInterval(intervalRef.current);
+  }, [depTime, journeyDate, train.departed]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const activeClassInfo =
+    classes.find((c) => c.travelClass === selectedClassCode) || classes[0] || {};
+
+  const getFareForClass = (cls) => {
+    if (!cls) return 850;
+    if (typeof cls.fare === 'number' && cls.fare > 0) return cls.fare;
+    if (typeof cls.baseFare === 'number' && cls.baseFare > 0) return cls.baseFare;
+    if (typeof cls.price === 'number' && cls.price > 0) return cls.price;
+
+    const classPricing = {
+      '1A': 2450,
+      'FIRST_AC': 2450,
+      '2A': 1650,
+      'SECOND_AC': 1650,
+      '3A': 1150,
+      'THIRD_AC': 1150,
+      '3E': 1020,
+      'AC_THREE_TIER_ECONOMY': 1020,
+      'CC': 850,
+      'AC_CHAIR_CAR': 850,
+      'EC': 1650,
+      'EXECUTIVE_CHAIR_CAR': 1650,
+      'EA': 1850,
+      'EXECUTIVE_ANUBHUTI': 1850,
+      'SL': 420,
+      'SLEEPER': 420,
+      '2S': 210,
+      'SECOND_SITTING': 210
+    };
+
+    const code = (cls.travelClass || cls.class || '').toUpperCase();
+    return classPricing[code] || 850;
+  };
+
+  const formatClassShort = (code) => {
+    if (!code) return '';
+    const upper = String(code).toUpperCase().trim();
+    const map = {
+      'EXECUTIVE_CHAIR_CAR': 'EC',
+      'EXECUTIVE_ANUBHUTI': 'EA',
+      'AC_CHAIR_CAR': 'CC',
+      'FIRST_AC': '1A',
+      'SECOND_AC': '2A',
+      'THIRD_AC': '3A',
+      'AC_THREE_TIER_ECONOMY': '3E',
+      'SLEEPER': 'SL',
+      'SECOND_SITTING': '2S',
+      'SECOND_SEATING': '2S',
+      'GENERAL': 'GN'
+    };
+    return map[upper] || upper;
+  };
 
   const handleBookNow = (clsCode) => {
-    selectTrainForBooking(train, clsCode);
+    if (departed) return;
+
+    const enrichedTrain = {
+      ...train,
+      classes: classes.map((c) => ({
+        ...c,
+        fare: getFareForClass(c),
+        baseFare: getFareForClass(c)
+      }))
+    };
+    const success = selectTrainForBooking(enrichedTrain, clsCode);
+    if (!success) return;
     if (!isAuthenticated) {
       navigate('/login?returnUrl=' + encodeURIComponent('/booking'));
       return;
@@ -46,228 +145,259 @@ export const TrainCard = ({
   };
 
   // OTP badge calculation
-  const otpRating = train.onTimeRating || (train.type === 'VANDE_BHARAT' ? 98 : train.type === 'RAJDHANI' ? 95 : 91);
-  
-  // Crowd & Demand Forecast Badge
+  const otpRating =
+    train.onTimeRating ||
+    (trainType === 'VANDE_BHARAT' ? 98 : trainType === 'RAJDHANI' ? 95 : 91);
+
+  // Demand Forecast Badge
   const getCrowdForecastBadge = () => {
     const avail = activeClassInfo.availableSeats || 0;
     if (activeClassInfo.status === 'WL' || avail < 15) {
       return {
-        label: 'High Demand — Fast Filling',
-        className: 'bg-rose-50 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-900',
+        label: 'Fast Filling',
+        variant: 'destructive',
         icon: <Flame className="w-3 h-3 text-rose-500" />
       };
     } else if (avail < 40) {
       return {
         label: 'Moderate Rush',
-        className: 'bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900',
+        variant: 'warning',
         icon: <TrendingUp className="w-3 h-3 text-amber-500" />
       };
     }
     return {
-      label: 'Optimal Availability',
-      className: 'bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900',
+      label: 'Good Availability',
+      variant: 'success',
       icon: <CheckCircle2 className="w-3 h-3 text-emerald-500" />
     };
   };
 
   const crowdBadge = getCrowdForecastBadge();
+  const showCountdown = !departed && minutesLeft !== null && minutesLeft <= 60;
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-3xl p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-200 space-y-5">
-      {/* Top Header: Train Info & Badges */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-mono text-xs font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
-              {train.trainNumber}
-            </span>
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              {train.trainName}
-            </h3>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900 uppercase tracking-wide">
-              {train.type?.replace('_', ' ')}
-            </span>
-          </div>
+    <div
+      className={cn(
+        'rc-card p-3 sm:p-4 transition-all border rounded-2xl relative overflow-hidden',
+        departed
+          ? 'bg-slate-50/70 dark:bg-slate-900/40 border-slate-200/90 dark:border-slate-800/80 opacity-80 hover:opacity-100 shadow-2xs'
+          : 'bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-600/60 shadow-xs hover:shadow-sm'
+      )}
+    >
+      {/* ── Top Header Row: Train Identification & Badges ── */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800/80">
+        <div className="flex items-center gap-2 flex-wrap min-w-0">
+          {/* Train Number */}
+          <span className="font-mono text-xs font-black bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 shrink-0">
+            {train.trainNumber}
+          </span>
 
-          <div className="flex items-center gap-2.5 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
-            <span>Runs: <strong className="text-slate-700 dark:text-slate-300 font-semibold">{train.runningDays?.join(', ')}</strong></span>
-            <span>•</span>
-            
-            {/* Real-time OTP Rating Badge */}
-            <span className="flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-900">
-              <Zap className="w-3 h-3 text-emerald-500" />
-              {otpRating}% On-Time (Last 30 Days)
-            </span>
+          {/* Train Name */}
+          <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate max-w-[200px] sm:max-w-md">
+            {train.trainName}
+          </h3>
 
-            <span>•</span>
-            {/* Crowd Forecast */}
-            <span className={`flex items-center gap-1 font-semibold px-2 py-0.5 rounded-md border ${crowdBadge.className}`}>
-              {crowdBadge.icon}
-              {crowdBadge.label}
-            </span>
+          {/* Train Type */}
+          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-900/50 shrink-0">
+            {trainType?.replace(/_/g, ' ') || 'Express'}
+          </span>
 
-            {train.pantryAvailable && (
-              <>
-                <span>•</span>
-                <span className="flex items-center gap-1 text-slate-600 dark:text-slate-400">
-                  <Utensils className="w-3 h-3 text-amber-500" /> Catering
-                </span>
-              </>
-            )}
-          </div>
+          {/* Running Days */}
+          <span className="text-xs text-slate-500 dark:text-slate-400 hidden md:inline">
+            Runs: <strong className="text-slate-700 dark:text-slate-300 font-semibold">{Array.isArray(train.runningDays) ? train.runningDays.join(', ') : 'Daily'}</strong>
+          </span>
+
+          {/* OTP Rating */}
+          <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800/60">
+            <Zap className="w-3 h-3 text-emerald-500" />
+            {otpRating}% On-Time
+          </span>
+
+          {/* Departed Badge */}
+          {departed && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-rose-100 dark:bg-rose-950/90 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800 shrink-0">
+              <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+              Departed Today ({train.departureTime})
+            </span>
+          )}
+
+          {/* Countdown Badge */}
+          {showCountdown && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-amber-100 dark:bg-amber-950/90 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800 animate-pulse shrink-0">
+              <Timer className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              Departs in {minutesLeft}m
+            </span>
+          )}
         </div>
 
-        {/* Action Buttons: Compare & Route Schedule */}
-        <div className="flex items-center gap-2">
+        {/* Quick Utility Actions */}
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => onToggleCompare(train)}
-            className={`p-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={cn(
+              'h-7 px-2 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer border',
               isComparing
-                ? 'bg-blue-600 dark:bg-blue-500 text-white shadow-xs'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white'
-            }`}
+                ? 'bg-blue-600 text-white border-blue-600'
+                : 'bg-slate-100/70 dark:bg-slate-800/70 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-slate-700'
+            )}
             title="Compare Train"
           >
-            <Scale className="w-3.5 h-3.5" />
+            <Scale className="w-3 h-3" />
             <span className="hidden sm:inline">{isComparing ? 'Comparing' : 'Compare'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => onOpenDetails(train)}
-            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="h-7 px-2 rounded-lg text-xs font-semibold flex items-center gap-1 bg-slate-100/70 dark:bg-slate-800/70 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 transition-colors cursor-pointer"
+            title="View Route & Timings"
           >
-            <Info className="w-3.5 h-3.5" />
+            <Info className="w-3 h-3 text-blue-500" />
             <span className="hidden sm:inline">Schedule</span>
           </button>
         </div>
       </div>
 
-      {/* Route & Timings Bar */}
-      <div className="grid grid-cols-12 gap-2 sm:gap-4 items-center bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-4 border border-slate-100 dark:border-slate-800">
-        {/* Origin */}
-        <div className="col-span-4">
-          <span className="text-xl sm:text-2xl font-mono font-extrabold text-slate-900 dark:text-white block leading-tight">
-            {train.departureTime}
-          </span>
-          <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block truncate">
-            {train.fromStation.city} ({train.fromStation.code})
-          </span>
-          <span className="text-[11px] text-slate-400 dark:text-slate-500 block truncate">
-            Platform {train.stops?.[0]?.platform || '1'} • {train.fromStation.name}
-          </span>
-        </div>
-
-        {/* Duration Track */}
-        <div className="col-span-4 flex flex-col items-center justify-center px-1">
-          <span className="text-xs font-mono font-bold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-            <Clock className="w-3 h-3 text-blue-600 dark:text-blue-400" /> {train.duration}
-          </span>
-          <div className="w-full flex items-center justify-center relative">
-            <div className="h-[2px] w-full bg-slate-300 dark:bg-slate-700 rounded-full"></div>
-            <div className="absolute w-2.5 h-2.5 rounded-full bg-blue-600 dark:bg-blue-400 border-2 border-white dark:border-slate-800 shadow-xs"></div>
+      {/* ── Main Body: Timings Timeline + Class Chips + CTA ── */}
+      <div className="pt-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        {/* Left: Timings & Route Timeline */}
+        <div className="flex items-center justify-between sm:justify-start gap-3 sm:gap-6 shrink-0 min-w-[280px]">
+          {/* Origin */}
+          <div className="text-left min-w-[80px]">
+            <span className="text-lg sm:text-xl font-mono font-black text-slate-900 dark:text-white block leading-tight tabular-nums">
+              {train.departureTime}
+            </span>
+            <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block truncate">
+              {fromStation.code} ({fromStation.city})
+            </span>
+            <span className="text-[10px] text-slate-400 dark:text-slate-500 block truncate">
+              Pl. {train.stops?.[0]?.platform || '1'}
+            </span>
           </div>
-          <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 font-medium">
-            {train.stops?.length || 5} Halts • {train.distanceKm || 493} km
-          </span>
+
+          {/* Duration track */}
+          <div className="flex flex-col items-center justify-center px-1 shrink-0 w-24 sm:w-28">
+            <span className="text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1 mb-0.5">
+              <Clock className="w-3 h-3 text-blue-500" /> {train.duration}
+            </span>
+            <div className="w-full flex items-center justify-center relative my-0.5">
+              <div className="h-[2px] w-full bg-slate-200 dark:bg-slate-700 rounded-full" />
+              <div className="absolute w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400 border border-white dark:border-slate-900 shadow-2xs" />
+            </div>
+            <span className="text-[9px] text-slate-400 dark:text-slate-500 font-medium whitespace-nowrap">
+              {train.stops?.length || 5} Halts • {train.distanceKm || 493} km
+            </span>
+          </div>
+
+          {/* Destination */}
+          <div className="text-right min-w-[80px]">
+            <span className="text-lg sm:text-xl font-mono font-black text-slate-900 dark:text-white block leading-tight tabular-nums">
+              {train.arrivalTime}
+            </span>
+            <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block truncate">
+              {toStation.code} ({toStation.city})
+            </span>
+            <span className="text-[10px] text-slate-400 dark:text-slate-500 block truncate">
+              Pl. {train.stops?.[train.stops?.length - 1]?.platform || '2'}
+            </span>
+          </div>
         </div>
 
-        {/* Destination */}
-        <div className="col-span-4 text-right">
-          <span className="text-xl sm:text-2xl font-mono font-extrabold text-slate-900 dark:text-white block leading-tight">
-            {train.arrivalTime}
-          </span>
-          <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block truncate">
-            {train.toStation.city} ({train.toStation.code})
-          </span>
-          <span className="text-[11px] text-slate-400 dark:text-slate-500 block truncate">
-            Platform {train.stops?.[train.stops?.length - 1]?.platform || '2'} • {train.toStation.name}
-          </span>
-        </div>
-      </div>
-
-      {/* Class Availability Matrix Carousel */}
-      <div className="space-y-3">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          {train.classes?.map((cls) => {
+        {/* Center: Streamlined Class Chips Strip */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0 scrollbar-none flex-1 lg:px-2">
+          {classes.map((cls) => {
             const isSelected = selectedClassCode === cls.travelClass;
             const isAvail = cls.status === 'AVAILABLE';
             const isRAC = cls.status === 'RAC';
-            const isWL = cls.status === 'WL' || cls.status === 'WAITLIST';
+            const shortCode = formatClassShort(cls.travelClass);
 
             return (
-              <div
+              <button
                 key={cls.travelClass}
-                onClick={() => setSelectedClassCode(cls.travelClass)}
-                className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
-                  isSelected
-                    ? 'bg-blue-50/80 dark:bg-blue-950/80 border-blue-500 shadow-md ring-2 ring-blue-500/20'
-                    : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-800'
-                }`}
+                type="button"
+                onClick={() => !departed && setSelectedClassCode(cls.travelClass)}
+                disabled={departed}
+                className={cn(
+                  'px-2.5 py-1.5 rounded-xl border text-left transition-all select-none min-w-[95px] shrink-0 flex flex-col justify-between',
+                  departed
+                    ? 'cursor-not-allowed opacity-60 bg-slate-100/50 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800'
+                    : isSelected
+                    ? 'bg-blue-50/90 dark:bg-blue-950/80 border-blue-600 dark:border-blue-400 shadow-2xs ring-1 ring-blue-500/30 cursor-pointer'
+                    : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer'
+                )}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-1 w-full">
                   <span className="font-extrabold text-xs text-slate-900 dark:text-white">
-                    {cls.travelClass}
+                    {shortCode}
                   </span>
-                  <div className="text-right">
-                    <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">
-                      ₹{cls.fare}
-                    </span>
-                    {cls.dynamicSurge && (
-                      <span className="text-[9px] text-amber-500 font-bold block">+₹{cls.dynamicSurge} surge</span>
-                    )}
-                  </div>
+                  <span className="font-mono text-xs font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                    ₹{getFareForClass(cls)}
+                  </span>
                 </div>
 
-                <div className="mt-2.5 flex items-center justify-between">
-                  {/* Glowing Status Badge */}
+                <div className="mt-1 flex items-center justify-between gap-1 w-full">
                   {isAvail ? (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 shadow-xs flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
                       AVL {cls.availableSeats}
                     </span>
                   ) : isRAC ? (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800 shadow-xs">
+                    <span className="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
                       RAC {cls.racSeats || 8}
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800 shadow-xs">
+                    <span className="text-[10px] font-mono font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
                       WL {cls.waitlistCount || 12}
                     </span>
                   )}
 
-                  <span className="text-[10px] text-slate-400 font-medium">
-                    {cls.freeCancellationAvailable ? 'Free Cancel' : 'Non-ref'}
+                  <span className="text-[9px] text-slate-400 dark:text-slate-500">
+                    {cls.freeCancellationAvailable ? 'Free Can.' : 'Non-ref'}
                   </span>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
 
-        {/* Selected Class Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-          <div className="flex items-center gap-2 text-xs">
-            <Sparkles className="w-4 h-4 text-violet-500" />
-            <span className="text-slate-600 dark:text-slate-400">
-              AI Allocation Preview:{' '}
-              <strong className="text-slate-900 dark:text-white font-semibold">
-                Auto-assigned after payment (Optimal Cluster Guaranteed)
-              </strong>
-            </span>
-          </div>
+        {/* Right: Action Button or Departed Status */}
+        <div className="shrink-0 flex items-center justify-end">
+          {departed ? (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/80 text-rose-700 dark:text-rose-300 text-xs font-semibold whitespace-nowrap">
+              <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
+              <span>Departed Today</span>
+            </div>
+          ) : (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => handleBookNow(selectedClassCode)}
+              rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+              className="h-9 px-3.5 text-xs font-bold shadow-xs whitespace-nowrap"
+            >
+              Book {formatClassShort(selectedClassCode)} • ₹{getFareForClass(activeClassInfo)}
+            </Button>
+          )}
+        </div>
+      </div>
 
-          <Button
-            variant="primary"
-            size="md"
-            onClick={() => handleBookNow(selectedClassCode)}
-            rightIcon={<ArrowRight className="w-4 h-4" />}
-            className="shadow-md shadow-blue-500/20 font-bold"
-          >
-            Book Ticket ({selectedClassCode}) • ₹{activeClassInfo.fare || 850}
-          </Button>
+      {/* ── Micro Footer Line: Quota & Catering info ── */}
+      <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800/60 flex items-center justify-between text-[10px] text-slate-400 dark:text-slate-500">
+        <span className="truncate">
+          PRS Quota Algorithm Auto-Assignment • Platform {train.stops?.[0]?.platform || '1'}
+        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          {train.pantryAvailable && (
+            <span className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
+              <Utensils className="w-2.5 h-2.5 text-amber-500" /> Catering
+            </span>
+          )}
+          <Badge variant={crowdBadge.variant} size="xs" className="text-[9px] py-0 px-1.5 h-4">
+            {crowdBadge.label}
+          </Badge>
         </div>
       </div>
     </div>

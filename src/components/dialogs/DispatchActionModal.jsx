@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { useSimulation } from '../../context/SimulationContext.jsx';
-import { AlertTriangle, Clock, ShieldCheck, X } from 'lucide-react';
+import { useState } from "react";
+import { useSimulation } from "../../context/useSimulation.js";
+import { AlertTriangle, ShieldCheck, X } from "lucide-react";
 
 export const DispatchActionModal = ({ isOpen, onClose, actionType, train }) => {
   const { holdTrain, releaseTrain, assignPlatform, changePriority, injectDelay } = useSimulation();
@@ -104,7 +104,7 @@ export const DispatchActionModal = ({ isOpen, onClose, actionType, train }) => {
                   <span>Predicted Operational Impact</span>
                 </div>
                 <p className="text-[11px] text-slate-300">
-                  Holding Train {train.trainNumber} for {holdDuration / 60} min clears track block ahead. 
+                  Holding Train {train.trainNumber} for {holdDuration / 60} min clears track block ahead.
                   Expected delay increment: +{holdDuration / 60}m.
                 </p>
               </div>

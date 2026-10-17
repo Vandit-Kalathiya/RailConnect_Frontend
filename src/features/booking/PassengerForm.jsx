@@ -1,27 +1,11 @@
-import React, { useState } from 'react';
-import { useBooking } from '../../context/BookingContext.jsx';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useState } from "react";
+import { useBooking } from "../../context/useBooking.js";
+import { useAuth } from "../../context/useAuth.js";
 import { Button } from '../../components/ui/Button.jsx';
 import { Input } from '../../components/ui/Input.jsx';
 import { Select } from '../../components/ui/Select.jsx';
 import { BOOKING_STEPS, FOOD_PREFERENCES } from '../../constants/index.js';
-import { 
-  UserPlus, 
-  Trash2, 
-  Bookmark, 
-  ArrowRight, 
-  ArrowLeft, 
-  ShieldCheck, 
-  UserCheck,
-  Check,
-  Sparkles,
-  HeartHandshake,
-  Users,
-  AlertCircle,
-  Mail,
-  Phone,
-  MessageSquare
-} from 'lucide-react';
+import { UserPlus, Trash2, Bookmark, ArrowRight, ArrowLeft, UserCheck, HeartHandshake, Users, AlertCircle, Mail } from "lucide-react";
 
 export const PassengerForm = () => {
   const {
@@ -111,22 +95,22 @@ export const PassengerForm = () => {
   return (
     <form onSubmit={handleContinue} className="space-y-6">
       {/* Journey Banner Info */}
-      <div className="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-3xl p-5 text-white shadow-lg shadow-blue-600/20 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-teal-800 via-teal-900 to-slate-900 rounded-3xl p-5 text-white shadow-lg shadow-teal-950/30 border border-teal-700/40 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="text-xs font-mono font-bold uppercase tracking-wider text-blue-200 block">
+          <span className="text-xs font-mono font-bold uppercase tracking-wider text-teal-300 block">
             Step 1 of 2: Passenger Preferences & Allocation Modeling
           </span>
           <h2 className="text-lg sm:text-xl font-extrabold mt-0.5">
             {selectedTrain?.trainName || 'Selected Train'} ({selectedTrain?.trainNumber || '12952'})
           </h2>
-          <p className="text-xs text-blue-100 mt-0.5">
-            Class: <strong className="font-bold">{selectedClass}</strong> • Quota: <strong className="font-bold">{searchParams.quota}</strong> • Date: <strong className="font-bold">{searchParams.journeyDate}</strong>
+          <p className="text-xs text-teal-100/90 mt-0.5">
+            Class: <strong className="font-bold text-white">{selectedClass}</strong> • Quota: <strong className="font-bold text-white">{searchParams.quota}</strong> • Date: <strong className="font-bold text-white tabular-nums">{searchParams.journeyDate}</strong>
           </p>
         </div>
 
         <div className="bg-white/10 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/20 text-right">
-          <span className="text-[11px] text-blue-100 block">Allocated Passengers</span>
-          <span className="font-mono text-base font-extrabold">{passengers.length} / {maxPassengerLimit} Max</span>
+          <span className="text-[11px] text-teal-200 block">Allocated Passengers</span>
+          <span className="font-mono text-base font-extrabold tabular-nums">{passengers.length} / {maxPassengerLimit} Max</span>
         </div>
       </div>
 
@@ -143,7 +127,7 @@ export const PassengerForm = () => {
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs space-y-2.5 transition-colors">
           <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
             <div className="flex items-center gap-2">
-              <Bookmark className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <Bookmark className="w-4 h-4 text-teal-600 dark:text-teal-400" />
               <span>1-Click Saved Passenger Quick Select</span>
             </div>
             <span className="text-[10px] text-slate-400">Click to import instantly</span>
@@ -156,9 +140,9 @@ export const PassengerForm = () => {
                 type="button"
                 onClick={() => autofillFromSaved(saved)}
                 disabled={passengers.length >= maxPassengerLimit}
-                className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 border border-slate-200 dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-600 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700 hover:border-teal-300 dark:hover:border-teal-600 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed tabular-nums"
               >
-                <UserCheck className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                <UserCheck className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                 <span>{saved.name || saved.fullName} ({saved.age}y, {saved.gender?.charAt(0)})</span>
               </button>
             ))}
@@ -175,14 +159,14 @@ export const PassengerForm = () => {
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/70 text-blue-700 dark:text-blue-300 text-xs font-mono font-bold flex items-center justify-center">
+                <span className="w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-900/70 text-teal-800 dark:text-teal-200 text-xs font-mono font-bold flex items-center justify-center">
                   {index + 1}
                 </span>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                   Passenger {index + 1}
                 </h4>
                 {passenger.isSeniorCitizen && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-900">
                     Senior Citizen Priority
                   </span>
                 )}
@@ -276,11 +260,11 @@ export const PassengerForm = () => {
                       updatePassenger(passenger.id, 'berthPreference', 'LOWER');
                     }
                   }}
-                  className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
+                  className="w-4 h-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500"
                 />
                 <div className="text-xs">
                   <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <HeartHandshake className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                    <HeartHandshake className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                     Senior Citizen / Differently-Abled Accessibility Priority
                   </span>
                   <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
@@ -298,9 +282,9 @@ export const PassengerForm = () => {
         <button
           type="button"
           onClick={addPassenger}
-          className="w-full py-3.5 border-2 border-dashed border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-600 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-blue-700 dark:text-blue-400 font-bold text-xs rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+          className="w-full py-3.5 border-2 border-dashed border-slate-200 dark:border-slate-800 hover:border-teal-500 dark:hover:border-teal-400 bg-white dark:bg-slate-900 hover:bg-teal-50/50 dark:hover:bg-teal-950/30 text-teal-700 dark:text-teal-400 font-bold text-xs rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
         >
-          <UserPlus className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+          <UserPlus className="w-4 h-4 text-teal-600 dark:text-teal-400" />
           <span>+ Add Another Passenger ({passengers.length}/{maxPassengerLimit} added)</span>
         </button>
       ) : (
@@ -312,7 +296,7 @@ export const PassengerForm = () => {
       {/* Group Booking & Constraint Rules */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xs space-y-4 transition-colors">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-          <Users className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+          <Users className="w-4 h-4 text-teal-600 dark:text-teal-400" />
           <span>Intelligent Allocation & Grouping Preferences</span>
         </div>
 
@@ -323,7 +307,7 @@ export const PassengerForm = () => {
               type="checkbox"
               checked={groupPreferences.keepTogether}
               onChange={(e) => updateGroupPreference('keepTogether', e.target.checked)}
-              className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 mt-0.5"
+              className="w-4 h-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500 mt-0.5"
             />
             <div>
               <span className="text-xs font-bold text-slate-900 dark:text-white block">
@@ -341,7 +325,7 @@ export const PassengerForm = () => {
               type="checkbox"
               checked={groupPreferences.bookOnlyIfConfirmed}
               onChange={(e) => updateGroupPreference('bookOnlyIfConfirmed', e.target.checked)}
-              className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 mt-0.5"
+              className="w-4 h-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500 mt-0.5"
             />
             <div>
               <span className="text-xs font-bold text-slate-900 dark:text-white block">
@@ -359,7 +343,7 @@ export const PassengerForm = () => {
               type="checkbox"
               checked={groupPreferences.autoUpgradeClass}
               onChange={(e) => updateGroupPreference('autoUpgradeClass', e.target.checked)}
-              className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 mt-0.5"
+              className="w-4 h-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500 mt-0.5"
             />
             <div>
               <span className="text-xs font-bold text-slate-900 dark:text-white block">
@@ -376,7 +360,7 @@ export const PassengerForm = () => {
       {/* Contact Details & Notification Channels */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xs space-y-4 transition-colors">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-          <Mail className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+          <Mail className="w-4 h-4 text-teal-600 dark:text-teal-400" />
           <span>Contact Information & Notification Alerts</span>
         </div>
 
@@ -416,7 +400,7 @@ export const PassengerForm = () => {
               type="checkbox"
               checked={groupPreferences.receiveSmsAlerts}
               onChange={(e) => updateGroupPreference('receiveSmsAlerts', e.target.checked)}
-              className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
+              className="w-4 h-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500"
             />
             <span className="text-slate-700 dark:text-slate-300 font-medium">Send Free SMS Dispatch Alerts</span>
           </label>
@@ -440,7 +424,7 @@ export const PassengerForm = () => {
           variant="primary"
           size="md"
           rightIcon={<ArrowRight className="w-4 h-4" />}
-          className="shadow-lg shadow-blue-500/20 font-bold"
+          className="shadow-lg shadow-teal-700/20 font-bold"
         >
           Continue to Fare Review & AI Forecast
         </Button>

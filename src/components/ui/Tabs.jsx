@@ -1,41 +1,69 @@
-import React from 'react';
+import * as React from 'react';
+import * as TabsPrimitive from '@radix-ui/react-tabs';
+import { cn } from '../../utils/cn.js';
 
-export const Tabs = ({
-  tabs,
-  activeTab,
-  onChange,
-  className = ''
-}) => {
+export const TabsRoot = (props) => <TabsPrimitive.Root {...props} />;
+
+export const TabsList = React.forwardRef(({ className, ...props }, ref) => (
+  <TabsPrimitive.List
+    ref={ref}
+    className={cn(
+      'inline-flex h-12 items-center justify-start rounded-2xl bg-muted/60 p-1 text-muted-foreground border border-border/80 overflow-x-auto max-w-full',
+      className
+    )}
+    {...props}
+  />
+));
+TabsList.displayName = TabsPrimitive.List.displayName;
+
+export const TabsTrigger = React.forwardRef(({ className, ...props }, ref) => (
+  <TabsPrimitive.Trigger
+    ref={ref}
+    className={cn(
+      'inline-flex items-center justify-center whitespace-nowrap rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs gap-2 select-none cursor-pointer',
+      className
+    )}
+    {...props}
+  />
+));
+TabsTrigger.displayName = TabsPrimitive.Trigger.displayName;
+
+export const TabsContent = React.forwardRef(({ className, ...props }, ref) => (
+  <TabsPrimitive.Content
+    ref={ref}
+    className={cn(
+      'mt-3 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+      className
+    )}
+    {...props}
+  />
+));
+TabsContent.displayName = TabsPrimitive.Content.displayName;
+
+// Backwards-compatible Tabs component for existing consumers
+export function Tabs({ tabs = [], activeTab, onChange, className = '', label = 'Sections' }) {
   return (
-    <div className={`flex border-b border-slate-200 dark:border-slate-800 gap-2 overflow-x-auto ${className}`}>
-      {tabs.map((tab) => {
-        const isActive = activeTab === tab.id;
-        return (
-          <button
-            key={tab.id}
-            onClick={() => onChange(tab.id)}
-            className={`flex items-center gap-2 py-3 px-4 text-xs font-semibold whitespace-nowrap transition-all border-b-2 cursor-pointer select-none ${
-              isActive
-                ? 'border-blue-600 dark:border-blue-400 text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/40 rounded-t-lg font-bold'
-                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-700'
-            }`}
-          >
-            {tab.icon && <span className="shrink-0">{tab.icon}</span>}
+    <TabsRoot
+      value={activeTab}
+      onValueChange={onChange}
+      aria-label={label}
+      className={cn('w-full', className)}
+    >
+      <TabsList className="w-full justify-start overflow-x-auto">
+        {tabs.map((tab) => (
+          <TabsTrigger key={tab.id} value={tab.id}>
+            {tab.icon}
             <span>{tab.label}</span>
             {tab.count !== undefined && (
-              <span
-                className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                  isActive 
-                    ? 'bg-blue-600 dark:bg-blue-500 text-white' 
-                    : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
-                }`}
-              >
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-mono font-bold text-muted-foreground ml-1">
                 {tab.count}
               </span>
             )}
-          </button>
-        );
-      })}
-    </div>
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </TabsRoot>
   );
-};
+}
+
+export default Tabs;
