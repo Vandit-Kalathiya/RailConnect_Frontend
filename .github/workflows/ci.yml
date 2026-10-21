@@ -34,6 +34,7 @@ permissions:
 env:
   NODE_VERSION: '22'
   IMAGE_NAME: railconnect-frontend
+  ENABLE_CODE_SCANNING_UPLOAD: 'false' # Set to 'true' only if GitHub Code Scanning / GHAS is enabled in repo settings
 
 jobs:
   # ============================================================================
@@ -129,14 +130,15 @@ jobs:
           upload: "never"
           output: "../results"
 
-      - name: Upload CodeQL SARIF to GitHub Security Tab
+      - name: Upload CodeQL SARIF to GitHub Security Tab (Optional)
+        if: env.ENABLE_CODE_SCANNING_UPLOAD == 'true'
         uses: github/codeql-action/upload-sarif@v3
         continue-on-error: true
         with:
           sarif_file: "../results/javascript.sarif"
           category: "/language:javascript-typescript"
 
-      - name: Archive CodeQL SARIF Report
+      - name: Archive CodeQL SARIF Report Artifact
         uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -186,25 +188,27 @@ jobs:
         uses: aquasecurity/trivy-action@master
         with:
           image-ref: ${{ env.IMAGE_NAME }}:${{ github.sha }}
-          format: 'sarif'
-          output: 'trivy-results.sarif'
+          format: 'table'
+          output: 'trivy-report.txt'
           severity: 'CRITICAL,HIGH'
           ignore-unfixed: true
 
-      - name: Upload Trivy Scan SARIF Report to GitHub Security Tab
-        uses: github/codeql-action/upload-sarif@v3
+      - name: Publish Trivy Summary to Job Summary
         if: always()
-        continue-on-error: true
-        with:
-          sarif_file: 'trivy-results.sarif'
-          category: 'container-trivy'
+        run: |
+          if [ -f trivy-report.txt ]; then
+            echo "### 🛡️ Trivy Container Security Scan" >> $GITHUB_STEP_SUMMARY
+            echo '```text' >> $GITHUB_STEP_SUMMARY
+            cat trivy-report.txt >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+          fi
 
-      - name: Archive Trivy SARIF Report Artifact
+      - name: Archive Trivy Scan Report Artifact
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: trivy-container-sarif-report
-          path: trivy-results.sarif
+          name: trivy-container-security-report
+          path: trivy-report.txt
           retention-days: 7
 
       - name: Save Docker Image Artifact for E2E Testing
