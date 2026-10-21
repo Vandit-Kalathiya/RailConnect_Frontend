@@ -126,6 +126,23 @@ jobs:
         uses: github/codeql-action/analyze@v3
         with:
           category: "/language:javascript-typescript"
+          upload: "never"
+          output: "../results"
+
+      - name: Upload CodeQL SARIF to GitHub Security Tab
+        uses: github/codeql-action/upload-sarif@v3
+        continue-on-error: true
+        with:
+          sarif_file: "../results/javascript.sarif"
+          category: "/language:javascript-typescript"
+
+      - name: Archive CodeQL SARIF Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: codeql-sast-sarif-report
+          path: "../results/*.sarif"
+          retention-days: 7
 
   # ============================================================================
   # 3. Container Gate: Docker Build & Trivy Image CVE Scanner
@@ -174,12 +191,21 @@ jobs:
           severity: 'CRITICAL,HIGH'
           ignore-unfixed: true
 
-      - name: Upload Trivy Scan SARIF Report
+      - name: Upload Trivy Scan SARIF Report to GitHub Security Tab
         uses: github/codeql-action/upload-sarif@v3
         if: always()
+        continue-on-error: true
         with:
           sarif_file: 'trivy-results.sarif'
           category: 'container-trivy'
+
+      - name: Archive Trivy SARIF Report Artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trivy-container-sarif-report
+          path: trivy-results.sarif
+          retention-days: 7
 
       - name: Save Docker Image Artifact for E2E Testing
         run: |
