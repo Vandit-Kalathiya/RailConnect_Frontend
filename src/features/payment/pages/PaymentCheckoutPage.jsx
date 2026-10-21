@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBooking } from "../../../context/useBooking.js";
-import { useAuth } from "../../../context/useAuth.js";
 import { useProviderCapabilities } from '../hooks/useProviderCapabilities.js';
 import { usePaymentInitiation } from '../hooks/usePaymentInitiation.js';
 import { PaymentMethodSelector } from '../components/PaymentMethodSelector.jsx';
@@ -24,7 +23,6 @@ export function PaymentCheckoutPage({
   onPaymentCancel = null
 }) {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const {
     selectedTrain,
     selectedClass,

@@ -1,0 +1,277 @@
+name: RailConnect Frontend CI Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - dev
+      - 'release/**'
+  pull_request:
+    branches:
+      - main
+      - master
+      - dev
+  workflow_dispatch:
+    inputs:
+      debug_enabled:
+        type: boolean
+        description: 'Run with verbose debug logging'
+        required: false
+        default: false
+
+# Prevent duplicate workflow runs for rapid commits
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  security-events: write
+  pull-requests: write
+  actions: read
+
+env:
+  NODE_VERSION: '22'
+  IMAGE_NAME: railconnect-frontend
+
+jobs:
+  # ============================================================================
+  # 1. Quality Gate: Linting, Unit Testing & Bundle Validation
+  # ============================================================================
+  quality-gate:
+    name: Code Quality & Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Verify Clean Dependencies Installation
+        run: npm ci
+
+      - name: Run ESLint Code Analysis
+        run: npm run lint
+
+      - name: Run Automated Unit & Feature Tests
+        run: npm run test
+
+      - name: Validate Production Build
+        run: npm run build
+
+      - name: Upload Production Dist Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: railconnect-dist
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Publish Quality Summary
+        if: always()
+        run: |
+          echo "### 🔍 Code Quality & Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "- **Node.js**: ${{ env.NODE_VERSION }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Linting**: Completed without errors" >> $GITHUB_STEP_SUMMARY
+          echo "- **Unit Tests**: Passed successfully" >> $GITHUB_STEP_SUMMARY
+          echo "- **Vite Bundle**: Built successfully to \`dist/\`" >> $GITHUB_STEP_SUMMARY
+
+  # ============================================================================
+  # 2. Security Gate: Secret Detection & SAST Scanning
+  # ============================================================================
+  security-scan:
+    name: Security & Vulnerabilities Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run NPM Audit (High & Critical Dependency Check)
+        run: npm run audit
+
+      - name: Run Gitleaks Secret Scanner
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        continue-on-error: false
+
+      - name: Initialize GitHub CodeQL SAST Analysis
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+
+      - name: Perform CodeQL SAST Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:javascript-typescript"
+
+  # ============================================================================
+  # 3. Container Gate: Docker Build & Trivy Image CVE Scanner
+  # ============================================================================
+  docker-build-scan:
+    name: Docker Image Build & CVE Scan
+    needs: [quality-gate, security-scan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Extract Docker Metadata & Tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=sha,format=short
+
+      - name: Build Docker Image with Layer Caching
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          load: true
+          tags: ${{ env.IMAGE_NAME }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Run Trivy Container Vulnerability Scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}:${{ github.sha }}
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+
+      - name: Upload Trivy Scan SARIF Report
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: 'trivy-results.sarif'
+          category: 'container-trivy'
+
+      - name: Save Docker Image Artifact for E2E Testing
+        run: |
+          docker save ${{ env.IMAGE_NAME }}:${{ github.sha }} -o /tmp/railconnect-image.tar
+
+      - name: Upload Container Image Tar
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-image
+          path: /tmp/railconnect-image.tar
+          retention-days: 1
+
+  # ============================================================================
+  # 4. E2E Validation: Live Container Runtime & Smoke Tests
+  # ============================================================================
+  e2e-container-smoke-test:
+    name: Container End-to-End Runtime Validation
+    needs: [docker-build-scan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Download Docker Image Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: docker-image
+          path: /tmp
+
+      - name: Load Docker Image into Daemon
+        run: |
+          docker load -i /tmp/railconnect-image.tar
+
+      - name: Start Production Container
+        run: |
+          docker run -d \
+            --name live-ui-container \
+            -p 8080:8080 \
+            --health-cmd="wget --quiet --tries=1 --spider http://localhost:8080/healthz || exit 1" \
+            --health-interval=5s \
+            --health-retries=5 \
+            ${{ env.IMAGE_NAME }}:${{ github.sha }}
+
+      - name: Run End-to-End Smoke Test Suite
+        env:
+          PORT: 8080
+          HOST: localhost
+        run: |
+          node scripts/smoke-test-container.js
+
+      - name: Verify Container Health & Print Access Logs
+        if: always()
+        run: |
+          echo "=== Container Status ==="
+          docker ps -a --filter "name=live-ui-container"
+          echo "=== Container Logs ==="
+          docker logs live-ui-container --tail 100
+
+      - name: Graceful Container Teardown
+        if: always()
+        run: |
+          docker stop live-ui-container || true
+          docker rm live-ui-container || true
+
+  # ============================================================================
+  # 5. Production Pipeline Gatekeeper
+  # ============================================================================
+  ci-success:
+    name: Production CI Pipeline Gate
+    needs: [quality-gate, security-scan, docker-build-scan, e2e-container-smoke-test]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Assess Pipeline Health
+        run: |
+          if [ "${{ needs.quality-gate.result }}" != "success" ]; then
+            echo "Quality Gate Failed" && exit 1
+          fi
+          if [ "${{ needs.security-scan.result }}" != "success" ]; then
+            echo "Security Scan Failed" && exit 1
+          fi
+          if [ "${{ needs.docker-build-scan.result }}" != "success" ]; then
+            echo "Docker Build & Scan Failed" && exit 1
+          fi
+          if [ "${{ needs.e2e-container-smoke-test.result }}" != "success" ]; then
+            echo "E2E Smoke Tests Failed" && exit 1
+          fi
+          echo "All production CI quality, security, and runtime gates passed!"

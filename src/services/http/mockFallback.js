@@ -5,6 +5,7 @@
 
 import { MOCK_TRAINS, STATIONS, INITIAL_BOOKINGS, CURRENT_USER } from "../../data/mockData.js";
 import { createSignedDevJwt } from "../../utils/tokenGenerator.js";
+import { isTrainDeparted } from "../../utils/validation/validators.js";
 
 // In-memory persistent mock state
 let mockBookings = [...INITIAL_BOOKINGS];
@@ -94,7 +95,7 @@ export const mockFallback = {
     };
   },
 
-  async verifyEmail(token) {
+  async verifyEmail(_token) {
     mockUser = { ...mockUser, emailVerified: true };
     return { success: true, message: 'Email verified successfully.' };
   },

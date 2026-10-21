@@ -57,7 +57,7 @@ export const authApi = {
         identifier: cleanTarget
       };
       return await apiClient.post('/api/v1/auth/otp/request', body);
-    } catch (err) {
+    } catch (_err) {
       // In offline dev/test mode or validation mismatch, return simulated dispatch
       return {
         success: true,

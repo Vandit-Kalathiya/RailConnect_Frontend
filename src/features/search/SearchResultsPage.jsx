@@ -1,5 +1,5 @@
 import { useAsyncResource } from '../../hooks/useAsyncResource.js';
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth.js';
 import { useBooking } from '../../context/useBooking.js';
@@ -14,7 +14,7 @@ import { Button } from '../../components/ui/Button.jsx';
 import { Drawer } from '../../components/ui/Modal.jsx';
 import { Select } from '../../components/ui/Select.jsx';
 import { localDate } from '../home/journey.js';
-import { isTrainDeparted, isDepartedPastDay } from '../../utils/validation/validators.js';
+import { isTrainDeparted } from '../../utils/validation/validators.js';
 import {
   ArrowUpDown,
   Scale,
@@ -24,11 +24,7 @@ import {
   TrendingDown,
   ShieldCheck,
   Shield,
-  Calendar,
-  AlertTriangle,
-  History,
-  CheckCircle2,
-  Filter
+  AlertTriangle
 } from 'lucide-react';
 
 export const SearchResultsPage = () => {
@@ -53,7 +49,7 @@ export const SearchResultsPage = () => {
   const activeJourneyDate = searchParams?.journeyDate || todayStr;
   const isViewingToday = activeJourneyDate === todayStr;
   const isViewingPast = activeJourneyDate < todayStr;
-  const isViewingFuture = activeJourneyDate > todayStr;
+  const _isViewingFuture = activeJourneyDate > todayStr;
 
   // View & Scope Filters
   // User quick departure segment: 'ALL' | 'UPCOMING' | 'DEPARTED'

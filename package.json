@@ -8,7 +8,9 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test src/features/home/journey.test.js src/features/auth/utils/mfaSetup.test.js src/features/trips/bookingViewModel.test.js src/features/payment/__tests__/*.test.js"
+    "test": "node --test src/features/home/journey.test.js src/features/auth/utils/mfaSetup.test.js src/features/trips/bookingViewModel.test.js src/features/payment/__tests__/*.test.js",
+    "test:container": "node scripts/smoke-test-container.js",
+    "audit": "npm audit --audit-level=high"
   },
   "dependencies": {
     "@radix-ui/react-accordion": "^1.2.20",

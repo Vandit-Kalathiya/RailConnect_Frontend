@@ -22,7 +22,7 @@ export function PaymentGatewayModal({
   provider = PaymentProviderType.RAZORPAY,
   amount = 0,
   pnr = '',
-  bookingId = '',
+  bookingId: _bookingId = '',
   paymentMethod = PaymentMethodType.UPI,
   paymentDetails = {},
   session = null
@@ -32,7 +32,7 @@ export function PaymentGatewayModal({
   const [progressPercent, setProgressPercent] = useState(0);
   const [otp, setOtp] = useState('123456');
 
-  const isRazorpay = provider === PaymentProviderType.RAZORPAY;
+  const _isRazorpay = provider === PaymentProviderType.RAZORPAY;
   const isCashfree = provider === PaymentProviderType.CASHFREE;
 
   const upiId = paymentDetails.upiId || 'test@upi';

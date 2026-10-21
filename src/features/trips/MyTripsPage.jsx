@@ -35,7 +35,7 @@ export const MyTripsPage = () => {
         if (cancelled) return;
         const list = Array.isArray(res) ? res : res?.content || res?.data?.content || [];
         setBookings(list.map(normalizeBooking));
-      } catch (err) {
+      } catch (_err) {
         if (cancelled) return;
         setLoadError(false);
         setBookings([]);
