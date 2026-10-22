@@ -128,14 +128,14 @@ jobs:
         with:
           category: "/language:javascript-typescript"
           upload: "never"
-          output: "../results"
+          output: "sarif-results"
 
       - name: Upload CodeQL SARIF to GitHub Security Tab (Optional)
         if: env.ENABLE_CODE_SCANNING_UPLOAD == 'true'
         uses: github/codeql-action/upload-sarif@v3
         continue-on-error: true
         with:
-          sarif_file: "../results/javascript.sarif"
+          sarif_file: "sarif-results/javascript.sarif"
           category: "/language:javascript-typescript"
 
       - name: Archive CodeQL SARIF Report Artifact
@@ -143,8 +143,9 @@ jobs:
         if: always()
         with:
           name: codeql-sast-sarif-report
-          path: "../results/*.sarif"
+          path: sarif-results/
           retention-days: 7
+          if-no-files-found: warn
 
   # ============================================================================
   # 3. Container Gate: Docker Build & Trivy Image CVE Scanner
@@ -210,17 +211,19 @@ jobs:
           name: trivy-container-security-report
           path: trivy-report.txt
           retention-days: 7
+          if-no-files-found: warn
 
       - name: Save Docker Image Artifact for E2E Testing
         run: |
-          docker save ${{ env.IMAGE_NAME }}:${{ github.sha }} -o /tmp/railconnect-image.tar
+          docker save ${{ env.IMAGE_NAME }}:${{ github.sha }} -o railconnect-image.tar
 
       - name: Upload Container Image Tar
         uses: actions/upload-artifact@v4
         with:
           name: docker-image
-          path: /tmp/railconnect-image.tar
+          path: railconnect-image.tar
           retention-days: 1
+          if-no-files-found: error
 
   # ============================================================================
   # 4. E2E Validation: Live Container Runtime & Smoke Tests
@@ -244,11 +247,11 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: docker-image
-          path: /tmp
+          path: .
 
       - name: Load Docker Image into Daemon
         run: |
-          docker load -i /tmp/railconnect-image.tar
+          docker load -i railconnect-image.tar
 
       - name: Start Production Container
         run: |
