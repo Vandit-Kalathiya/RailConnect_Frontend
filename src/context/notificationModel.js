@@ -27,14 +27,41 @@ export const formatNotificationItem = (item) => {
     return null;
   }
 
+  // Identity resolution, in priority order:
+  //   1. a server id (persisted row) — the only id mark-as-read/delete can act on
+  //   2. a stable envelope id from the realtime transport (eventId)
+  //   3. a caller-supplied synthetic key
+  //
+  // A fabricated id is deliberately NOT generated here. Doing so previously gave an ephemeral
+  // booking frame an invented identity that could never reconcile with the persisted
+  // notification for the same booking, so the two never merged and the drawer appeared stale.
+  const serverId = item.id || null;
+  const eventId = item.eventId || null;
+  const syntheticId = item.syntheticId || null;
+
+  const isEphemeral = !serverId;
+  const dedupeKey = serverId || eventId || syntheticId;
+  const id = dedupeKey;
+
+  // Without any identity we cannot dedupe or act on the item; drop it rather than render a
+  // ghost row that mark-as-read will fail on.
+  if (!id) {
+    return null;
+  }
+
   return {
-    id: item.id || `notif_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
+    id,
+    dedupeKey,
+    isEphemeral,
     title,
     message: parsed.cleanMessage,
     actionUrl: parsed.actionUrl,
     actionLabel: parsed.actionLabel,
     token: parsed.extractedToken,
     timestamp: timeStr || 'Just now',
+    // Preserved verbatim: the reconnect gap-recovery cursor is derived from this value, so
+    // dropping it here would silently disable catch-up of notifications missed while offline.
+    createdAt: item.createdAt || item.timestamp || null,
     category: (item.category || item.channel || item.templateName || item.eventType || 'JOURNEY').toUpperCase(),
     priority: item.priority || 'NORMAL',
     read: Boolean(item.read ?? item.isRead ?? false)

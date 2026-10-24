@@ -50,7 +50,7 @@ export const SystemMetricsBenchmark = () => {
           <span>Performance & Efficiency Benchmarks</span>
         </div>
 
-        <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+        <h2 className="text-2xl sm:text-4xl font-serif font-bold text-slate-900 dark:text-white tracking-tight">
           Next-Gen Engineering vs Legacy Systems
         </h2>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">

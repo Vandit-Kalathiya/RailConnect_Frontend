@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { useSimulation } from "../../context/useSimulation.js";
-import { PlaySquare, Play, Pause, Square, RotateCcw, Plus, ShieldAlert } from "lucide-react";
+import { ScheduleSimulationTrainModal } from '../../components/dialogs/ScheduleSimulationTrainModal.jsx';
+import { DeployAdhocSpecialModal } from '../../components/dialogs/DeployAdhocSpecialModal.jsx';
+import { PlaySquare, Play, Pause, Square, RotateCcw, Plus, ShieldAlert, Train, Zap } from "lucide-react";
+import { PageTransition, Stagger, StaggerItem, MotionCard } from '../../components/ui/Motion.jsx';
+import { EmptyState } from '../../components/ui/SkeletonLoader.jsx';
 
 export const SimulationControlPage = () => {
   const {
@@ -18,6 +22,8 @@ export const SimulationControlPage = () => {
   } = useSimulation();
 
   const [isCreatingSim, setIsCreatingSim] = useState(false);
+  const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
+  const [isAdhocModalOpen, setIsAdhocModalOpen] = useState(false);
   const [newSimName, setNewSimName] = useState('');
   const [newSimClockMode, setNewSimClockMode] = useState('REAL_TIME');
   const [newSimSpeed, setNewSimSpeed] = useState(1.0);
@@ -39,55 +45,78 @@ export const SimulationControlPage = () => {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in text-slate-100">
+    <PageTransition className="space-y-6 text-[var(--foreground)]">
       {/* Top Header Card */}
-      <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <PlaySquare className="w-5 h-5 text-purple-400" />
-            <h2 className="text-base font-extrabold text-white">Simulation Engine & Clock Control Center</h2>
+            <h2 className="text-base font-extrabold text-[var(--foreground)]">Simulation Engine & Clock Control Center</h2>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
             Real-time discrete event scheduler, simulation speeds, clock modes, and scenario management
           </p>
         </div>
 
-        <button
-          onClick={() => setIsCreatingSim(!isCreatingSim)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition-colors cursor-pointer shadow-sm"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Simulation Scenario</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsScheduleModalOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition-colors cursor-pointer shadow-sm"
+            title="Schedule Catalog Train onto Grid (Section 4.1)"
+          >
+            <Train className="w-3.5 h-3.5" />
+            <span>Schedule Train</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsAdhocModalOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs transition-colors cursor-pointer shadow-sm"
+            title="Deploy Ad-hoc Special Train (Section 4.3)"
+          >
+            <Zap className="w-3.5 h-3.5" />
+            <span>Deploy Special</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsCreatingSim(!isCreatingSim)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--foreground)] border border-[var(--border-strong)] font-semibold text-xs transition-colors cursor-pointer shadow-sm"
+          >
+            <Plus className="w-4 h-4" />
+            <span>New Scenario</span>
+          </button>
+        </div>
       </div>
 
       {/* New Simulation Drawer / Form */}
       {isCreatingSim && (
-        <form onSubmit={handleCreate} className="bg-[#0F172A] border border-blue-500/60 rounded-2xl p-5 shadow-2xl space-y-4 animate-fade-in">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-            <h3 className="text-sm font-bold text-white">Initialize New Railway Simulation</h3>
+        <form onSubmit={handleCreate} className="bg-[var(--card)] border border-blue-500/60 rounded-2xl p-5 shadow-[var(--shadow-lg)] space-y-4 animate-fade-in">
+          <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+            <h3 className="text-sm font-bold text-[var(--foreground)]">Initialize New Railway Simulation</h3>
             <span className="text-xs text-blue-400 font-mono">API Gateway :4000 → Simulation Service</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Scenario Name</label>
+              <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1">Scenario Name</label>
               <input
                 type="text"
                 placeholder="e.g., Fog Contingency Winter 2026"
                 value={newSimName}
                 onChange={(e) => setNewSimName(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
+                className="w-full bg-[var(--card)] border border-[var(--border-strong)] rounded-xl px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-blue-500"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Clock Mode</label>
+              <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1">Clock Mode</label>
               <select
                 value={newSimClockMode}
                 onChange={(e) => setNewSimClockMode(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
+                className="w-full bg-[var(--card)] border border-[var(--border-strong)] rounded-xl px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-blue-500"
               >
                 <option value="REAL_TIME">REAL_TIME (1s real = 1s sim)</option>
                 <option value="ACCELERATED">ACCELERATED (Multiplied)</option>
@@ -96,11 +125,11 @@ export const SimulationControlPage = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Initial Speed</label>
+              <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1">Initial Speed</label>
               <select
                 value={newSimSpeed}
                 onChange={(e) => setNewSimSpeed(Number(e.target.value))}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
+                className="w-full bg-[var(--card)] border border-[var(--border-strong)] rounded-xl px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-blue-500"
               >
                 <option value="1">1.0×</option>
                 <option value="2">2.0×</option>
@@ -110,21 +139,21 @@ export const SimulationControlPage = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">PRNG Seed</label>
+              <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1">PRNG Seed</label>
               <input
                 type="number"
                 value={newSimSeed}
                 onChange={(e) => setNewSimSeed(Number(e.target.value))}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 font-mono"
+                className="w-full bg-[var(--card)] border border-[var(--border-strong)] rounded-xl px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-blue-500 font-mono"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
             <button
               type="button"
               onClick={() => setIsCreatingSim(false)}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--muted-foreground)] text-xs font-semibold cursor-pointer"
             >
               Cancel
             </button>
@@ -141,15 +170,15 @@ export const SimulationControlPage = () => {
       {/* Main Simulation Control Deck */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column (8 cols): Master Controls */}
-        <div className="lg:col-span-8 bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl space-y-6">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="lg:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] space-y-6">
+          <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
             <div>
-              <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Active Instance</span>
-              <h3 className="text-base font-extrabold text-white mt-0.5">{activeSimulation.name}</h3>
+              <span className="text-[10px] text-[var(--muted-foreground)] uppercase font-bold tracking-wider">Active Instance</span>
+              <h3 className="text-base font-extrabold text-[var(--foreground)] mt-0.5">{activeSimulation.name}</h3>
             </div>
             <span className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold uppercase border ${
               simStatus === 'RUNNING' ? 'bg-emerald-950 text-emerald-400 border-emerald-800' :
-              simStatus === 'PAUSED' ? 'bg-amber-950 text-amber-300 border-amber-800' : 'bg-slate-800 text-slate-400 border-slate-700'
+              simStatus === 'PAUSED' ? 'bg-amber-950 text-amber-300 border-amber-800' : 'bg-[var(--secondary)] text-[var(--muted-foreground)] border-[var(--border-strong)]'
             }`}>
               ● {simStatus}
             </span>
@@ -157,7 +186,7 @@ export const SimulationControlPage = () => {
 
           {/* Master Playback Controls */}
           <div className="space-y-2">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Master Playback State</span>
+            <span className="text-xs font-bold text-[var(--muted-foreground)] uppercase tracking-wider block">Master Playback State</span>
             <div className="grid grid-cols-3 gap-3">
               {simStatus === 'RUNNING' ? (
                 <button
@@ -187,7 +216,7 @@ export const SimulationControlPage = () => {
 
               <button
                 onClick={() => startSimulation({ startTime: new Date().toISOString() })}
-                className="p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer border border-slate-700 transition-all"
+                className="p-3.5 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--foreground)] font-bold text-xs flex items-center justify-center gap-2 cursor-pointer border border-[var(--border-strong)] transition-all"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Reset to Now</span>
@@ -197,7 +226,7 @@ export const SimulationControlPage = () => {
 
           {/* Speed Preset Multiplying Buttons */}
           <div className="space-y-2">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+            <span className="text-xs font-bold text-[var(--muted-foreground)] uppercase tracking-wider block">
               Time Multiplier / Warp Factor
             </span>
             <div className="grid grid-cols-7 gap-2">
@@ -208,7 +237,7 @@ export const SimulationControlPage = () => {
                   className={`py-3 rounded-xl font-mono font-bold text-xs cursor-pointer transition-all ${
                     speedFactor === s
                       ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30 scale-105'
-                      : 'bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
+                      : 'bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--surface-sunken)] border border-[var(--border)]'
                   }`}
                 >
                   {s}×
@@ -223,7 +252,7 @@ export const SimulationControlPage = () => {
               <ShieldAlert className="w-4 h-4" />
               <span>EMERGENCY DISPATCH SAFETY STOP</span>
             </div>
-            <p className="text-[11px] text-slate-300">
+            <p className="text-[11px] text-[var(--muted-foreground)]">
               Instantly sets all signals to DANGER (Red), halts all train movement across the corridor, and freezes the simulation clock.
             </p>
             <button
@@ -236,44 +265,65 @@ export const SimulationControlPage = () => {
         </div>
 
         {/* Right Column (4 cols): Simulation Scenarios Roster */}
-        <div className="lg:col-span-4 bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Simulation Scenarios</h3>
-            <span className="text-[10px] font-mono text-slate-500">{simulationsList.length} Total</span>
+        <div className="lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Simulation Scenarios</h3>
+            <span className="text-[10px] font-mono text-[var(--muted-foreground)]">{simulationsList.length} Total</span>
           </div>
 
-          <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
+          {simulationsList.length === 0 ? (
+            <EmptyState
+              icon={<PlaySquare className="w-8 h-8" />}
+              title="No scenarios"
+              description="No simulation scenarios created yet. Use New Scenario to initialize a railway simulation."
+            />
+          ) : (
+          <Stagger stagger={0.03} className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
             {simulationsList.map((sim) => {
               const isSelected = activeSimulation.id === sim.id;
               return (
-                <div
-                  key={sim.id}
+                <StaggerItem key={sim.id}>
+                <MotionCard
                   onClick={() => switchSimulation(sim.id)}
                   className={`p-3 rounded-xl border transition-all cursor-pointer space-y-1.5 ${
                     isSelected
                       ? 'bg-blue-950/60 border-blue-500 shadow-md'
-                      : 'bg-slate-900/80 border-slate-800 hover:border-slate-700'
+                      : 'bg-[var(--surface-sunken)] border-[var(--border)] hover:border-[var(--border-strong)]'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs text-white truncate pr-2">{sim.name}</span>
+                    <span className="font-bold text-xs text-[var(--foreground)] truncate pr-2">{sim.name}</span>
                     <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded uppercase ${
-                      sim.status === 'RUNNING' ? 'bg-emerald-950 text-emerald-400' : 'bg-slate-800 text-slate-400'
+                      sim.status === 'RUNNING' ? 'bg-emerald-950 text-emerald-400' : 'bg-[var(--secondary)] text-[var(--muted-foreground)]'
                     }`}>
                       {sim.status}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                  <div className="flex items-center justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
                     <span>Speed: {sim.speedFactor || 1.0}×</span>
                     <span>Seed: {sim.seed || 42}</span>
                   </div>
-                </div>
+                </MotionCard>
+                </StaggerItem>
               );
             })}
-          </div>
+          </Stagger>
+          )}
         </div>
       </div>
-    </div>
+
+      {/* Schedule Simulation Train Modal (Section 4.1) */}
+      <ScheduleSimulationTrainModal
+        isOpen={isScheduleModalOpen}
+        onClose={() => setIsScheduleModalOpen(false)}
+      />
+
+      {/* Deploy Ad-Hoc Special Train Modal (Section 4.3) */}
+      <DeployAdhocSpecialModal
+        isOpen={isAdhocModalOpen}
+        onClose={() => setIsAdhocModalOpen(false)}
+      />
+    </PageTransition>
   );
 };
 

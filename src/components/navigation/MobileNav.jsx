@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { Search, Ticket, MapPin, User, HelpCircle } from 'lucide-react';
 
 const navItems = [
@@ -10,6 +10,19 @@ const navItems = [
 ];
 
 export function MobileNav() {
+  const location = useLocation();
+
+  // Hide mobile bottom navigation during active booking, checkout, and payment flows
+  // to avoid covering payment CTAs and prevent accidental navigation away from held seats.
+  const isBookingOrPaymentFlow =
+    location.pathname.startsWith('/booking') ||
+    location.pathname.startsWith('/checkout') ||
+    location.pathname.startsWith('/payments');
+
+  if (isBookingOrPaymentFlow) {
+    return null;
+  }
+
   return (
     <nav
       aria-label="Mobile bottom navigation"

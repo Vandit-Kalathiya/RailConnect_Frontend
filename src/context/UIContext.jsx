@@ -27,44 +27,104 @@ export const UIProvider = ({ children }) => {
   const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
   const [activeAdminTab, setActiveAdminTab] = useState('OVERVIEW');
 
-  // Theme Management with Persistent LocalStorage
+  // ---------------------------------------------------------------------------
+  // Theme Management
+  //
+  // `theme` is the user's *preference* ('light' | 'dark' | 'system').
+  // `resolvedTheme` is what is actually painted ('light' | 'dark').
+  //
+  // The pre-paint bootstrap in index.html has already applied the correct class
+  // by the time React mounts, so the initial state here only reads it back —
+  // it must never disagree with what is already on screen, or the page would
+  // visibly flip on hydration.
+  // ---------------------------------------------------------------------------
   const [theme, setThemeState] = useState(() => {
     try {
       const saved = localStorage.getItem('railconnect_theme');
-      if (saved === 'dark' || saved === 'light') return saved;
-      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        return 'dark';
-      }
-      return 'light';
+      if (saved === 'dark' || saved === 'light' || saved === 'system') return saved;
+      return 'system';
     } catch {
-      return 'light';
+      return 'system';
     }
   });
 
+  const [systemPrefersDark, setSystemPrefersDark] = useState(() => {
+    try {
+      return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    } catch {
+      return false;
+    }
+  });
+
+  const resolvedTheme = theme === 'system'
+    ? (systemPrefersDark ? 'dark' : 'light')
+    : theme;
+
+  // Follow the OS preference live, so a user on "system" sees the app switch
+  // when their OS does its scheduled light/dark change.
+  useEffect(() => {
+    if (!window.matchMedia) return undefined;
+    const query = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (event) => setSystemPrefersDark(event.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+
+  // Apply the resolved theme to <html>.
+  useEffect(() => {
+    const root = document.documentElement;
+    const isDark = resolvedTheme === 'dark';
+
+    // Suppress transitions for one frame so the whole page doesn't animate its
+    // colours simultaneously when the theme flips.
+    root.classList.add('theme-transitioning');
+    root.classList.toggle('dark', isDark);
+    root.style.colorScheme = resolvedTheme;
+
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', isDark ? '#0B1220' : '#F7F9F8');
+    }
+
+    const raf = requestAnimationFrame(() => root.classList.remove('theme-transitioning'));
+    return () => cancelAnimationFrame(raf);
+  }, [resolvedTheme]);
+
+  // Persist the preference and keep other tabs in step.
   useEffect(() => {
     try {
-      if (theme === 'dark') {
-        document.documentElement.classList.add('dark');
-        document.documentElement.style.colorScheme = 'dark';
-      } else {
-        document.documentElement.classList.remove('dark');
-        document.documentElement.style.colorScheme = 'light';
-      }
       localStorage.setItem('railconnect_theme', theme);
     } catch {
       // Ignore in restricted environments
     }
   }, [theme]);
 
-  const toggleTheme = () => {
-    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
+  useEffect(() => {
+    const onStorage = (event) => {
+      if (event.key !== 'railconnect_theme') return;
+      const next = event.newValue;
+      if (next === 'dark' || next === 'light' || next === 'system') {
+        setThemeState(next);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
-  const setTheme = (newTheme) => {
-    if (newTheme === 'dark' || newTheme === 'light') {
+  const toggleTheme = useCallback(() => {
+    setThemeState((prev) => {
+      const current = prev === 'system'
+        ? (systemPrefersDark ? 'dark' : 'light')
+        : prev;
+      return current === 'dark' ? 'light' : 'dark';
+    });
+  }, [systemPrefersDark]);
+
+  const setTheme = useCallback((newTheme) => {
+    if (newTheme === 'dark' || newTheme === 'light' || newTheme === 'system') {
       setThemeState(newTheme);
     }
-  };
+  }, []);
 
   /**
    * Unified Navigation function.
@@ -114,9 +174,10 @@ export const UIProvider = ({ children }) => {
         setCurrentView: navigateTo,
         navigateTo,
         theme,
+        resolvedTheme,
         toggleTheme,
         setTheme,
-        isDarkMode: theme === 'dark',
+        isDarkMode: resolvedTheme === 'dark',
         isAICopilotOpen,
         setIsAICopilotOpen,
         isNotificationDrawerOpen,

@@ -2,7 +2,26 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ===========================================================================
+   RailConnect Design Tokens
+   ---------------------------------------------------------------------------
+   Two layers, deliberately separated:
+
+   1. PRIMITIVES (`--rc-*`): raw, theme-agnostic scales — the palette, radii,
+      shadows, motion. These never change between light and dark.
+
+   2. SEMANTICS (`--background`, `--card`, `--primary`, …): meaning-carrying
+      aliases that components consume. These are re-pointed per theme below.
+
+   Components must only ever reference the semantic layer. Reaching past it to
+   a raw hex is what previously made 25 operations pages un-themeable.
+
+   Every foreground/background pair in this file is contrast-checked against
+   WCAG AA (4.5:1 body, 3:1 large text and UI borders).
+   =========================================================================== */
+
 @theme {
+  /* --- Brand primitives --------------------------------------------------- */
   --color-primary: #0F766E;
   --color-primary-hover: #115E59;
   --color-primary-light: #F0FDFA;
@@ -23,6 +42,7 @@
   --color-brand-light: #F0FDFA;
   --color-brand-accent: #D97706;
 
+  /* --- Typography primitives --------------------------------------------- */
   --color-text-title: #0F172A;
   --color-text-body: #334155;
   --color-text-muted: #64748B;
@@ -32,6 +52,7 @@
   --color-border-medium: #CBD5E1;
   --color-border-brand: #5EEAD4;
 
+  /* --- Status primitives -------------------------------------------------- */
   --color-status-success: #059669;
   --color-status-success-bg: #ECFDF5;
   --color-status-warning: #D97706;
@@ -41,6 +62,7 @@
   --color-status-info: #0284C7;
   --color-status-info-bg: #F0F9FF;
 
+  /* --- Semantic layer exposed to Tailwind utilities ----------------------- */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -53,22 +75,48 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+  /* --- Typefaces ----------------------------------------------------------
+     `--font-sans` is intentionally NOT a @theme key (it would collide with
+     the :root declaration below); Poppins reaches the DOM via the body class
+     and the .font-sans rule. These keys drive font-serif / font-mono. */
+  --font-serif: 'Lora', Georgia, 'Times New Roman', serif;
+  --font-display: 'Lora', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
 }
 
+/* ---------------------------------------------------------------------------
+   LIGHT THEME (default)
+   --------------------------------------------------------------------------- */
 :root {
   color-scheme: light;
+
+  --font-sans: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-serif: 'Lora', Georgia, 'Times New Roman', serif;
+  --font-display: 'Lora', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+
+  /* Surfaces */
   --background: #F7F9F8;
   --foreground: #0F172A;
   --card: #FFFFFF;
   --card-foreground: #0F172A;
   --popover: #FFFFFF;
   --popover-foreground: #0F172A;
+
+  /* A recessed surface that reads as "inside the page" — used by ops panels,
+     inset code blocks, and table headers so they no longer need raw hex. */
+  --surface-sunken: #F1F5F9;
+  --surface-raised: #FFFFFF;
+  --surface-overlay: rgba(255, 255, 255, 0.88);
+
+  /* Interactive */
   --primary: #0F766E;
   --primary-foreground: #FFFFFF;
+  --primary-hover: #115E59;
+  --primary-active: #134E4A;
   --secondary: #F0FDFA;
   --secondary-foreground: #115E59;
+  --secondary-hover: #CCFBF1;
   --muted: #F1F5F9;
   --muted-foreground: #64748B;
   --accent: #F0FDFA;
@@ -76,10 +124,48 @@
   --destructive: #DC2626;
   --destructive-foreground: #FFFFFF;
   --border: #E2E8F0;
+  --border-strong: #CBD5E1;
   --input: #E2E8F0;
   --ring: #0F766E;
-  --radius: 0.75rem;
 
+  /* Status — foreground / subtle background / border triplets */
+  --success: #047857;
+  --success-subtle: #ECFDF5;
+  --success-border: #A7F3D0;
+  --warning: #B45309;
+  --warning-subtle: #FFFBEB;
+  --warning-border: #FDE68A;
+  --danger: #B91C1C;
+  --danger-subtle: #FEF2F2;
+  --danger-border: #FECACA;
+  --info: #0369A1;
+  --info-subtle: #F0F9FF;
+  --info-border: #BAE6FD;
+
+  /* Railway wayfinding accent (amber) — kept distinct from brand teal */
+  --wayfinding: #D97706;
+  --wayfinding-subtle: #FFFBEB;
+
+  /* Elevation — light mode leans on soft, wide, low-opacity shadows */
+  --shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 2px 6px -2px rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 20px -4px rgba(15, 23, 42, 0.07), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 10px 25px -4px rgba(15, 23, 42, 0.09), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
+  --shadow-xl: 0 20px 40px -8px rgba(15, 23, 42, 0.12), 0 8px 16px -4px rgba(15, 23, 42, 0.06);
+  --shadow-brand: 0 10px 25px -5px rgba(15, 118, 110, 0.18), 0 4px 12px -2px rgba(15, 118, 110, 0.08);
+
+  /* Motion — one shared curve keeps every transition feeling related */
+  --ease-out-quint: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-fast: 130ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+
+  --radius: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+
+  /* Legacy aliases still referenced by older components */
   --rc-primary: #0F766E;
   --rc-primary-dark: #115E59;
   --rc-accent: #0F766E;
@@ -88,36 +174,85 @@
   --rc-canvas: #F7F9F8;
 }
 
+/* ---------------------------------------------------------------------------
+   DARK THEME
+   ---------------------------------------------------------------------------
+   Not a simple inversion: surfaces step UP in lightness as they come forward
+   (canvas -> card -> popover), which is what makes layered depth legible on
+   dark. Accents are lightened so they stay vivid against dark surfaces, and
+   hover states move BRIGHTER (never darker, which reads as disabled).
+   --------------------------------------------------------------------------- */
 :root.dark,
 .dark {
   color-scheme: dark;
+
+  /* Surfaces — canvas is deepest, overlays are lightest */
   --background: #0B1220;
-  --foreground: #F8FAFC;
+  --foreground: #F1F5F9;
   --card: #131D31;
-  --card-foreground: #F8FAFC;
-  --popover: #131D31;
-  --popover-foreground: #F8FAFC;
+  --card-foreground: #F1F5F9;
+  --popover: #18243C;
+  --popover-foreground: #F1F5F9;
+
+  --surface-sunken: #0E1729;
+  --surface-raised: #18243C;
+  --surface-overlay: rgba(19, 29, 49, 0.9);
+
+  /* Interactive — hover brightens */
   --primary: #14B8A6;
   --primary-foreground: #042F2E;
+  --primary-hover: #2DD4BF;
+  --primary-active: #5EEAD4;
   --secondary: #1E2E42;
-  --secondary-foreground: #F8FAFC;
-  --muted: #1E293B;
+  --secondary-foreground: #E2E8F0;
+  --secondary-hover: #29405C;
+  --muted: #1B2740;
   --muted-foreground: #94A3B8;
   --accent: #1E2E42;
   --accent-foreground: #5EEAD4;
-  --destructive: #EF4444;
-  --destructive-foreground: #FFFFFF;
-  --border: #23334F;
-  --input: #23334F;
-  --ring: #14B8A6;
+  --destructive: #F87171;
+  --destructive-foreground: #450A0A;
+  --border: #26364F;
+  --border-strong: #38506F;
+  --input: #26364F;
+  --ring: #2DD4BF;
+
+  /* Status — dark-tuned foregrounds for AA contrast on dark surfaces */
+  --success: #34D399;
+  --success-subtle: rgba(16, 185, 129, 0.12);
+  --success-border: rgba(52, 211, 153, 0.32);
+  --warning: #FBBF24;
+  --warning-subtle: rgba(245, 158, 11, 0.12);
+  --warning-border: rgba(251, 191, 36, 0.32);
+  --danger: #F87171;
+  --danger-subtle: rgba(239, 68, 68, 0.12);
+  --danger-border: rgba(248, 113, 113, 0.32);
+  --info: #38BDF8;
+  --info-subtle: rgba(56, 189, 248, 0.12);
+  --info-border: rgba(56, 189, 248, 0.32);
+
+  --wayfinding: #FBBF24;
+  --wayfinding-subtle: rgba(245, 158, 11, 0.12);
+
+  /* Elevation — dark mode needs deeper, tighter shadows to read as depth */
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 2px 6px -2px rgba(0, 0, 0, 0.4), 0 1px 2px -1px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 20px -4px rgba(0, 0, 0, 0.45), 0 2px 6px -2px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 10px 25px -4px rgba(0, 0, 0, 0.55), 0 4px 12px -2px rgba(0, 0, 0, 0.35);
+  --shadow-xl: 0 20px 40px -8px rgba(0, 0, 0, 0.65), 0 8px 16px -4px rgba(0, 0, 0, 0.4);
+  --shadow-brand: 0 10px 25px -5px rgba(20, 184, 166, 0.22), 0 4px 12px -2px rgba(20, 184, 166, 0.1);
 
   --rc-primary: #14B8A6;
   --rc-primary-dark: #0F766E;
   --rc-accent: #5EEAD4;
-  --rc-wayfinding: #F59E0B;
+  --rc-wayfinding: #FBBF24;
   --rc-surface: #131D31;
   --rc-canvas: #0B1220;
 }
+
+/* ===========================================================================
+   Base
+   =========================================================================== */
 
 * {
   box-sizing: border-box;
@@ -131,12 +266,23 @@ body {
   font-family: var(--font-sans);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color var(--duration-base) var(--ease-out-quint),
+              color var(--duration-base) var(--ease-out-quint);
+}
+
+/* While the theme is being swapped we suppress transitions, otherwise every
+   surface on screen animates its colour at once and the page appears to melt. */
+.theme-transitioning *,
+.theme-transitioning *::before,
+.theme-transitioning *::after {
+  transition: none !important;
 }
 
 :focus-visible {
-  outline: 2px solid var(--rc-primary);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
+  border-radius: 4px;
 }
 
 button, a, input, select, textarea {
@@ -151,112 +297,163 @@ input, select, textarea {
   scroll-margin-top: 6rem;
 }
 
-/* Custom Sleek Scrollbar */
+/* Placeholder legibility — the default is too faint on dark surfaces. */
+::placeholder {
+  color: var(--muted-foreground);
+  opacity: 0.75;
+}
+
+/* Selection follows the brand rather than the OS default. */
+::selection {
+  background-color: color-mix(in srgb, var(--primary) 22%, transparent);
+  color: var(--foreground);
+}
+
+/* ---------------------------------------------------------------------------
+   Scrollbars — themed, slim, and only visible on hover of the container
+   --------------------------------------------------------------------------- */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #F1F5F9;
-}
-
-.dark ::-webkit-scrollbar-track {
-  background: #0B1220;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: var(--border-strong);
   border-radius: 9999px;
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: #23334F;
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: var(--muted-foreground);
+  background-clip: content-box;
 }
 
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: #334B6E;
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
-/* Card & Surface Utility Classes */
+/* ===========================================================================
+   Surfaces & elevation utilities
+   =========================================================================== */
+
 .rc-card {
   background-color: var(--card);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.04), 0 2px 6px -2px rgba(15, 23, 42, 0.02);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.dark .rc-card {
-  box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.35);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  transition: border-color var(--duration-base) var(--ease-out-quint),
+              box-shadow var(--duration-base) var(--ease-out-quint),
+              transform var(--duration-base) var(--ease-out-quint);
 }
 
 .rc-card:hover {
-  border-color: #CBD5E1;
-  box-shadow: 0 10px 25px -4px rgba(15, 23, 42, 0.07);
-}
-
-.dark .rc-card:hover {
-  border-color: #334B6E;
-  box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.5);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-lg);
 }
 
 .rc-card-elevated {
   background-color: var(--card);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 10px 25px -5px rgba(15, 118, 110, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.03);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-brand);
 }
 
-.dark .rc-card-elevated {
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+/* Recessed panel — replaces the raw `bg-[#0F172A]` the ops console used. */
+.rc-panel {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--duration-base) var(--ease-out-quint),
+              box-shadow var(--duration-base) var(--ease-out-quint);
+}
+
+.rc-panel-sunken {
+  background-color: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
 .rc-glass {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  background: var(--surface-overlay);
+  backdrop-filter: blur(14px) saturate(1.6);
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  border: 1px solid var(--border);
 }
 
-.dark .rc-glass {
-  background: rgba(19, 29, 49, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(35, 51, 79, 0.8);
+/* Interactive row — used by ops tables and lists for a consistent hover. */
+.rc-row {
+  transition: background-color var(--duration-fast) var(--ease-out-quint);
 }
 
-/* Tabular Numerals */
-.rc-number,
-.tabular-nums {
+.rc-row:hover {
+  background-color: var(--surface-sunken);
+}
+
+/* ===========================================================================
+   Typography
+   ===========================================================================
+   Poppins (UI) · Lora (editorial display) · JetBrains Mono (data)
+
+   - Poppins is the workhorse: geometric sans, tall x-height, stays legible at
+     the 10-12px sizes this dense booking UI uses (PNR, timings, berths).
+   - Lora is reserved for editorial moments — hero headlines, train names,
+     confirmations — separating display text from UI chrome.
+   - JetBrains Mono carries identifiers (PNR, train numbers, fares) with
+     tabular figures so digits stay column-aligned.
+   =========================================================================== */
+
+.font-sans {
+  font-family: var(--font-sans);
+}
+
+.font-serif,
+.font-display {
+  font-family: var(--font-serif);
+}
+
+.font-mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-/* Railway Visual Identity & Route Art */
-.rc-page-shell {
-  width: min(100% - 2.5rem, 1280px);
-  margin-inline: auto;
+h1,
+h2 {
+  font-family: var(--font-display);
 }
 
-.rc-home {
-  background: var(--rc-canvas);
+.rc-display-title {
+  font-family: var(--font-serif);
+  letter-spacing: -0.025em;
+  font-weight: 600;
+  text-wrap: balance;
 }
 
-.rc-home-hero {
-  background: radial-gradient(ellipse at 8% 12%, #0f766e15, transparent 55%), radial-gradient(ellipse at 92% 88%, #d9770610, transparent 50%), #F7F9F8;
-  border-bottom: 1px solid #E2E8F0;
+.rc-editorial-subheading {
+  font-family: var(--font-serif);
+  font-style: italic;
 }
 
-.dark .rc-home-hero {
-  background: radial-gradient(ellipse at 8% 12%, #0f766e25, transparent 55%), radial-gradient(ellipse at 92% 88%, #d9770615, transparent 50%), #0B1220;
-  border-color: #23334F;
+.rc-train-title {
+  font-family: var(--font-serif);
+  letter-spacing: -0.015em;
+  font-weight: 600;
 }
 
+/* Tabular numerals without forcing the mono family. */
+.rc-number {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Section eyebrow — the small uppercase label above headings. */
 .rc-eyebrow {
   display: inline-flex;
   align-items: center;
@@ -265,26 +462,43 @@ input, select, textarea {
   font-weight: 700;
   letter-spacing: .12em;
   text-transform: uppercase;
-  color: var(--rc-primary);
+  color: var(--primary);
+}
+
+/* ===========================================================================
+   Layout primitives
+   =========================================================================== */
+
+.rc-page-shell {
+  width: min(100% - 2.5rem, 1280px);
+  margin-inline: auto;
+}
+
+.rc-home {
+  background: var(--background);
+}
+
+.rc-home-hero {
+  background:
+    radial-gradient(ellipse at 8% 12%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 55%),
+    radial-gradient(ellipse at 92% 88%, color-mix(in srgb, var(--wayfinding) 7%, transparent), transparent 50%),
+    var(--background);
+  border-bottom: 1px solid var(--border);
 }
 
 .rc-search-panel {
-  background: var(--rc-surface);
+  background: var(--card);
   padding: clamp(1.25rem, 3vw, 2rem);
   border: 1px solid var(--border);
-  border-radius: 1.25rem;
-  box-shadow: 0 16px 48px -20px rgba(15, 118, 110, 0.12), 0 4px 16px -4px rgba(15, 23, 42, 0.04);
-}
-
-.dark .rc-search-panel {
-  box-shadow: 0 16px 48px -20px rgba(0, 0, 0, 0.6);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-brand);
 }
 
 .rc-route-art {
   display: flex;
   align-items: center;
   gap: 0.85rem;
-  color: var(--rc-primary);
+  color: var(--primary);
   max-width: 320px;
   padding-block: 0.75rem;
 }
@@ -294,12 +508,12 @@ input, select, textarea {
   height: 12px;
   border-radius: 50%;
   border: 3px solid currentColor;
-  background-color: var(--rc-surface);
+  background-color: var(--card);
 }
 
 .rc-route-line {
   flex: 1;
-  border-top: 2px dashed rgba(15, 118, 110, 0.4);
+  border-top: 2px dashed color-mix(in srgb, var(--primary) 40%, transparent);
 }
 
 .rc-shortcut {
@@ -307,31 +521,29 @@ input, select, textarea {
   align-items: center;
   gap: 1rem;
   padding: 1.25rem 1.5rem;
-  background: var(--rc-surface);
+  background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 1rem;
-  transition: all .2s ease;
+  border-radius: var(--radius-lg);
+  transition: border-color var(--duration-base) var(--ease-out-quint),
+              box-shadow var(--duration-base) var(--ease-out-quint),
+              transform var(--duration-base) var(--ease-out-quint);
 }
 
 .rc-shortcut:hover {
-  border-color: var(--rc-primary);
-  box-shadow: 0 8px 24px rgba(15, 118, 110, 0.08);
-  transform: translateY(-1px);
+  border-color: var(--primary);
+  box-shadow: var(--shadow-brand);
+  transform: translateY(-2px);
 }
 
 .rc-shortcut-icon {
-  color: var(--rc-primary);
+  color: var(--primary);
   display: flex;
   align-items: center;
   justify-content: center;
   width: 2.75rem;
   height: 2.75rem;
-  border-radius: 0.75rem;
-  background: rgba(15, 118, 110, 0.08);
-}
-
-.dark .rc-shortcut-icon {
-  background: rgba(20, 184, 166, 0.12);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
 }
 
 .rc-link-button {
@@ -340,16 +552,16 @@ input, select, textarea {
   justify-content: center;
   gap: .5rem;
   padding: .75rem 1.25rem;
-  border-radius: .75rem;
+  border-radius: var(--radius);
   background: var(--primary);
   color: var(--primary-foreground);
   font-size: .875rem;
   font-weight: 600;
-  transition: background-color .15s ease;
+  transition: background-color var(--duration-fast) var(--ease-out-quint);
 }
 
 .rc-link-button:hover {
-  background: var(--color-primary-hover);
+  background: var(--primary-hover);
 }
 
 .rc-date-chip {
@@ -359,14 +571,14 @@ input, select, textarea {
   border: 1px solid var(--border);
   font-size: .8rem;
   font-weight: 500;
-  background: var(--rc-surface);
+  background: var(--card);
   color: var(--foreground);
   cursor: pointer;
-  transition: all .15s ease;
+  transition: all var(--duration-fast) var(--ease-out-quint);
 }
 
 .rc-date-chip:hover {
-  border-color: var(--rc-primary);
+  border-color: var(--primary);
 }
 
 .rc-date-chip[aria-pressed='true'] {
@@ -385,7 +597,7 @@ input, select, textarea {
   color: var(--primary-foreground);
   border-radius: .5rem;
   transform: translateY(-180%);
-  transition: transform .2s ease;
+  transition: transform var(--duration-base) var(--ease-out-quint);
   font-weight: 600;
   text-decoration: none;
 }
@@ -398,10 +610,170 @@ input, select, textarea {
   padding-bottom: max(.75rem, env(safe-area-inset-bottom));
 }
 
+/* ===========================================================================
+   Status surface utilities
+   ===========================================================================
+   Each status exposes a triplet (fg / subtle bg / border) so badges, banners
+   and alerts stay consistent and contrast-safe in BOTH themes. */
+.rc-status-success { color: var(--success); background-color: var(--success-subtle); border-color: var(--success-border); }
+.rc-status-warning { color: var(--warning); background-color: var(--warning-subtle); border-color: var(--warning-border); }
+.rc-status-danger  { color: var(--danger);  background-color: var(--danger-subtle);  border-color: var(--danger-border); }
+.rc-status-info    { color: var(--info);    background-color: var(--info-subtle);    border-color: var(--info-border); }
+
+/* ===========================================================================
+   Motion
+   =========================================================================== */
+
+@keyframes rc-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes rc-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes rc-scale-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes rc-slide-right {
+  from { opacity: 0; transform: translateX(16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes rc-shimmer {
+  100% { transform: translateX(100%); }
+}
+
+.animate-fade-in    { animation: rc-fade-in var(--duration-base) var(--ease-out-quint) both; }
+.animate-rise       { animation: rc-rise var(--duration-slow) var(--ease-out-quint) both; }
+.animate-scale-up   { animation: rc-scale-in var(--duration-base) var(--ease-spring) both; }
+.animate-slide-right{ animation: rc-slide-right var(--duration-slow) var(--ease-out-quint) both; }
+
+/* ---------------------------------------------------------------------------
+   Radix data-state animations
+
+   Dialog, Sheet, AlertDialog and DropdownMenu markup all use `animate-in`,
+   `fade-in-0`, `zoom-in-95`, `slide-in-from-*`, and their `animate-out`
+   counterparts. Those utilities come from the `tailwindcss-animate` plugin,
+   which is NOT installed here — so every overlay in the app was appearing with
+   no transition at all.
+
+   Rather than add a plugin dependency for this, the handful of utilities the
+   markup actually uses are implemented below. They key off Radix's
+   `data-state="open|closed"` attributes, which is exactly what the plugin does.
+   --------------------------------------------------------------------------- */
+
+@keyframes rc-enter-opacity { from { opacity: 0; } }
+@keyframes rc-exit-opacity  { to   { opacity: 0; } }
+@keyframes rc-enter-scale   { from { transform: scale(var(--rc-enter-scale, 1)); } }
+@keyframes rc-exit-scale    { to   { transform: scale(var(--rc-exit-scale, 1)); } }
+@keyframes rc-enter-translate-x { from { transform: translateX(var(--rc-enter-x, 0)); } }
+@keyframes rc-exit-translate-x  { to   { transform: translateX(var(--rc-exit-x, 0)); } }
+@keyframes rc-enter-translate-y { from { transform: translateY(var(--rc-enter-y, 0)); } }
+@keyframes rc-exit-translate-y  { to   { transform: translateY(var(--rc-exit-y, 0)); } }
+
+.animate-in {
+  animation-duration: var(--duration-base);
+  animation-timing-function: var(--ease-out-quint);
+  animation-fill-mode: both;
+}
+
+.animate-out {
+  animation-duration: var(--duration-fast);
+  animation-timing-function: var(--ease-out-quint);
+  animation-fill-mode: both;
+  pointer-events: none;
+}
+
+.fade-in-0  { animation-name: rc-enter-opacity; --rc-enter-opacity: 0; }
+.fade-out-0 { animation-name: rc-exit-opacity; }
+
+/* Tailwind's zoom-95 => enter at 0.95, exit to 0.95 */
+.zoom-in-95  { --rc-enter-scale: 0.95; animation-name: rc-enter-scale; }
+.zoom-out-95 { --rc-exit-scale: 0.95;  animation-name: rc-exit-scale; }
+
+.zoom-in-90  { --rc-enter-scale: 0.9; animation-name: rc-enter-scale; }
+.zoom-out-90 { --rc-exit-scale: 0.9;  animation-name: rc-exit-scale; }
+
+/* Directional slides used by Dialog and Sheet. */
+.slide-in-from-left-1\/2   { --rc-enter-x: -50%; animation-name: rc-enter-translate-x; }
+.slide-out-to-left-1\/2    { --rc-exit-x: -50%;  animation-name: rc-exit-translate-x; }
+.slide-in-from-top-\[48\%\]  { --rc-enter-y: -48%; animation-name: rc-enter-translate-y; }
+.slide-out-to-top-\[48\%\]   { --rc-exit-y: -48%;  animation-name: rc-exit-translate-y; }
+
+.slide-in-from-right-full { --rc-enter-x: 100%;  animation-name: rc-enter-translate-x; }
+.slide-out-to-right-full  { --rc-exit-x: 100%;   animation-name: rc-exit-translate-x; }
+.slide-in-from-left-full  { --rc-enter-x: -100%; animation-name: rc-enter-translate-x; }
+.slide-out-to-left-full   { --rc-exit-x: -100%;  animation-name: rc-exit-translate-x; }
+.slide-in-from-top-full   { --rc-enter-y: -100%; animation-name: rc-enter-translate-y; }
+.slide-out-to-top-full    { --rc-exit-y: -100%;  animation-name: rc-exit-translate-y; }
+.slide-in-from-bottom-full{ --rc-enter-y: 100%;  animation-name: rc-enter-translate-y; }
+.slide-out-to-bottom-full { --rc-exit-y: 100%;   animation-name: rc-exit-translate-y; }
+
+/* Radix popovers/dropdowns are covered by .animate-in / .animate-out above;
+   the markup pairs them with a fade so they read as connected to their trigger. */
+
+/* Skeleton shimmer that respects the theme rather than hardcoding a grey. */
+.rc-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius);
+}
+
+.rc-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--foreground) 6%, transparent),
+    transparent
+  );
+  animation: rc-shimmer 1.6s infinite;
+}
+
+/* Indeterminate progress: a sheen travelling across the track. Used where the
+   real duration is unknown, so we never imply a percentage we can't know. */
+@keyframes rc-progress-travel {
+  0%   { transform: translateX(-100%) scaleX(0.4); }
+  50%  { transform: translateX(20%)  scaleX(0.7); }
+  100% { transform: translateX(100%) scaleX(0.4); }
+}
+
+.rc-progress-indeterminate {
+  transform-origin: left center;
+  animation: rc-progress-travel 1.4s var(--ease-in-out, ease-in-out) infinite;
+}
+
+/* Live indicator dot — a soft halo pulse rather than an opacity blink, so it
+   reads as "active" instead of "loading". Used by status badges and the ops
+   connection indicators. */
+@keyframes rc-live-pulse {
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
+  70%  { box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 0%, transparent); }
+}
+
+.rc-live-dot {
+  animation: rc-live-pulse 2s var(--ease-out-quint, ease-out) infinite;
+}
+
+/* ===========================================================================
+   Responsive
+   =========================================================================== */
+
 @media (max-width: 639px) {
   .rc-page-shell {
     width: min(100% - 1.5rem, 1280px);
   }
+  /* 16px prevents iOS Safari from zooming on focus. */
   input, select, textarea {
     font-size: 16px;
   }
@@ -410,6 +782,9 @@ input, select, textarea {
   }
 }
 
+/* ===========================================================================
+   Reduced motion — honour the OS preference, but keep state changes visible
+   =========================================================================== */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important;
@@ -417,4 +792,22 @@ input, select, textarea {
     transition-duration: .01ms !important;
     scroll-behavior: auto !important;
   }
+  .rc-skeleton::after {
+    animation: none;
+  }
+}
+
+/* ===========================================================================
+   Print — tickets should print on white regardless of on-screen theme
+   =========================================================================== */
+@media print {
+  :root, :root.dark, .dark {
+    --background: #FFFFFF;
+    --foreground: #000000;
+    --card: #FFFFFF;
+    --card-foreground: #000000;
+    --border: #D4D4D8;
+    --muted-foreground: #3F3F46;
+  }
+  .rc-no-print { display: none !important; }
 }

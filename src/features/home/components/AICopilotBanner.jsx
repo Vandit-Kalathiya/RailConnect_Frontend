@@ -27,7 +27,7 @@ export const AICopilotBanner = () => {
             <span>Dedicated Gemini 2.0 Flash AI Intelligence</span>
           </div>
 
-          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+          <h2 className="text-2xl sm:text-4xl font-serif font-bold tracking-tight leading-tight">
             Meet Your Personal Railway Architect & AI Travel Copilot
           </h2>
 

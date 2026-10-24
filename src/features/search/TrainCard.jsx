@@ -4,6 +4,8 @@ import { useAuth } from '../../context/useAuth.js';
 import { useBooking } from '../../context/useBooking.js';
 import { Button } from '../../components/ui/Button.jsx';
 import { Badge } from '../../components/ui/Badge.jsx';
+import { MotionCard, AnimatedNumber, motion } from '../../components/ui/Motion.jsx';
+import { pulse } from '../../lib/motion.js';
 import {
   Clock,
   ArrowRight,
@@ -19,6 +21,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../../utils/cn.js';
 import { isTrainDeparted, getMinutesUntilDeparture } from '../../utils/validation/validators.js';
+import { TRAIN_TYPE_METADATA } from '../../types/railconnect.js';
 
 export const TrainCard = ({
   train,
@@ -176,7 +179,7 @@ export const TrainCard = ({
   const showCountdown = !departed && minutesLeft !== null && minutesLeft <= 60;
 
   return (
-    <div
+    <MotionCard
       className={cn(
         'rc-card p-3 sm:p-4 transition-all border rounded-2xl relative overflow-hidden',
         departed
@@ -198,9 +201,16 @@ export const TrainCard = ({
           </h3>
 
           {/* Train Type */}
-          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-900/50 shrink-0">
-            {trainType?.replace(/_/g, ' ') || 'Express'}
-          </span>
+          {(() => {
+            const meta = TRAIN_TYPE_METADATA[trainType] || TRAIN_TYPE_METADATA[train.type];
+            const badgeCls = meta?.badgeClass || 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200/70 dark:border-blue-900/50';
+            const label = meta?.shortLabel || trainType?.replace(/_/g, ' ') || 'Express';
+            return (
+              <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border shrink-0 ${badgeCls}`}>
+                {label}
+              </span>
+            );
+          })()}
 
           {/* Running Days */}
           <span className="text-xs text-slate-500 dark:text-slate-400 hidden md:inline">
@@ -223,10 +233,10 @@ export const TrainCard = ({
 
           {/* Countdown Badge */}
           {showCountdown && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-amber-100 dark:bg-amber-950/90 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800 animate-pulse shrink-0">
+            <motion.span variants={pulse} initial="initial" animate="animate" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-amber-100 dark:bg-amber-950/90 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-800 shrink-0">
               <Timer className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
               Departs in {minutesLeft}m
-            </span>
+            </motion.span>
           )}
         </div>
 
@@ -279,7 +289,10 @@ export const TrainCard = ({
           {/* Duration track */}
           <div className="flex flex-col items-center justify-center px-1 shrink-0 w-24 sm:w-28">
             <span className="text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1 mb-0.5">
-              <Clock className="w-3 h-3 text-blue-500" /> {train.duration}
+              <Clock className="w-3 h-3 text-blue-500" />
+              {train.durationMinutes
+                ? `${Math.floor(train.durationMinutes / 60)}h ${train.durationMinutes % 60}m`
+                : (train.duration || '5h 30m')}
             </span>
             <div className="w-full flex items-center justify-center relative my-0.5">
               <div className="h-[2px] w-full bg-slate-200 dark:bg-slate-700 rounded-full" />
@@ -304,13 +317,17 @@ export const TrainCard = ({
           </div>
         </div>
 
-        {/* Center: Streamlined Class Chips Strip */}
+        {/* Center: Streamlined Class Chips Strip (Section 5) */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0 scrollbar-none flex-1 lg:px-2">
           {classes.map((cls) => {
             const isSelected = selectedClassCode === cls.travelClass;
             const isAvail = cls.status === 'AVAILABLE';
             const isRAC = cls.status === 'RAC';
+            const isWL = cls.status === 'WAITLIST' || cls.status === 'WL';
             const shortCode = formatClassShort(cls.travelClass);
+            const racSeats = cls.racAvailable ?? cls.racSeats ?? 8;
+            const wlSeats = cls.waitlistAvailable ?? cls.waitlistCount ?? 12;
+            const availableSeats = cls.availableSeats ?? 0;
 
             return (
               <button
@@ -319,7 +336,7 @@ export const TrainCard = ({
                 onClick={() => !departed && setSelectedClassCode(cls.travelClass)}
                 disabled={departed}
                 className={cn(
-                  'px-2.5 py-1.5 rounded-xl border text-left transition-all select-none min-w-[95px] shrink-0 flex flex-col justify-between',
+                  'px-2.5 py-1.5 rounded-xl border text-left transition-all select-none min-w-[98px] shrink-0 flex flex-col justify-between',
                   departed
                     ? 'cursor-not-allowed opacity-60 bg-slate-100/50 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800'
                     : isSelected
@@ -332,7 +349,7 @@ export const TrainCard = ({
                     {shortCode}
                   </span>
                   <span className="font-mono text-xs font-bold text-slate-800 dark:text-slate-200 tabular-nums">
-                    ₹{getFareForClass(cls)}
+                    <AnimatedNumber value={getFareForClass(cls)} prefix="₹" />
                   </span>
                 </div>
 
@@ -340,17 +357,22 @@ export const TrainCard = ({
                   {isAvail ? (
                     <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                      AVL {cls.availableSeats}
+                      AVL {availableSeats}
                     </span>
                   ) : isRAC ? (
                     <span className="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1">
                       <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-                      RAC {cls.racSeats || 8}
+                      RAC {racSeats}
+                    </span>
+                  ) : isWL ? (
+                    <span className="text-[10px] font-mono font-bold text-orange-600 dark:text-orange-400 flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-orange-500 shrink-0" />
+                      WL {wlSeats}
                     </span>
                   ) : (
-                    <span className="text-[10px] font-mono font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
-                      WL {cls.waitlistCount || 12}
+                    <span className="text-[10px] font-mono font-bold text-slate-400 dark:text-slate-500 flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0" />
+                      {cls.status || 'REGRET'}
                     </span>
                   )}
 
@@ -378,7 +400,7 @@ export const TrainCard = ({
               rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
               className="h-9 px-3.5 text-xs font-bold shadow-xs whitespace-nowrap"
             >
-              Book {formatClassShort(selectedClassCode)} • ₹{getFareForClass(activeClassInfo)}
+              Book {formatClassShort(selectedClassCode)} • <AnimatedNumber value={getFareForClass(activeClassInfo)} prefix="₹" />
             </Button>
           )}
         </div>
@@ -400,7 +422,7 @@ export const TrainCard = ({
           </Badge>
         </div>
       </div>
-    </div>
+    </MotionCard>
   );
 };
 

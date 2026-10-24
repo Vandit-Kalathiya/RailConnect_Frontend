@@ -1,17 +1,51 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/train-logo.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#F8FAFC" />
+    <meta name="theme-color" content="#F7F9F8" id="rc-theme-color" />
     <meta name="description" content="RailConnect — Next-generation railway discovery, booking, payments, cancellation, PNR tracking, and AI travel copilot." />
     <title>RailConnect — Modern Railway Travel, Booking & AI Operations</title>
-    <!-- Google Fonts: Poppins & JetBrains Mono -->
+    <!-- Google Fonts: Poppins (300-800), Lora (400-700 + italic), JetBrains Mono (400-700) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet">
     <script>
+      /* ---------------------------------------------------------------------
+         Theme bootstrap — runs BEFORE first paint.
+
+         The theme lives on <html class="dark">. Deciding it in React would
+         paint one frame with the wrong palette first (a white flash for dark
+         users, a dark flash for light users), so the decision is made here
+         synchronously and React later reads the same value back.
+
+         Precedence: explicit user choice > OS preference > light.
+         --------------------------------------------------------------------- */
+      (function () {
+        try {
+          var stored = localStorage.getItem('railconnect_theme');
+          var resolved;
+          if (stored === 'light' || stored === 'dark') {
+            resolved = stored;
+          } else {
+            resolved = window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          var root = document.documentElement;
+          root.classList.toggle('dark', resolved === 'dark');
+          root.style.colorScheme = resolved;
+
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute('content', resolved === 'dark' ? '#0B1220' : '#F7F9F8');
+          }
+        } catch (e) {
+          /* localStorage can throw in private mode; light is the safe default. */
+        }
+      })();
+
+      /* Browser-compat shims for the legacy SDKs loaded at runtime. */
       (function() {
         if (typeof window !== 'undefined') {
           if (typeof window.global === 'undefined') {
@@ -52,10 +86,21 @@
       })();
     </script>
   </head>
-  <body class="bg-[#F8FAFC] text-[#0F172A] font-['Poppins',sans-serif] antialiased selection:bg-blue-100 selection:text-blue-900 min-h-screen">
+  <body class="font-sans antialiased min-h-screen">
+    <!--
+      Pre-hydration typography defaults. React mounts into #root, so without
+      these inline rules nothing styled paints until the bundle executes and the
+      first frame flashes the browser's default serif.
+      Lora's italic is loaded because the hero and auth headlines use it.
 
-
-
+      Body colours are intentionally NOT set here — they come from the theme
+      tokens in index.css so they follow the class applied above.
+    -->
+    <style>
+      body { font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+      h1, h2 { font-family: 'Lora', Georgia, 'Times New Roman', serif; }
+      .font-mono, code, kbd, pre, samp { font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace; }
+    </style>
 
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>

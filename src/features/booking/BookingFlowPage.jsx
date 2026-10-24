@@ -32,11 +32,18 @@ export const BookingFlowPage = () => {
     return () => clearInterval(interval);
   }, [selectedTrain, journeyDate]);
 
+  /**
+   * The booking flow only makes sense with a train selected.
+   *
+   * `SEARCH` means the user abandoned the current train (via "Change Train") or refreshed on a
+   * stale session, so there is nothing to render here. Send them back to the results instead of
+   * silently showing the Passenger Details form, which previously made "Change Train" look broken.
+   */
   useEffect(() => {
-    if (currentStep === BOOKING_STEPS.SEARCH) {
-      setCurrentStep(BOOKING_STEPS.PASSENGER_DETAILS);
+    if (!selectedTrain || currentStep === BOOKING_STEPS.SEARCH) {
+      navigate('/search', { replace: true });
     }
-  }, [currentStep, setCurrentStep]);
+  }, [selectedTrain, currentStep, navigate]);
 
   const steps = [
     { id: BOOKING_STEPS.PASSENGER_DETAILS, label: 'Passenger details' },
@@ -45,7 +52,7 @@ export const BookingFlowPage = () => {
   ];
 
   const getCurrentStepIndex = () => {
-    if (currentStep === BOOKING_STEPS.PASSENGER_DETAILS || currentStep === BOOKING_STEPS.SEARCH) return 0;
+    if (currentStep === BOOKING_STEPS.PASSENGER_DETAILS) return 0;
     if (currentStep === BOOKING_STEPS.FARE_REVIEW) return 1;
     if (currentStep === BOOKING_STEPS.PAYMENT || currentStep === BOOKING_STEPS.PAYMENT_PROCESSING) return 2;
     return 0;
@@ -138,7 +145,7 @@ export const BookingFlowPage = () => {
         </div>
       ) : (
         <main>
-          {(currentStep === BOOKING_STEPS.PASSENGER_DETAILS || currentStep === BOOKING_STEPS.SEARCH) && <PassengerForm />}
+          {currentStep === BOOKING_STEPS.PASSENGER_DETAILS && <PassengerForm />}
           {currentStep === BOOKING_STEPS.FARE_REVIEW && (
             <FareReview onOpenPaymentModal={() => setCurrentStep(BOOKING_STEPS.PAYMENT)} />
           )}

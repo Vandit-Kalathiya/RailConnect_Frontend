@@ -3,6 +3,8 @@ import { useSimulation } from "../../context/useSimulation.js";
 import { TrainStateBadge, DelayBadge, PriorityBadge } from '../../components/common/StatusBadges.jsx';
 import { DispatchActionModal } from '../../components/dialogs/DispatchActionModal.jsx';
 import { Train, Clock, ArrowLeft, Sliders, PauseCircle, PlayCircle, TrendingDown, History } from "lucide-react";
+import { motion, PageTransition, Stagger, StaggerItem, AnimatedNumber } from '../../components/ui/Motion.jsx';
+import { EmptyState } from '../../components/ui/SkeletonLoader.jsx';
 
 export const TrainDetailPage = ({ onNavigateTab }) => {
   const { selectedTrain, dispatchDecisions, fetchTrainStops, fetchTrainDelays } = useSimulation();
@@ -36,17 +38,13 @@ export const TrainDetailPage = ({ onNavigateTab }) => {
 
   if (!selectedTrain) {
     return (
-      <div className="bg-[#0F172A] border border-slate-800 rounded-2xl p-12 text-center text-slate-400 space-y-3">
-        <Train className="w-12 h-12 text-slate-600 mx-auto" />
-        <h3 className="text-base font-bold text-white">No Train Selected</h3>
-        <p className="text-xs">Please select a train from the Fleet Monitor or Live Operations view.</p>
-        <button
-          onClick={() => onNavigateTab && onNavigateTab('TRAINS')}
-          className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs cursor-pointer"
-        >
-          Open Train Fleet
-        </button>
-      </div>
+      <EmptyState
+        icon={<Train className="w-8 h-8" />}
+        title="No Train Selected"
+        description="Please select a train from the Fleet Monitor or Live Operations view."
+        actionText="Open Train Fleet"
+        onAction={() => onNavigateTab && onNavigateTab('TRAINS')}
+      />
     );
   }
 
@@ -70,25 +68,25 @@ export const TrainDetailPage = ({ onNavigateTab }) => {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in text-slate-100">
+    <PageTransition className="space-y-6 text-[var(--foreground)]">
       {/* Top Header Card */}
-      <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--border)]">
           <div className="flex items-center gap-3">
             <button
               onClick={() => onNavigateTab && onNavigateTab('TRAINS')}
-              className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--secondary-hover)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
               title="Back to Fleet"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-xl font-extrabold text-white font-mono">{selectedTrain.trainNumber}</h2>
-                <span className="text-sm font-bold text-slate-300">{selectedTrain.trainName}</span>
+                <h2 className="text-xl font-extrabold text-[var(--foreground)] font-mono">{selectedTrain.trainNumber}</h2>
+                <span className="text-sm font-bold text-[var(--muted-foreground)]">{selectedTrain.trainName}</span>
                 <PriorityBadge priority={selectedTrain.currentPriority} />
               </div>
-              <p className="text-xs text-slate-400 font-mono mt-0.5">
+              <p className="text-xs text-[var(--muted-foreground)] font-mono mt-0.5">
                 {selectedTrain.sourceStationCode} → {selectedTrain.destinationStationCode} | Type: {selectedTrain.trainType}
               </p>
             </div>
@@ -98,7 +96,7 @@ export const TrainDetailPage = ({ onNavigateTab }) => {
             <TrainStateBadge state={selectedTrain.state} />
             <DelayBadge minutes={selectedTrain.delayMinutes} />
 
-            <div className="h-6 w-px bg-slate-800 mx-1" />
+            <div className="h-6 w-px bg-[var(--secondary)] mx-1" />
 
             {selectedTrain.state === 'HELD' ? (
               <button
@@ -120,7 +118,7 @@ export const TrainDetailPage = ({ onNavigateTab }) => {
 
             <button
               onClick={() => handleOpenAction('PRIORITY')}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition-colors cursor-pointer border border-slate-700"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--foreground)] font-semibold text-xs transition-colors cursor-pointer border border-[var(--border-strong)]"
             >
               <Sliders className="w-3.5 h-3.5 text-blue-400" />
               <span>Priority</span>
@@ -129,59 +127,59 @@ export const TrainDetailPage = ({ onNavigateTab }) => {
         </div>
 
         {/* Telemetry Metric Badges */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
-          <div className="bg-slate-900/90 p-3 rounded-xl border border-slate-800">
-            <span className="text-[10px] uppercase font-bold text-slate-400 block">Current Location</span>
+        <Stagger stagger={0.03} className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+          <StaggerItem className="bg-[var(--card)] p-3 rounded-xl border border-[var(--border)]">
+            <span className="text-[10px] uppercase font-bold text-[var(--muted-foreground)] block">Current Location</span>
             <span className="font-mono text-xs font-bold text-blue-400 mt-1 block">
               {selectedTrain.currentStationCode} (Plat {selectedTrain.currentPlatformNumber || '1'})
             </span>
-          </div>
+          </StaggerItem>
 
-          <div className="bg-slate-900/90 p-3 rounded-xl border border-slate-800">
-            <span className="text-[10px] uppercase font-bold text-slate-400 block">Next Destination</span>
+          <StaggerItem className="bg-[var(--card)] p-3 rounded-xl border border-[var(--border)]">
+            <span className="text-[10px] uppercase font-bold text-[var(--muted-foreground)] block">Next Destination</span>
             <span className="font-mono text-xs font-bold text-purple-400 mt-1 block">
               {selectedTrain.nextStationCode}
             </span>
-          </div>
+          </StaggerItem>
 
-          <div className="bg-slate-900/90 p-3 rounded-xl border border-slate-800">
-            <span className="text-[10px] uppercase font-bold text-slate-400 block">Current Velocity</span>
+          <StaggerItem className="bg-[var(--card)] p-3 rounded-xl border border-[var(--border)]">
+            <span className="text-[10px] uppercase font-bold text-[var(--muted-foreground)] block">Current Velocity</span>
             <span className="font-mono text-sm font-extrabold text-emerald-400 mt-1 block">
-              {Math.round(selectedTrain.currentSpeedKmh)} km/h
+              <AnimatedNumber value={selectedTrain.currentSpeedKmh} /> km/h
             </span>
-          </div>
+          </StaggerItem>
 
-          <div className="bg-slate-900/90 p-3 rounded-xl border border-slate-800">
-            <span className="text-[10px] uppercase font-bold text-slate-400 block">Active Delay</span>
+          <StaggerItem className="bg-[var(--card)] p-3 rounded-xl border border-[var(--border)]">
+            <span className="text-[10px] uppercase font-bold text-[var(--muted-foreground)] block">Active Delay</span>
             <span className="font-mono text-sm font-extrabold text-amber-400 mt-1 block">
-              +{selectedTrain.delayMinutes || 0} min
+              +<AnimatedNumber value={selectedTrain.delayMinutes || 0} /> min
             </span>
-          </div>
+          </StaggerItem>
 
-          <div className="bg-slate-900/90 p-3 rounded-xl border border-slate-800">
-            <span className="text-[10px] uppercase font-bold text-slate-400 block">Track Block ID</span>
-            <span className="font-mono text-xs font-bold text-slate-300 mt-1 block truncate">
+          <StaggerItem className="bg-[var(--card)] p-3 rounded-xl border border-[var(--border)]">
+            <span className="text-[10px] uppercase font-bold text-[var(--muted-foreground)] block">Track Block ID</span>
+            <span className="font-mono text-xs font-bold text-[var(--muted-foreground)] mt-1 block truncate">
               {selectedTrain.currentSectionId || 'SEC-MAIN-01'}
             </span>
-          </div>
+          </StaggerItem>
 
-          <div className="bg-slate-900/90 p-3 rounded-xl border border-slate-800">
-            <span className="text-[10px] uppercase font-bold text-slate-400 block">Block Completion</span>
+          <StaggerItem className="bg-[var(--card)] p-3 rounded-xl border border-[var(--border)]">
+            <span className="text-[10px] uppercase font-bold text-[var(--muted-foreground)] block">Block Completion</span>
             <span className="font-mono text-sm font-extrabold text-cyan-400 mt-1 block">
-              {Math.round((selectedTrain.percentThroughSection || 0) * 100)}%
+              <AnimatedNumber value={Math.round((selectedTrain.percentThroughSection || 0) * 100)} />%
             </span>
-          </div>
-        </div>
+          </StaggerItem>
+        </Stagger>
       </div>
 
       {/* Two Column Section: Schedule vs Actual Table + Cascading Delay Explainer */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column (7 cols): Schedule vs Actual Comparison Table */}
-        <div className="lg:col-span-7 bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+        <div className="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-blue-400" />
-              <h3 className="text-sm font-bold text-white">Timetable Comparison: Scheduled vs Actual</h3>
+              <h3 className="text-sm font-bold text-[var(--foreground)]">Timetable Comparison: Scheduled vs Actual</h3>
             </div>
             <button
               onClick={() => onNavigateTab && onNavigateTab('TRAIN_TIMELINE')}
@@ -194,7 +192,7 @@ export const TrainDetailPage = ({ onNavigateTab }) => {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="text-slate-400 font-mono uppercase text-[10px] border-b border-slate-800 bg-slate-900/60">
+                <tr className="text-[var(--muted-foreground)] font-mono uppercase text-[10px] border-b border-[var(--border)] bg-[var(--surface-sunken)]">
                   <th className="py-2.5 px-3">Station</th>
                   <th className="py-2.5 px-3">Scheduled</th>
                   <th className="py-2.5 px-3">Estimated/Actual</th>
@@ -203,27 +201,35 @@ export const TrainDetailPage = ({ onNavigateTab }) => {
                   <th className="py-2.5 px-3 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 font-mono">
+              <tbody className="divide-y divide-[var(--border)] font-mono">
                 {scheduleStops.map((stop, i) => (
-                  <tr key={i} className="hover:bg-slate-800/40">
-                    <td className="py-2.5 px-3 font-semibold text-slate-200">{stop.station}</td>
-                    <td className="py-2.5 px-3 text-slate-400">{stop.schArr} / {stop.schDep}</td>
-                    <td className="py-2.5 px-3 text-slate-200">{stop.actArr} / {stop.actDep}</td>
+                  <motion.tr
+                    key={i}
+                    initial={{ opacity: 0, y: 6 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    whileHover={{ x: 2 }}
+                    transition={{ duration: 0.18 }}
+                    className="hover:bg-[var(--surface-sunken)]"
+                  >
+                    <td className="py-2.5 px-3 font-semibold text-[var(--foreground)]">{stop.station}</td>
+                    <td className="py-2.5 px-3 text-[var(--muted-foreground)]">{stop.schArr} / {stop.schDep}</td>
+                    <td className="py-2.5 px-3 text-[var(--foreground)]">{stop.actArr} / {stop.actDep}</td>
                     <td className="py-2.5 px-3">
                       <span className={stop.diff > 0 ? 'text-amber-400 font-bold' : 'text-emerald-400'}>
                         {stop.diff > 0 ? `+${stop.diff}m` : '0m'}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-slate-300">P{stop.plat}</td>
+                    <td className="py-2.5 px-3 text-[var(--muted-foreground)]">P{stop.plat}</td>
                     <td className="py-2.5 px-3 text-right">
                       <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
                         stop.status === 'DEPARTED' ? 'bg-emerald-950 text-emerald-400' :
-                        stop.status === 'DWELLING' ? 'bg-blue-950 text-blue-300' : 'bg-slate-800 text-slate-400'
+                        stop.status === 'DWELLING' ? 'bg-blue-950 text-blue-300' : 'bg-[var(--secondary)] text-[var(--muted-foreground)]'
                       }`}>
                         {stop.status}
                       </span>
                     </td>
-                  </tr>
+                  </motion.tr>
                 ))}
               </tbody>
             </table>
@@ -233,60 +239,65 @@ export const TrainDetailPage = ({ onNavigateTab }) => {
         {/* Right Column (5 cols): Cascading Delay Explanation Tree & History */}
         <div className="lg:col-span-5 space-y-6">
           {/* Cascading Delay Root-Cause Tree */}
-          <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl space-y-3.5">
-            <div className="flex items-center gap-2 pb-2 border-b border-slate-800">
+          <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] space-y-3.5">
+            <div className="flex items-center gap-2 pb-2 border-b border-[var(--border)]">
               <TrendingDown className="w-4 h-4 text-amber-400" />
-              <h3 className="text-sm font-bold text-white">Cascading Delay Diagnostics</h3>
+              <h3 className="text-sm font-bold text-[var(--foreground)]">Cascading Delay Diagnostics</h3>
             </div>
 
             <div className="space-y-3 font-mono text-xs">
-              <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1">
+              <div className="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-1">
                 <span className="text-[10px] text-amber-400 uppercase font-bold block">1. Primary Delay Injected</span>
-                <p className="text-slate-200 text-xs">Signal Interlocking Glitch at Bharuch Jn (+4 min)</p>
+                <p className="text-[var(--foreground)] text-xs">Signal Interlocking Glitch at Bharuch Jn (+4 min)</p>
               </div>
 
               <div className="flex justify-center">
-                <span className="text-slate-600 font-bold">↓</span>
+                <span className="text-[var(--muted-foreground)] font-bold">↓</span>
               </div>
 
-              <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1">
+              <div className="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-1">
                 <span className="text-[10px] text-blue-400 uppercase font-bold block">2. Track Block Contention</span>
-                <p className="text-slate-200 text-xs">Section S-104 held occupied for additional 280s</p>
+                <p className="text-[var(--foreground)] text-xs">Section S-104 held occupied for additional 280s</p>
               </div>
 
               <div className="flex justify-center">
-                <span className="text-slate-600 font-bold">↓</span>
+                <span className="text-[var(--muted-foreground)] font-bold">↓</span>
               </div>
 
-              <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1">
+              <div className="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-1">
                 <span className="text-[10px] text-purple-400 uppercase font-bold block">3. Downstream Propagation</span>
-                <p className="text-slate-200 text-xs">Train 22904 Bandra Superfast held on Loop line (+8 min)</p>
+                <p className="text-[var(--foreground)] text-xs">Train 22904 Bandra Superfast held on Loop line (+8 min)</p>
               </div>
             </div>
           </div>
 
           {/* Operational Decision Trail */}
-          <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl space-y-3">
-            <div className="flex items-center gap-2 pb-2 border-b border-slate-800">
+          <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] space-y-3">
+            <div className="flex items-center gap-2 pb-2 border-b border-[var(--border)]">
               <History className="w-4 h-4 text-blue-400" />
-              <h3 className="text-sm font-bold text-white">Dispatcher Actions Log</h3>
+              <h3 className="text-sm font-bold text-[var(--foreground)]">Dispatcher Actions Log</h3>
             </div>
 
             <div className="space-y-2 max-h-48 overflow-y-auto">
               {dispatchDecisions.filter(d => d.trainOperationId === selectedTrain.trainOperationId).length === 0 ? (
-                <p className="text-xs text-slate-500 text-center py-4">No manual dispatcher actions recorded</p>
+                <EmptyState
+                  icon={<History className="w-6 h-6" />}
+                  title="No dispatcher actions"
+                  description="No manual dispatcher actions recorded"
+                  className="p-6"
+                />
               ) : (
                 dispatchDecisions
                   .filter(d => d.trainOperationId === selectedTrain.trainOperationId)
                   .map(d => (
-                    <div key={d.id} className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs space-y-0.5">
+                    <div key={d.id} className="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs space-y-0.5">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-white font-mono">{d.action}</span>
-                        <span className="text-[10px] text-slate-500 font-mono">
+                        <span className="font-bold text-[var(--foreground)] font-mono">{d.action}</span>
+                        <span className="text-[10px] text-[var(--muted-foreground)] font-mono">
                           {new Date(d.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-400">{d.reason}</p>
+                      <p className="text-[11px] text-[var(--muted-foreground)]">{d.reason}</p>
                     </div>
                   ))
               )}
@@ -302,7 +313,7 @@ export const TrainDetailPage = ({ onNavigateTab }) => {
         actionType={modalAction}
         train={selectedTrain}
       />
-    </div>
+    </PageTransition>
   );
 };
 

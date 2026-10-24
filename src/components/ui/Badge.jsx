@@ -26,7 +26,7 @@ export const StatusBadge = ({ status, className = '' }) => {
   if (s === 'AVAILABLE' || s === 'CONFIRMED' || s === 'CNF' || s === 'SETTLED' || s === 'SUCCESS' || s === 'ON_TRACK') {
     return (
       <Badge variant="success" className={className}>
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+        <span className="w-1.5 h-1.5 rounded-full bg-[var(--success)] rc-live-dot" aria-hidden="true" />
         {status === 'AVAILABLE' ? 'Available' : status === 'CNF' || status === 'CONFIRMED' ? 'Confirmed' : status}
       </Badge>
     );
@@ -35,7 +35,7 @@ export const StatusBadge = ({ status, className = '' }) => {
   if (s === 'RAC' || s === 'PROCESSING' || s === 'INITIATED' || s === 'PENDING') {
     return (
       <Badge variant="warning" className={className}>
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+        <span className="w-1.5 h-1.5 rounded-full bg-[var(--warning)]" aria-hidden="true" />
         {status === 'RAC' ? 'RAC Available' : status}
       </Badge>
     );
@@ -44,7 +44,7 @@ export const StatusBadge = ({ status, className = '' }) => {
   if (s === 'WL' || s === 'WAITLISTED') {
     return (
       <Badge variant="info" className={className}>
-        <span className="w-1.5 h-1.5 rounded-full bg-sky-500" aria-hidden="true" />
+        <span className="w-1.5 h-1.5 rounded-full bg-[var(--info)]" aria-hidden="true" />
         Waitlist
       </Badge>
     );
@@ -53,7 +53,7 @@ export const StatusBadge = ({ status, className = '' }) => {
   if (s === 'CANCELLED' || s === 'FAILED' || s === 'BREACH_RISK' || s === 'NOT_AVAILABLE') {
     return (
       <Badge variant="destructive" className={className}>
-        <span className="w-1.5 h-1.5 rounded-full bg-rose-500" aria-hidden="true" />
+        <span className="w-1.5 h-1.5 rounded-full bg-[var(--danger)]" aria-hidden="true" />
         {status === 'CANCELLED' ? 'Cancelled' : status === 'FAILED' ? 'Failed' : status}
       </Badge>
     );

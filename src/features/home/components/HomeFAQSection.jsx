@@ -4,6 +4,7 @@ import {
   AccordionTrigger,
   AccordionContent
 } from '../../../components/ui/Accordion.jsx';
+import { Reveal, Stagger, StaggerItem, MotionCard } from '../../../components/ui/Motion.jsx';
 
 const faqs = [
   {
@@ -35,28 +36,34 @@ const faqs = [
 export function HomeFAQSection() {
   return (
     <section className="grid lg:grid-cols-[1fr_1.5fr] gap-8 py-8" aria-labelledby="faq-title">
-      <div className="space-y-2">
+      <Reveal className="space-y-2">
         <p className="rc-eyebrow">GOOD TO KNOW</p>
-        <h2 id="faq-title" className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+        <h2 id="faq-title" className="text-2xl sm:text-3xl font-serif font-bold tracking-tight text-foreground">
           Clear answers for your journey.
         </h2>
         <p className="text-sm text-muted-foreground leading-relaxed">
           Everything you need to know from initial ticket search to departure and refunds.
         </p>
-      </div>
+      </Reveal>
 
       <div>
         <Accordion type="single" collapsible defaultValue="faq-1" className="w-full">
-          {faqs.map(({ id, question, answer }) => (
-            <AccordionItem key={id} value={id}>
-              <AccordionTrigger className="text-sm font-semibold text-foreground hover:no-underline">
-                {question}
-              </AccordionTrigger>
-              <AccordionContent className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
-                {answer}
-              </AccordionContent>
-            </AccordionItem>
-          ))}
+          <Stagger stagger={0.04} className="w-full">
+            {faqs.map(({ id, question, answer }) => (
+              <StaggerItem key={id}>
+                <MotionCard as="div" interactive={false} className="rounded-xl">
+                  <AccordionItem value={id}>
+                    <AccordionTrigger className="text-sm font-semibold text-foreground hover:no-underline">
+                      {question}
+                    </AccordionTrigger>
+                    <AccordionContent className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
+                      {answer}
+                    </AccordionContent>
+                  </AccordionItem>
+                </MotionCard>
+              </StaggerItem>
+            ))}
+          </Stagger>
         </Accordion>
       </div>
     </section>

@@ -1,21 +1,23 @@
 import { useState } from "react";
 import { useSimulation } from "../../context/useSimulation.js";
 import { History, Camera, RotateCcw } from "lucide-react";
+import { PageTransition, Stagger, StaggerItem, MotionCard } from '../../components/ui/Motion.jsx';
+import { EmptyState } from '../../components/ui/SkeletonLoader.jsx';
 
 export const SnapshotsPage = () => {
   useSimulation();
   const [snapshots] = useState([]);
 
   return (
-    <div className="space-y-6 animate-fade-in text-slate-100">
+    <PageTransition className="space-y-6 text-[var(--foreground)]">
       {/* Header */}
-      <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <History className="w-5 h-5 text-blue-400" />
-            <h2 className="text-base font-extrabold text-white">Simulation State Snapshots</h2>
+            <h2 className="text-base font-extrabold text-[var(--foreground)]">Simulation State Snapshots</h2>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
             Point-in-time state captures and historical simulation state restore checkpoints
           </p>
         </div>
@@ -28,40 +30,43 @@ export const SnapshotsPage = () => {
 
       {/* Snapshots Grid */}
       {snapshots.length === 0 ? (
-        <div className="bg-[#0F172A] border border-slate-800 rounded-2xl p-12 text-center text-slate-500 text-xs">
-          No checkpoint snapshots captured yet. Click &quot;Capture Current State&quot; to save a simulation snapshot.
-        </div>
+        <EmptyState
+          icon={<Camera className="w-8 h-8" />}
+          title="No snapshots captured"
+          description={'No checkpoint snapshots captured yet. Click "Capture Current State" to save a simulation snapshot.'}
+        />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Stagger stagger={0.03} className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {snapshots.map((s) => (
-            <div
-              key={s.id}
-              className="bg-[#0F172A] border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4 flex flex-col justify-between"
-            >
+            <StaggerItem key={s.id}>
+              <MotionCard
+                className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] space-y-4 flex flex-col justify-between h-full"
+              >
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-xs font-bold text-blue-400">{s.id}</span>
-                  <span className="text-[10px] font-mono text-slate-500">
+                  <span className="text-[10px] font-mono text-[var(--muted-foreground)]">
                     {new Date(s.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>
-                <h4 className="text-sm font-bold text-white">{s.name}</h4>
-                <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 space-y-1 text-xs font-mono">
-                  <div className="text-slate-400">Active Trains: <strong className="text-white">{s.activeTrains}</strong></div>
-                  <div className="text-slate-400">Simulation Time: <strong className="text-blue-300">{s.simulationTime}</strong></div>
-                  <div className="text-slate-400">Speed: <strong className="text-slate-200">{s.speedFactor}×</strong></div>
+                <h4 className="text-sm font-bold text-[var(--foreground)]">{s.name}</h4>
+                <div className="p-3 bg-[var(--surface-sunken)] rounded-xl border border-[var(--border)] space-y-1 text-xs font-mono">
+                  <div className="text-[var(--muted-foreground)]">Active Trains: <strong className="text-[var(--foreground)]">{s.activeTrains}</strong></div>
+                  <div className="text-[var(--muted-foreground)]">Simulation Time: <strong className="text-blue-300">{s.simulationTime}</strong></div>
+                  <div className="text-[var(--muted-foreground)]">Speed: <strong className="text-[var(--foreground)]">{s.speedFactor}×</strong></div>
                 </div>
               </div>
 
-              <button className="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors cursor-pointer border border-slate-700 flex items-center justify-center gap-1.5">
+              <button className="w-full py-2 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--foreground)] text-xs font-semibold transition-colors cursor-pointer border border-[var(--border-strong)] flex items-center justify-center gap-1.5">
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Restore Simulation State</span>
               </button>
-            </div>
+              </MotionCard>
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
       )}
-    </div>
+    </PageTransition>
   );
 };
 

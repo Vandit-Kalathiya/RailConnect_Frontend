@@ -49,6 +49,16 @@ export const trainOpsApi = {
   // GET /api/v1/simulations/{simulationId}/alerts
   getRecentAlerts: async (simulationId) => {
     return simulationApiClient.get(`/api/v1/simulations/${simulationId}/alerts`);
+  },
+
+  // POST /api/v1/simulations/{simulationId}/trains/schedule
+  scheduleTrain: async (simulationId, payload) => {
+    return simulationApiClient.post(`/api/v1/simulations/${simulationId}/trains/schedule`, payload);
+  },
+
+  // POST /api/v1/simulations/{simulationId}/trains/deploy-adhoc
+  deployAdhocTrain: async (simulationId, payload) => {
+    return simulationApiClient.post(`/api/v1/simulations/${simulationId}/trains/deploy-adhoc`, payload);
   }
 };
 

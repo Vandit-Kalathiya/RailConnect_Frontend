@@ -6,9 +6,10 @@
 import { wsService } from './stompClient.js';
 
 export const WS_CHANNELS = {
-  // Private User Queues
+  // Private User Queues & Topics (Section 7.A)
   USER_NOTIFICATIONS: '/user/queue/notifications',
   USER_BOOKINGS: '/user/queue/bookings',
+  USER_BOOKING_TOPIC: (userId) => `/topic/user/${userId}/booking`,
   USER_PAYMENTS: '/user/queue/payments',
   USER_INSIGHTS: '/user/queue/insights',
 
@@ -37,6 +38,18 @@ export const wsChannels = {
    */
   subscribeToUserBookings(callback) {
     return wsService.subscribe(WS_CHANNELS.USER_BOOKINGS, callback);
+  },
+
+  /**
+   * Subscribe to Private User Booking & Departure Alert Topic (/topic/user/{userId}/booking)
+   * Section 7.A: Notification & Departure Alert Channel
+   * @param {string} userId
+   * @param {(payload: any) => void} callback
+   * @returns {string} subId
+   */
+  subscribeToUserBookingTopic(userId, callback) {
+    if (!userId) return null;
+    return wsService.subscribe(WS_CHANNELS.USER_BOOKING_TOPIC(userId), callback);
   },
 
   /**

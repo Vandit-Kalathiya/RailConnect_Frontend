@@ -16,7 +16,7 @@ export const VIEW_TO_PATH = {
   MFA_CHALLENGE: '/mfa-challenge',
   ACTIVE_SESSIONS: '/active-sessions',
   OPERATIONS: '/operations',
-  ADMIN: '/operations'
+  ADMIN: '/admin'
 };
 
 export const PATH_TO_VIEW = {
@@ -44,12 +44,13 @@ export const PATH_TO_VIEW = {
   '/mfa-challenge': 'MFA_CHALLENGE',
   '/active-sessions': 'ACTIVE_SESSIONS',
   '/operations': 'OPERATIONS',
-  '/admin': 'OPERATIONS'
+  '/admin': 'ADMIN'
 };
 
 export const getViewFromPath = (pathname) => {
   if (!pathname) return 'HOME';
   if (pathname.startsWith('/operations')) return 'OPERATIONS';
+  if (pathname.startsWith('/booking') || pathname.startsWith('/payments') || pathname.startsWith('/checkout')) return 'BOOKING';
   if (PATH_TO_VIEW[pathname]) return PATH_TO_VIEW[pathname];
   // Strip trailing slash
   const normalized = pathname.replace(/\/$/, '');

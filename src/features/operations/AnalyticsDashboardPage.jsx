@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { useSimulation } from "../../context/useSimulation.js";
 import { MetricCard } from '../../components/common/MetricCard.jsx';
 import { BarChart3, TrendingUp, Clock, Zap, Award } from "lucide-react";
+import { PageTransition, Stagger, StaggerItem, AnimatedNumber } from '../../components/ui/Motion.jsx';
+import { EmptyState, SkeletonStat } from '../../components/ui/SkeletonLoader.jsx';
 
 export const AnalyticsDashboardPage = () => {
   const { fetchOTPMetrics, fetchEnergyMetrics } = useSimulation();
@@ -34,16 +36,18 @@ export const AnalyticsDashboardPage = () => {
   const punctualityCategories = otpData?.categories || [];
   const delayRootCauses = otpData?.delayCauses || [];
 
+  const isLoadingMetrics = otpData === null && energyData === null;
+
   return (
-    <div className="space-y-6 animate-fade-in text-slate-100">
+    <PageTransition className="space-y-6 text-[var(--foreground)]">
       {/* Header */}
-      <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <BarChart3 className="w-5 h-5 text-emerald-400" />
-            <h2 className="text-base font-extrabold text-white">On-Time Performance (OTP) & Energy Analytics</h2>
+            <h2 className="text-base font-extrabold text-[var(--foreground)]">On-Time Performance (OTP) & Energy Analytics</h2>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
             Operational punctuality indices, delay severity breakdown, and traction energy consumption metrics
           </p>
         </div>
@@ -54,7 +58,15 @@ export const AnalyticsDashboardPage = () => {
       </div>
 
       {/* KPI Cards Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      {isLoadingMetrics ? (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <SkeletonStat key={i} />
+          ))}
+        </div>
+      ) : (
+      <Stagger stagger={0.03} className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <StaggerItem>
         <MetricCard
           title="Overall Corridor OTP"
           value={otpPercent}
@@ -62,6 +74,8 @@ export const AnalyticsDashboardPage = () => {
           icon={<Award className="w-4 h-4" />}
           accentColor="emerald"
         />
+        </StaggerItem>
+        <StaggerItem>
         <MetricCard
           title="Average Fleet Delay"
           value={avgDelay}
@@ -69,6 +83,8 @@ export const AnalyticsDashboardPage = () => {
           icon={<Clock className="w-4 h-4" />}
           accentColor="blue"
         />
+        </StaggerItem>
+        <StaggerItem>
         <MetricCard
           title="Traction Energy Efficiency"
           value={energyEff}
@@ -76,6 +92,8 @@ export const AnalyticsDashboardPage = () => {
           icon={<Zap className="w-4 h-4" />}
           accentColor="purple"
         />
+        </StaggerItem>
+        <StaggerItem>
         <MetricCard
           title="Regenerative Braking"
           value={regenPercent}
@@ -83,65 +101,71 @@ export const AnalyticsDashboardPage = () => {
           icon={<TrendingUp className="w-4 h-4" />}
           accentColor="cyan"
         />
-      </div>
+        </StaggerItem>
+      </Stagger>
+      )}
 
       {/* Two Column Grid: Punctuality Breakdown + Delay Root Causes */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* OTP Breakdown by Train Category */}
-        <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-            <h3 className="text-sm font-bold text-white">Punctuality by Train Category</h3>
-            <span className="text-xs text-slate-400 font-mono">Target: &gt;90%</span>
+        <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+            <h3 className="text-sm font-bold text-[var(--foreground)]">Punctuality by Train Category</h3>
+            <span className="text-xs text-[var(--muted-foreground)] font-mono">Target: &gt;90%</span>
           </div>
 
           {punctualityCategories.length === 0 ? (
-            <p className="text-xs text-slate-500 font-mono py-8 text-center">
-              No train punctuality category records available yet for this scenario.
-            </p>
+            <EmptyState
+              icon={<Award className="w-8 h-8" />}
+              title="No punctuality records"
+              description="No train punctuality category records available yet for this scenario."
+            />
           ) : (
-            <div className="space-y-3 font-mono text-xs">
+            <Stagger stagger={0.03} className="space-y-3 font-mono text-xs">
               {punctualityCategories.map((cat, idx) => (
-                <div key={idx}>
-                  <div className="flex justify-between text-slate-300 mb-1">
+                <StaggerItem key={idx}>
+                  <div className="flex justify-between text-[var(--muted-foreground)] mb-1">
                     <span>{cat.categoryName}</span>
-                    <span className="text-emerald-400 font-bold">{cat.punctualityPercent}%</span>
+                    <span className="text-emerald-400 font-bold"><AnimatedNumber value={cat.punctualityPercent} decimals={1} suffix="%" /></span>
                   </div>
-                  <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                  <div className="w-full bg-[var(--secondary)] h-2 rounded-full overflow-hidden">
                     <div className="bg-emerald-500 h-full" style={{ width: `${cat.punctualityPercent}%` }} />
                   </div>
-                </div>
+                </StaggerItem>
               ))}
-            </div>
+            </Stagger>
           )}
         </div>
 
         {/* Delay Root Cause Distribution */}
-        <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-            <h3 className="text-sm font-bold text-white">Delay Root Cause Distribution</h3>
-            <span className="text-xs text-slate-400 font-mono">{delayRootCauses.length} Incidents</span>
+        <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+            <h3 className="text-sm font-bold text-[var(--foreground)]">Delay Root Cause Distribution</h3>
+            <span className="text-xs text-[var(--muted-foreground)] font-mono">{delayRootCauses.length} Incidents</span>
           </div>
 
           {delayRootCauses.length === 0 ? (
-            <p className="text-xs text-slate-500 font-mono py-8 text-center">
-              No delay root causes or disrupted incidents recorded in database.
-            </p>
+            <EmptyState
+              icon={<TrendingUp className="w-8 h-8" />}
+              title="No delay incidents"
+              description="No delay root causes or disrupted incidents recorded in database."
+            />
           ) : (
-            <div className="space-y-3 font-mono text-xs">
+            <Stagger stagger={0.03} className="space-y-3 font-mono text-xs">
               {delayRootCauses.map((cause, idx) => (
-                <div key={idx} className="p-3 bg-slate-900 rounded-xl border border-slate-800 flex items-center justify-between">
+                <StaggerItem key={idx} className="p-3 bg-[var(--surface-sunken)] rounded-xl border border-[var(--border)] flex items-center justify-between">
                   <div className="space-y-0.5">
-                    <span className="text-white font-bold block">{cause.title}</span>
-                    <span className="text-[10px] text-slate-500 font-sans">{cause.description}</span>
+                    <span className="text-[var(--foreground)] font-bold block">{cause.title}</span>
+                    <span className="text-[10px] text-[var(--muted-foreground)] font-sans">{cause.description}</span>
                   </div>
-                  <span className="text-rose-400 font-bold">{cause.percentage}% ({cause.count} incidents)</span>
-                </div>
+                  <span className="text-rose-400 font-bold"><AnimatedNumber value={cause.percentage} suffix="%" /> ({cause.count} incidents)</span>
+                </StaggerItem>
               ))}
-            </div>
+            </Stagger>
           )}
         </div>
       </div>
-    </div>
+    </PageTransition>
   );
 };
 

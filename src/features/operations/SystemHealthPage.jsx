@@ -2,6 +2,7 @@
 import { useSimulation } from "../../context/useSimulation.js";
 import { Server } from "lucide-react";
 import { AiProviderStatusBadge } from '../../components/ai/AiProviderStatusBadge.jsx';
+import { PageTransition, Stagger, StaggerItem, MotionCard } from '../../components/ui/Motion.jsx';
 
 export const SystemHealthPage = () => {
   const { systemHealth } = useSimulation();
@@ -26,15 +27,15 @@ export const SystemHealthPage = () => {
   ];
 
   return (
-    <div className="space-y-6 animate-fade-in text-slate-100">
+    <PageTransition className="space-y-6 text-[var(--foreground)]">
       {/* Header */}
-      <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <Server className="w-5 h-5 text-emerald-400" />
-            <h2 className="text-base font-extrabold text-white">Microservice Architecture & Infrastructure Health</h2>
+            <h2 className="text-base font-extrabold text-[var(--foreground)]">Microservice Architecture & Infrastructure Health</h2>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
             Distributed Spring Boot microservices, Spring Actuator health probes, and backend connection states
           </p>
         </div>
@@ -51,15 +52,15 @@ export const SystemHealthPage = () => {
 
       {/* Microservices Grid */}
       <div className="space-y-3">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Microservice Grid (Ports 4000–4008)</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Microservice Grid (Ports 4000–4008)</h3>
+        <Stagger stagger={0.02} className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
           {microservices.map((svc) => (
-            <div
-              key={svc.port}
-              className="p-4 rounded-xl bg-[#0F172A] border border-slate-800 space-y-2"
+            <StaggerItem key={svc.port}>
+            <MotionCard
+              className="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2 h-full"
             >
               <div className="flex items-center justify-between">
-                <span className="font-bold text-white text-xs">{svc.name}</span>
+                <span className="font-bold text-[var(--foreground)] text-xs">{svc.name}</span>
                 <span className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold border ${
                   svc.status === 'UP'
                     ? 'bg-emerald-950 text-emerald-400 border-emerald-800'
@@ -68,40 +69,42 @@ export const SystemHealthPage = () => {
                   :{svc.port} {svc.status}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400">{svc.details}</p>
-              <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-500">
+              <p className="text-[11px] text-[var(--muted-foreground)]">{svc.details}</p>
+              <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
                 <span>Port: {svc.port}</span>
                 <span className="text-emerald-400">● {svc.status}</span>
               </div>
-            </div>
+            </MotionCard>
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
       </div>
 
       {/* Infrastructure Grid */}
       <div className="space-y-3 pt-2">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Data & Messaging Infrastructure</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Data & Messaging Infrastructure</h3>
+        <Stagger stagger={0.02} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           {infrastructure.map((inf) => (
-            <div
-              key={inf.port}
-              className="p-4 rounded-xl bg-[#0F172A] border border-slate-800 space-y-2"
+            <StaggerItem key={inf.port}>
+            <MotionCard
+              className="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2 h-full"
             >
               <div className="flex items-center justify-between">
-                <span className="font-bold text-white text-xs truncate pr-1">{inf.name}</span>
+                <span className="font-bold text-[var(--foreground)] text-xs truncate pr-1">{inf.name}</span>
                 <span className="px-1.5 py-0.5 rounded bg-blue-950 text-blue-300 font-mono text-[10px] font-bold border border-blue-800">
                   :{inf.port}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400">{inf.details}</p>
-              <div className="pt-2 border-t border-slate-800 text-[10px] font-mono text-emerald-400 font-bold">
+              <p className="text-[11px] text-[var(--muted-foreground)]">{inf.details}</p>
+              <div className="pt-2 border-t border-[var(--border)] text-[10px] font-mono text-emerald-400 font-bold">
                 ● {inf.status}
               </div>
-            </div>
+            </MotionCard>
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
       </div>
-    </div>
+    </PageTransition>
   );
 };
 

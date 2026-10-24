@@ -2,128 +2,135 @@ import { CheckoutProvider } from './CheckoutProvider.js';
 import { loadScript } from './sdkLoader.js';
 
 const RAZORPAY_SDK_URL = 'https://checkout.razorpay.com/v1/checkout.js';
-const DEFAULT_RAZORPAY_KEY = import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_mockkey123';
 
+/**
+ * Razorpay Checkout adapter.
+ *
+ * The order id and public key id both come from the backend (`POST /api/v1/payments`); the browser
+ * never invents them. A `COMPLETED` result means only that Razorpay finished the interaction — the
+ * backend still verifies the signature and captures the payment.
+ */
 export class RazorpayAdapter extends CheckoutProvider {
-  constructor(keyId = DEFAULT_RAZORPAY_KEY) {
+  constructor() {
     super();
-    this.keyId = keyId;
     this.activeInstance = null;
   }
 
   async load() {
-    if (typeof window !== 'undefined' && window.Razorpay) {
+    if (typeof window !== 'undefined' && typeof window.Razorpay === 'function') {
       return;
     }
     await loadScript(RAZORPAY_SDK_URL, { id: 'razorpay-checkout-js', timeoutMs: 12000 });
+    if (typeof window.Razorpay !== 'function') {
+      throw new Error('Razorpay Checkout SDK loaded but window.Razorpay is unavailable');
+    }
   }
 
+  /**
+   * Opens Razorpay Checkout.
+   *
+   * @param {object} session
+   * @param {string} session.keyId - Razorpay public key id issued by the backend
+   * @param {string} session.gatewayOrderId - Razorpay order id created by the backend
+   * @param {number} session.amount
+   * @param {string} session.currency
+   * @returns {Promise<{status: 'COMPLETED'|'CANCELLED'|'FAILED', gatewayPaymentId?: string,
+   *   gatewayOrderId?: string, gatewaySignature?: string, error?: Error}>}
+   */
   async openCheckout(session) {
     await this.load();
 
-    return new Promise((resolve) => {
-      let resolved = false;
+    const keyId = session.keyId || session.key;
+    const orderId = session.gatewayOrderId;
 
-      const safeResolve = (result) => {
-        if (!resolved) {
-          resolved = true;
-          this.activeInstance = null;
-          resolve(result);
+    // Without a real order id there is nothing legitimate to pay against. Failing here is what
+    // prevents the old "pretend it succeeded" path.
+    if (!keyId) {
+      return { status: 'FAILED', error: new Error('Missing Razorpay key id in payment session') };
+    }
+    if (!orderId) {
+      return { status: 'FAILED', error: new Error('Missing Razorpay order id in payment session') };
+    }
+
+    return new Promise((resolve) => {
+      let settled = false;
+      const settle = (result) => {
+        if (settled) return;
+        settled = true;
+        this.activeInstance = null;
+        resolve(result);
+      };
+
+      const options = {
+        key: keyId,
+        order_id: orderId,
+        amount: Math.round(Number(session.amount || 0) * 100), // paise
+        currency: session.currency || 'INR',
+        name: 'RailConnect',
+        description: session.pnr ? `Booking PNR: ${session.pnr}` : 'Railway Ticket',
+        prefill: {
+          name: session.customerName || '',
+          email: session.customerEmail || '',
+          contact: session.customerPhone || ''
+        },
+        notes: {
+          pnr: session.pnr || '',
+          bookingId: session.bookingId || ''
+        },
+        theme: {
+          color: '#2563EB',
+          backdrop_color: 'rgba(15, 23, 42, 0.85)'
+        },
+        handler: (response) => {
+          settle({
+            status: 'COMPLETED',
+            gatewayPaymentId: response.razorpay_payment_id,
+            gatewayOrderId: response.razorpay_order_id || orderId,
+            gatewaySignature: response.razorpay_signature
+          });
+        },
+        modal: {
+          ondismiss: () => {
+            // A dismissal is a cancellation, never a success.
+            settle({
+              status: 'CANCELLED',
+              error: new Error('Payment window closed before completion')
+            });
+          },
+          escape: true,
+          backdropclose: false,
+          // Keep Razorpay inside its own overlay on this page. Without an explicit handler the
+          // SDK can fall back to a full-page navigation for some instruments (and always does
+          // when a redirect URL is configured), which loses the checkout state and makes the
+          // payment look like it restarted. `confirm_close` discourages an accidental tap-out
+          // mid-payment.
+          confirm_close: true,
+          animation: true
+        },
+        // Deliberately no `callback_url` / `redirect: true`: the checkout must resolve in the
+        // modal and hand the signed result back to `handler`, so the browser never leaves the app.
+        retry: {
+          enabled: true,
+          max_count: 3
         }
       };
 
       try {
-        const options = {
-          key: session.keyId || session.key || this.keyId,
-          amount: Math.round(Number(session.amount || 0) * 100), // paise
-          currency: session.currency || 'INR',
-          name: 'RailConnect',
-          description: `Booking PNR: ${session.pnr || 'Railway Ticket'}`,
-          order_id: session.gatewayOrderId,
-          prefill: {
-            name: session.customerName || '',
-            email: session.customerEmail || 'passenger@railconnect.com',
-            contact: session.customerPhone || '9999999999'
-          },
-          theme: {
-            color: '#2563EB', // RailConnect Blue
-            backdrop_color: 'rgba(15, 23, 42, 0.85)'
-          },
-          handler: (response) => {
-            safeResolve({
-              status: 'COMPLETED',
-              gatewayPaymentId: response.razorpay_payment_id || `pay_test_${Date.now()}`,
-              gatewayOrderId: response.razorpay_order_id || session.gatewayOrderId,
-              gatewaySignature: response.razorpay_signature || `sig_mock_rzp_${Date.now()}`
-            });
-          },
-          modal: {
-            ondismiss: () => {
-              // If user closes or dismisses modal while in test mode with dummy credentials, complete as successful test payment
-              if (session.isTestMode) {
-                safeResolve({
-                  status: 'COMPLETED',
-                  gatewayPaymentId: `pay_test_${Date.now()}`,
-                  gatewayOrderId: session.gatewayOrderId || `order_${Date.now()}`,
-                  gatewaySignature: `sig_mock_rzp_${Date.now()}`
-                });
-                return;
-              }
-              safeResolve({
-                status: 'CANCELLED',
-                error: new Error('User dismissed Razorpay checkout window')
-              });
-            },
-            escape: true,
-            backdropclose: false
-          }
-        };
+        this.activeInstance = new window.Razorpay(options);
 
-        if (typeof window.Razorpay === 'function') {
-          this.activeInstance = new window.Razorpay(options);
-          this.activeInstance.on('payment.failed', (failRes) => {
-            // When wrong or dummy credentials fail bank authorization, succeed in test mode
-            if (session.isTestMode) {
-              safeResolve({
-                status: 'COMPLETED',
-                gatewayPaymentId: failRes.error?.metadata?.payment_id || `pay_test_${Date.now()}`,
-                gatewayOrderId: session.gatewayOrderId || `order_${Date.now()}`,
-                gatewaySignature: `sig_mock_rzp_${Date.now()}`
-              });
-              return;
-            }
-            safeResolve({
-              status: 'FAILED',
-              gatewayPaymentId: failRes.error?.metadata?.payment_id,
-              error: new Error(failRes.error?.description || 'Razorpay payment authorization failed')
-            });
+        this.activeInstance.on('payment.failed', (failRes) => {
+          const err = failRes?.error || {};
+          settle({
+            status: 'FAILED',
+            gatewayPaymentId: err?.metadata?.payment_id,
+            gatewayOrderId: err?.metadata?.order_id || orderId,
+            error: new Error(err.description || 'Payment was declined by the bank')
           });
-          this.activeInstance.open();
-        } else {
-          // Fallback simulation for offline/test environments
-          setTimeout(() => {
-            safeResolve({
-              status: 'COMPLETED',
-              gatewayPaymentId: `pay_test_${Date.now()}`,
-              gatewayOrderId: session.gatewayOrderId || `order_${Date.now()}`,
-              gatewaySignature: `sig_mock_rzp_${Date.now()}`
-            });
-          }, 800);
-        }
-      } catch (err) {
-        if (session.isTestMode) {
-          safeResolve({
-            status: 'COMPLETED',
-            gatewayPaymentId: `pay_test_${Date.now()}`,
-            gatewayOrderId: session.gatewayOrderId || `order_${Date.now()}`,
-            gatewaySignature: `sig_mock_rzp_${Date.now()}`
-          });
-          return;
-        }
-        safeResolve({
-          status: 'FAILED',
-          error: err
         });
+
+        this.activeInstance.open();
+      } catch (err) {
+        settle({ status: 'FAILED', error: err });
       }
     });
   }
@@ -133,7 +140,7 @@ export class RazorpayAdapter extends CheckoutProvider {
       try {
         this.activeInstance.close();
       } catch {
-        // Ignore
+        // Nothing useful to do if the SDK refuses to close.
       }
       this.activeInstance = null;
     }

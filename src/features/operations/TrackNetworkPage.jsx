@@ -3,6 +3,7 @@ import { useSimulation } from "../../context/useSimulation.js";
 import { CORRIDOR_STATIONS } from "../../context/simulationModel.js";
 import { DelayBadge } from "../../components/common/StatusBadges.jsx";
 import { Layers } from "lucide-react";
+import { PageTransition, Stagger, StaggerItem, MotionCard, motion } from '../../components/ui/Motion.jsx';
 
 export const TrackNetworkPage = ({ onNavigateTab, onSelectTrain }) => {
   const { activeTrains, setSelectedTrain } = useSimulation();
@@ -62,21 +63,21 @@ export const TrackNetworkPage = ({ onNavigateTab, onSelectTrain }) => {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in text-slate-100">
+    <PageTransition className="space-y-6 text-[var(--foreground)]">
       {/* Header */}
-      <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <Layers className="w-5 h-5 text-blue-400" />
-            <h2 className="text-base font-extrabold text-white">Track Block Occupancy & Signaling Grid</h2>
+            <h2 className="text-base font-extrabold text-[var(--foreground)]">Track Block Occupancy & Signaling Grid</h2>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
             Interlocking sections, automatic block signaling, and headway occupancy monitoring
           </p>
         </div>
 
         {/* Filter */}
-        <div className="flex items-center gap-1.5 bg-slate-900 p-1 rounded-lg border border-slate-800 text-xs">
+        <div className="flex items-center gap-1.5 bg-[var(--card)] p-1 rounded-lg border border-[var(--border)] text-xs">
           {['ALL', 'OCCUPIED', 'FREE'].map((s) => (
             <button
               key={s}
@@ -84,7 +85,7 @@ export const TrackNetworkPage = ({ onNavigateTab, onSelectTrain }) => {
               className={`px-3 py-1 rounded font-semibold cursor-pointer transition-colors ${
                 filterState === s
                   ? 'bg-blue-600 text-white'
-                  : 'text-slate-400 hover:text-slate-200'
+                  : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
               }`}
             >
               {s}
@@ -94,32 +95,34 @@ export const TrackNetworkPage = ({ onNavigateTab, onSelectTrain }) => {
       </div>
 
       {/* Grid of Track Sections */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <Stagger stagger={0.03} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredSections.map((sec) => (
-          <div
-            key={sec.sectionId}
-            className={`p-4 rounded-2xl border space-y-3 transition-all ${
+          <StaggerItem key={sec.sectionId}>
+          <MotionCard
+            className={`p-4 rounded-2xl border space-y-3 transition-all h-full ${
               sec.state === 'OCCUPIED'
                 ? 'bg-blue-950/40 border-blue-500/70 shadow-lg shadow-blue-500/10'
-                : 'bg-[#0F172A] border-slate-800'
+                : 'bg-[var(--card)] border-[var(--border)]'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="font-mono text-xs font-bold text-slate-400">{sec.sectionId}</span>
-              <span
+              <span className="font-mono text-xs font-bold text-[var(--muted-foreground)]">{sec.sectionId}</span>
+              <motion.span
+                animate={sec.state === 'OCCUPIED' ? { opacity: [1, 0.55, 1] } : undefined}
+                transition={sec.state === 'OCCUPIED' ? { duration: 2, repeat: Infinity, ease: 'easeInOut' } : undefined}
                 className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded uppercase ${
                   sec.state === 'OCCUPIED'
-                    ? 'bg-blue-600 text-white animate-pulse'
+                    ? 'bg-blue-600 text-white'
                     : 'bg-emerald-950 text-emerald-400 border border-emerald-800'
                 }`}
               >
                 ● {sec.state}
-              </span>
+              </motion.span>
             </div>
 
             <div>
-              <h4 className="text-sm font-bold text-white">{sec.name}</h4>
-              <p className="text-[11px] text-slate-400 font-mono mt-0.5">
+              <h4 className="text-sm font-bold text-[var(--foreground)]">{sec.name}</h4>
+              <p className="text-[11px] text-[var(--muted-foreground)] font-mono mt-0.5">
                 Length: {sec.lengthKm} KM | Max Permitted Speed: {sec.maxSpeedKmh} km/h
               </p>
             </div>
@@ -127,29 +130,30 @@ export const TrackNetworkPage = ({ onNavigateTab, onSelectTrain }) => {
             {sec.activeTrain ? (
               <div
                 onClick={() => handleTrainClick(sec.activeTrain)}
-                className="p-3 bg-slate-900/90 border border-slate-700/80 rounded-xl space-y-1.5 cursor-pointer hover:border-blue-400 transition-colors"
+                className="p-3 bg-[var(--card)] border border-[var(--border-strong)] rounded-xl space-y-1.5 cursor-pointer hover:border-blue-400 transition-colors"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs font-extrabold text-white">
+                  <span className="font-mono text-xs font-extrabold text-[var(--foreground)]">
                     Train {sec.activeTrain.trainNumber}
                   </span>
                   <DelayBadge minutes={sec.activeTrain.delayMinutes} />
                 </div>
-                <p className="text-[11px] text-slate-300 truncate">{sec.activeTrain.trainName}</p>
-                <div className="flex items-center justify-between pt-1 border-t border-slate-800 text-[10px] font-mono text-slate-400">
+                <p className="text-[11px] text-[var(--muted-foreground)] truncate">{sec.activeTrain.trainName}</p>
+                <div className="flex items-center justify-between pt-1 border-t border-[var(--border)] text-[10px] font-mono text-[var(--muted-foreground)]">
                   <span>Speed: {Math.round(sec.activeTrain.currentSpeedKmh)} km/h</span>
                   <span>{Math.round((sec.activeTrain.percentThroughSection || 0) * 100)}% Traversed</span>
                 </div>
               </div>
             ) : (
-              <div className="p-3 bg-slate-900/30 border border-slate-800/40 rounded-xl text-center text-xs text-slate-500 font-mono">
+              <div className="p-3 bg-[var(--surface-sunken)] border border-[var(--border)] rounded-xl text-center text-xs text-[var(--muted-foreground)] font-mono">
                 Track block clear & interlocked
               </div>
             )}
-          </div>
+          </MotionCard>
+          </StaggerItem>
         ))}
-      </div>
-    </div>
+      </Stagger>
+    </PageTransition>
   );
 };
 

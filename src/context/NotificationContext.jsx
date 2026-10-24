@@ -1,31 +1,76 @@
 import { formatNotificationItem } from './notificationModel.js';
 import { NotificationContext } from './useNotification.js';
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { notificationService } from '../services/api/notification.service.js';
 import { wsChannels } from '../services/websocket/wsChannels.js';
 import { wsService } from '../services/websocket/stompClient.js';
 import { useAuth } from "./useAuth.js";
-
+import confetti from 'canvas-confetti';
 import { toast } from '../utils/toast.js';
 
+/** Cap on in-memory notifications. The drawer is a recent-activity view, not an archive. */
+const MAX_IN_MEMORY_NOTIFICATIONS = 200;
 
-// Helper to normalize and sanitize raw notification payloads from REST/WebSocket/Email templates
+/** Backstop polling interval (ms) used only while the socket is down. */
+const FALLBACK_POLL_INTERVAL_MS = 30000;
 
+/**
+ * Unwraps the several shapes the inbox/sync endpoints can return.
+ *
+ * The API client unwraps the ApiResponse envelope, but a page may arrive as a Spring Page,
+ * a bare array, or a nested `data` wrapper depending on the path taken. Normalizing in one
+ * place keeps that uncertainty out of the state logic.
+ */
+const extractList = (response) => {
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response?.content)) return response.content;
+  if (Array.isArray(response?.data?.content)) return response.data.content;
+  if (Array.isArray(response?.data)) return response.data;
+  return [];
+};
 
 export function NotificationProvider({ children }) {
-  const { user, isAuthenticated } = useAuth();
-  return <NotificationState key={isAuthenticated ? user?.id || user?.email || 'signed-in' : 'guest'}>{children}</NotificationState>;
+  const { isAuthenticated } = useAuth();
+
+  /**
+   * Remount key — deliberately STABLE for the lifetime of a session.
+   *
+   * This key must never change while the user stays signed in. It previously fell back through
+   * `user?.id || user?.email || 'signed-in'`, which meant that any change to the user object
+   * (the profile refetch in AuthContext, or a login response without a userId that fell back to
+   * a `usr_<timestamp>` id) changed the key and remounted this subtree — wiping every
+   * notification that had arrived over the WebSocket. The bell badge kept the count from the
+   * render before the remount while the drawer showed the reset empty list, so live
+   * notifications only reappeared after a full page refresh.
+   *
+   * Keying on the auth state alone gives exactly the two remounts we want: sign-in and sign-out.
+   * Per-user identity isolation is handled by the state itself, not by the key.
+   */
+  return <NotificationState key={isAuthenticated ? 'authenticated' : 'guest'}>{children}</NotificationState>;
 }
 
 const NotificationState = ({ children }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
 
   // Pure dynamic real-time state — NO dummy/mock notifications
   const [notifications, setNotifications] = useState([]);
   const [toasts, setToasts] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isRealtimeConnected, setIsRealtimeConnected] = useState(false);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
+
+  /**
+   * Highest notification timestamp we have observed. This is the gap-recovery cursor:
+   * on reconnect we ask the server for everything created after it.
+   */
+  const lastSeenTimestampRef = useRef(null);
+
+  /**
+   * Guards against the double-fetch that would otherwise happen because the initial inbox
+   * load and the socket's first connect both want to sync.
+   */
+  const syncInFlightRef = useRef(false);
 
   const removeToast = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -72,7 +117,28 @@ const NotificationState = ({ children }) => {
         break;
       case 'BookingConfirmed':
       case 'BOOKING_CONFIRMED':
-        showToast('success', 'Booking Confirmed!', `PNR: ${notification?.pnr || notification?.id || 'Confirmed'}`);
+        try {
+          confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        } catch {
+          // fallback if canvas not available
+        }
+        showToast('success', 'Booking Confirmed!', `PNR: ${notification?.pnr || notification?.id || 'Confirmed'}. Ticket issued.`);
+        break;
+      case 'DepartureReminder':
+      case 'DEPARTURE_REMINDER':
+        showToast(
+          'warning',
+          'Departure Reminder',
+          displayMsg || notification?.message || `Your train departs in ${notification?.hours || 'a few'} hours! Platform: ${notification?.platform || '1'}`
+        );
+        break;
+      case 'BookingCancelled':
+      case 'BOOKING_CANCELLED':
+        showToast(
+          'error',
+          'Booking Cancelled',
+          displayMsg || notification?.message || `PNR: ${notification?.pnr || ''} cancelled. Refund of ₹${notification?.refundAmount || notification?.amount || '0.00'} initiated.`
+        );
         break;
       case 'PaymentSucceeded':
       case 'PAYMENT_COMPLETED':
@@ -86,45 +152,144 @@ const NotificationState = ({ children }) => {
     }
   }, [showToast]);
 
-  // Fetch notifications inbox from REST service — only when authenticated
-  useEffect(() => {
-    if (!isAuthenticated) return;
+  /**
+   * Merges a batch of notifications into state.
+   *
+   * Deduplicates by id AND by (title, message) because the same logical notification can
+   * arrive over both the WebSocket and a REST sync, and because the backend generates an id
+   * per stored row while a realtime frame may carry a different one.
+   *
+   * Sorted newest-first on insert so the drawer order is stable regardless of arrival order.
+   */
+  /**
+   * Merges a batch of notifications into state, deduplicating by identity.
+   *
+   * Deduplication is deliberately IDENTITY-based, never content-based. The booking flow emits
+   * two legitimately distinct frames for a single booking — a raw BOOKING_UPDATE event and the
+   * persisted BOOKING_CONFIRMATION notification — which can carry identical title and message
+   * text. Collapsing them on rendered text silently swallowed one of the two, which is exactly
+   * why the badge and the drawer disagreed.
+   *
+   * Ephemeral realtime frames are keyed by their stable envelope eventId; persisted rows are
+   * keyed by their server id. The two namespaces never collide, so a frame and its durable row
+   * can coexist, while a genuine redelivery of the same frame is still suppressed.
+   */
+  const mergeNotifications = useCallback((incoming) => {
+    if (!incoming || incoming.length === 0) return;
 
-    const loadInbox = async () => {
+    setNotifications((prev) => {
+      const byKey = new Map(prev.map((n) => [n.dedupeKey || n.id, n]));
+      let changed = false;
+
+      incoming.forEach((item) => {
+        if (!item) return;
+        const key = item.dedupeKey || item.id;
+
+        const existing = byKey.get(key);
+        if (existing) {
+          // Same notification seen again: adopt the server id if we now have one (it is what
+          // mark-as-read needs) and refresh the read flag if the server knows better.
+          const preferServerId = existing.isEphemeral && !item.isEphemeral && existing.id !== item.id;
+          if (existing.read !== item.read || preferServerId) {
+            byKey.set(key, {
+              ...existing,
+              ...(preferServerId ? { id: item.id, isEphemeral: false } : {}),
+              read: item.read
+            });
+            changed = true;
+          }
+          return;
+        }
+
+        byKey.set(key, item);
+        changed = true;
+      });
+
+      if (!changed) return prev;
+
+      const merged = Array.from(byKey.values()).slice(0, MAX_IN_MEMORY_NOTIFICATIONS);
+      return merged;
+    });
+  }, []);
+
+  /** Advances the gap-recovery cursor from a set of formatted items. */
+  const advanceCursor = useCallback((items) => {
+    items.forEach((item) => {
+      if (!item?.createdAt) return;
+      const ts = new Date(item.createdAt).getTime();
+      if (Number.isNaN(ts)) return;
+      const current = lastSeenTimestampRef.current ? new Date(lastSeenTimestampRef.current).getTime() : 0;
+      if (ts > current) {
+        lastSeenTimestampRef.current = item.createdAt;
+      }
+    });
+  }, []);
+
+  /**
+   * Fetches the inbox and everything missed since our cursor, then merges.
+   *
+   * Used on mount and on every WebSocket (re)connect. This is the correctness backstop that
+   * makes losing the socket harmless: any notification published while we were disconnected
+   * is recovered here instead of being lost until the user manually refreshes.
+   */
+  const syncFromServer = useCallback(async () => {
+    if (!isAuthenticated) return;
+    if (syncInFlightRef.current) return;
+    syncInFlightRef.current = true;
+
+    try {
+      const cursor = lastSeenTimestampRef.current;
+
+      // First load has no cursor: pull the recent inbox window.
+      const response = cursor
+        ? await notificationService.syncSince(cursor, 100)
+        : await notificationService.getInbox(0, 50);
+
+      const raw = extractList(response);
+      if (raw.length === 0) return;
+
+      const formatted = raw.map(formatNotificationItem).filter(Boolean);
+      if (formatted.length === 0) return;
+
+      advanceCursor(formatted);
+      mergeNotifications(formatted);
+    } catch {
+      // A failed sync must not blank the drawer; keep whatever we already have.
+    } finally {
+      syncInFlightRef.current = false;
+    }
+  }, [isAuthenticated, advanceCursor, mergeNotifications]);
+
+  // Initial inbox load — runs once per authenticated identity.
+  // The provider is keyed on identity, so logout remounts this component with empty state;
+  // there is no need to clear notifications here.
+  useEffect(() => {
+    if (!isAuthenticated) {
+      lastSeenTimestampRef.current = null;
+      return;
+    }
+
+    let cancelled = false;
+
+    // Deferred into a microtask: setting the loading flag synchronously inside the effect
+    // body would trigger a cascading render on mount.
+    const load = async () => {
+      await Promise.resolve();
+      if (cancelled) return;
       setIsLoading(true);
       try {
-        const response = await notificationService.getInbox(0, 50);
-        const rawList = Array.isArray(response)
-          ? response
-          : Array.isArray(response?.content)
-          ? response.content
-          : Array.isArray(response?.data?.content)
-          ? response.data.content
-          : Array.isArray(response?.data)
-          ? response.data
-          : [];
-
-        if (rawList.length > 0) {
-          const formatted = rawList.map(formatNotificationItem).filter(Boolean);
-          const seen = new Set();
-          const unique = formatted.filter((item) => {
-            if (seen.has(item.id)) return false;
-            seen.add(item.id);
-            return true;
-          });
-          setNotifications(unique);
-        } else {
-          setNotifications([]);
-        }
-      } catch {
-        setNotifications([]);
+        await syncFromServer();
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
 
-    loadInbox();
-  }, [isAuthenticated]);
+    load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, syncFromServer]);
 
   // Severity mapping helper for Insight service payloads
   const severityToToastType = useCallback((severity) => {
@@ -137,36 +302,91 @@ const NotificationState = ({ children }) => {
 
   const addUniqueNotification = useCallback((formatted) => {
     if (!formatted) return;
-    setNotifications((prev) => {
-      const filtered = prev.filter((n) => n.id !== formatted.id);
-      const isDup = filtered.some((n) => n.title === formatted.title && n.message === formatted.message);
-      if (isDup) return prev;
-      return [formatted, ...filtered];
-    });
-  }, []);
+    advanceCursor([formatted]);
+    mergeNotifications([formatted]);
+  }, [advanceCursor, mergeNotifications]);
 
-  // Subscribe to real-time WebSocket notifications & alerts — only when authenticated
+  // ─── Real-time subscriptions ────────────────────────────────────────────────
+  // Registered ONCE per authenticated session. The socket client replays these on every
+  // reconnect, so no channel is lost when the transport drops.
+  //
+  // The effect depends on the resolved user ID as a PRIMITIVE rather than the `user` object.
+  // Depending on the object meant every profile refetch (which replaces the object with a new
+  // reference) tore down and re-registered all six subscriptions, leaving a window in which
+  // frames published mid-teardown were dropped.
+  const currentUserId = user?.id || user?.userId || null;
+
   useEffect(() => {
     if (!isAuthenticated) return;
 
     wsService.connect();
 
+    // Track transport state so the UI can show live/offline and we can start a fallback poll.
+    const unsubscribeConnection = wsService.onConnectionChange((connected) => {
+      setIsRealtimeConnected(connected);
+      if (connected) {
+        // Reconnected: recover anything published while we were away.
+        syncFromServer();
+      }
+    });
+
+    // 0. Private user booking & departure alerts topic (/topic/user/{userId}/booking) - Section 7.A
+    let subUserBookingId = null;
+    if (currentUserId) {
+      subUserBookingId = wsChannels.subscribeToUserBookingTopic(currentUserId, (frame) => {
+        // This topic carries raw booking events (no persisted row), so identity comes from the
+        // envelope. Falling back to a synthetic key keeps it stable across a redelivery while
+        // still being distinguishable from the persisted BOOKING_CONFIRMATION notification.
+        const bookingEvent = frame?.payload ?? frame;
+        const syntheticKey = frame?.eventId
+          ? `bkg_${frame.eventId}`
+          : `bkg_${bookingEvent.pnr || ''}_${bookingEvent.eventType || ''}`;
+
+        const formatted = formatNotificationItem({
+          ...bookingEvent,
+          syntheticId: syntheticKey,
+          title: bookingEvent.title || (bookingEvent.eventType === 'DepartureReminder' ? 'Train Departure Alert' : 'Booking Notification'),
+          message: bookingEvent.message || (bookingEvent.eventType === 'BookingConfirmed' ? `PNR ${bookingEvent.pnr || ''} confirmed.` : 'Booking status updated.'),
+          category: 'BOOKING',
+          createdAt: bookingEvent.timestamp || bookingEvent.createdAt || frame?.occurredAt,
+          read: false
+        });
+        if (formatted) {
+          addUniqueNotification(formatted);
+          handleIncomingNotification(bookingEvent, formatted);
+        }
+      });
+    }
+
     // 1. Private user queue (/user/queue/notifications)
     const subUserNotifId = wsChannels.subscribeToUserNotifications((msg) => {
-      const formatted = formatNotificationItem(msg);
+      // Frames arrive wrapped in a RealtimeEnvelope; unwrap so the formatter sees the payload
+      // fields (title/content/createdAt) at the top level. The envelope's eventId is forwarded
+      // so an ephemeral frame has a stable identity for dedupe and gap detection.
+      const payload = msg?.payload ?? msg;
+      const formatted = formatNotificationItem({
+        ...payload,
+        eventId: msg?.eventId,
+        eventType: payload?.eventType || msg?.eventType,
+        createdAt: payload?.createdAt || msg?.occurredAt
+      });
       if (formatted) {
         addUniqueNotification(formatted);
-        handleIncomingNotification(msg, formatted);
+        handleIncomingNotification(payload, formatted);
       }
     });
 
     // 2. System-wide announcements (/topic/announcements)
-    const subAnnounceId = wsChannels.subscribeToAnnouncements((announcement) => {
+    const subAnnounceId = wsChannels.subscribeToAnnouncements((frame) => {
+      const announcement = frame?.payload ?? frame;
       const formatted = formatNotificationItem({
-        id: announcement.id || `ann_${Date.now()}`,
+        ...announcement,
+        eventId: frame?.eventId,
+        syntheticId: announcement.id ? null : `ann_${announcement.title || ''}`,
         title: announcement.title || 'Platform Announcement',
         message: announcement.message || announcement.content || '',
         category: 'ANNOUNCEMENT',
+        createdAt: announcement.createdAt || frame?.occurredAt,
         read: false
       });
       if (formatted) {
@@ -176,13 +396,17 @@ const NotificationState = ({ children }) => {
     });
 
     // 3. Public broadcast alerts (/topic/alerts)
-    const subAlertsId = wsChannels.subscribeToAlerts((alert) => {
+    const subAlertsId = wsChannels.subscribeToAlerts((frame) => {
+      const alert = frame?.payload ?? frame;
       const formatted = formatNotificationItem({
-        id: alert.id || `alert_${Date.now()}`,
+        ...alert,
+        eventId: frame?.eventId,
+        syntheticId: alert.id ? null : `alert_${alert.title || ''}`,
         title: alert.title || 'Platform Alert',
         message: alert.message || '',
         priority: 'HIGH',
         category: 'ALERT',
+        createdAt: alert.createdAt || frame?.occurredAt,
         read: false
       });
       if (formatted) {
@@ -192,61 +416,119 @@ const NotificationState = ({ children }) => {
     });
 
     // 4. Private user insights stream (/user/queue/insights) - Section 8.2
-    const subUserInsightsId = wsChannels.subscribeToUserInsights((insight) => {
+    const subUserInsightsId = wsChannels.subscribeToUserInsights((frame) => {
+      const insight = frame?.payload ?? frame;
       const formatted = formatNotificationItem({
-        id: insight.insightId || insight.id || `insight_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+        ...insight,
+        eventId: frame?.eventId,
+        syntheticId: (insight.insightId || insight.id) ? null : `insight_${insight.title || insight.subject || ''}`,
         title: insight.title || insight.subject || 'Travel Intelligence Insight',
         message: insight.summary || insight.message || insight.body || '',
         category: (insight.category || insight.type || 'DELAY_IMPACT').toUpperCase(),
         eventType: insight.type || insight.category,
         priority: insight.severity === 'CRITICAL' ? 'HIGH' : 'NORMAL',
-        createdAt: insight.createdAt,
+        createdAt: insight.createdAt || frame?.occurredAt,
         read: false
       });
       if (formatted) {
         addUniqueNotification(formatted);
-        const toastType = severityToToastType(insight.severity);
-        showToast(toastType, formatted.title, formatted.message);
+        showToast(severityToToastType(insight.severity), formatted.title, formatted.message);
       }
     });
 
     // 5. Public system-wide broadcast insights (/topic/insights) - Section 8.2
-    const subTopicInsightsId = wsChannels.subscribeToInsightBroadcasts((insight) => {
+    const subTopicInsightsId = wsChannels.subscribeToInsightBroadcasts((frame) => {
+      const insight = frame?.payload ?? frame;
       const formatted = formatNotificationItem({
-        id: insight.insightId || insight.id || `broadcast_insight_${Date.now()}`,
+        ...insight,
+        eventId: frame?.eventId,
+        syntheticId: (insight.insightId || insight.id) ? null : `broadcast_insight_${insight.title || ''}`,
         title: insight.title || 'Network Operational Advisory',
         message: insight.summary || insight.message || '',
         category: (insight.category || insight.type || 'INSIGHT_BROADCAST').toUpperCase(),
         priority: insight.severity === 'CRITICAL' ? 'HIGH' : 'NORMAL',
-        createdAt: insight.createdAt,
+        createdAt: insight.createdAt || frame?.occurredAt,
         read: false
       });
       if (formatted) {
         addUniqueNotification(formatted);
-        const toastType = severityToToastType(insight.severity);
-        showToast(toastType, `💡 ${formatted.title}`, formatted.message);
+        showToast(severityToToastType(insight.severity), `💡 ${formatted.title}`, formatted.message);
       }
     });
 
     return () => {
+      unsubscribeConnection();
+      if (subUserBookingId) wsService.unsubscribe(subUserBookingId);
       wsService.unsubscribe(subUserNotifId);
       wsService.unsubscribe(subAnnounceId);
       wsService.unsubscribe(subAlertsId);
       wsService.unsubscribe(subUserInsightsId);
       wsService.unsubscribe(subTopicInsightsId);
     };
-  }, [isAuthenticated, handleIncomingNotification, showToast, severityToToastType]);
+  }, [isAuthenticated, currentUserId, handleIncomingNotification, showToast, severityToToastType, addUniqueNotification, syncFromServer]);
 
+  /**
+   * Fallback poll while the socket is down.
+   *
+   * A persistent connection can be blocked by a corporate proxy or a restrictive network even
+   * when the REST API works. Polling only in that degraded state keeps notifications flowing
+   * without paying the cost of polling when the socket is healthy.
+   */
+  useEffect(() => {
+    if (!isAuthenticated || isRealtimeConnected) return;
+
+    const intervalId = setInterval(() => {
+      syncFromServer();
+    }, FALLBACK_POLL_INTERVAL_MS);
+
+    return () => clearInterval(intervalId);
+  }, [isAuthenticated, isRealtimeConnected, syncFromServer]);
+
+  /**
+   * Catch up when the tab becomes visible again.
+   *
+   * Background tabs have their timers throttled and sockets may be dropped by the browser,
+   * so a notification delivered while the user was on another tab would otherwise only appear
+   * after a manual refresh — exactly the bug this fixes.
+   */
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        // Re-establish the socket if the browser killed it, then reconcile.
+        wsService.connect();
+        syncFromServer();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('focus', handleVisibility);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('focus', handleVisibility);
+    };
+  }, [isAuthenticated, syncFromServer]);
 
   // ─── Production Lifecycle Operations with Optimistic State + Backend Sync ────
+  //
+  // Ephemeral realtime frames (raw booking/insight events with no persisted row) have no
+  // server-side counterpart, so mutating them via the REST API would 404. They are still
+  // updated locally so the drawer stays consistent, but the network call is skipped.
+
+  /** @returns {boolean} whether the given item id refers to a persisted notification. */
+  const isPersisted = useCallback((id) => {
+    const item = notifications.find((n) => n.id === id);
+    return Boolean(item) && !item.isEphemeral;
+  }, [notifications]);
 
   const markAsRead = async (id) => {
-    // Optimistic UI update
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, read: true } : n))
     );
 
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || !isPersisted(id)) return;
     try {
       await notificationService.markAsRead(id);
     } catch {
@@ -268,7 +550,7 @@ const NotificationState = ({ children }) => {
   const deleteNotification = async (id) => {
     setNotifications((prev) => prev.filter((n) => n.id !== id));
 
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || !isPersisted(id)) return;
     try {
       await notificationService.deleteNotification(id);
     } catch {
@@ -298,17 +580,33 @@ const NotificationState = ({ children }) => {
     }
   };
 
+  /**
+   * Adds a locally-originated notification (not delivered by the server).
+   *
+   * A synthetic identity is assigned because callers construct these inline with no server id.
+   * Without one the formatter would reject the item, since an identity-less notification cannot
+   * be deduplicated or acted upon.
+   */
   const addNotification = (item) => {
-    const formatted = formatNotificationItem(item);
+    const formatted = formatNotificationItem({
+      ...item,
+      syntheticId: item?.id ? null : `local_${item?.title || ''}_${item?.createdAt || Date.now()}`
+    });
     if (!formatted) return;
 
-    setNotifications((prev) => [formatted, ...prev]);
+    addUniqueNotification(formatted);
     showToast(
       formatted.priority === 'HIGH' ? 'warning' : 'info',
       formatted.title,
       formatted.message
     );
   };
+
+  /** Manual resync, exposed so the UI can offer a refresh affordance. */
+  const refresh = useCallback(async () => {
+    lastSeenTimestampRef.current = null;
+    await syncFromServer();
+  }, [syncFromServer]);
 
   return (
     <NotificationContext.Provider
@@ -317,6 +615,7 @@ const NotificationState = ({ children }) => {
         unreadCount,
         toasts,
         isLoading,
+        isRealtimeConnected,
         showToast,
         removeToast,
         markAsRead,
@@ -324,7 +623,8 @@ const NotificationState = ({ children }) => {
         deleteNotification,
         clearReadNotifications,
         clearAll,
-        addNotification
+        addNotification,
+        refresh
       }}
     >
       {children}

@@ -1,5 +1,6 @@
 
 import { Search, Clock, CreditCard, QrCode, Sparkles, Zap } from "lucide-react";
+import { Reveal, Stagger, StaggerItem, MotionCard } from "../../../components/ui/Motion.jsx";
 
 export const HowItWorksSection = () => {
   const steps = [
@@ -36,26 +37,27 @@ export const HowItWorksSection = () => {
   return (
     <div className="space-y-8">
       {/* Title */}
-      <div className="text-center max-w-2xl mx-auto space-y-2">
+      <Reveal className="text-center max-w-2xl mx-auto space-y-2">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-300 text-xs font-bold shadow-2xs">
           <Zap className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
           <span>Frictionless 4-Step Booking Engine</span>
         </div>
 
-        <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+        <h2 className="text-2xl sm:text-4xl font-serif font-bold text-slate-900 dark:text-white tracking-tight">
           How RailConnect Delivers Unrivaled Speed
         </h2>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
           From discovery to boarding, every step is optimized for zero latency, transparent pricing, and complete passenger peace of mind.
         </p>
-      </div>
+      </Reveal>
 
       {/* Steps Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <Stagger stagger={0.04} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {steps.map((s, idx) => (
-          <div
-            key={idx}
-            className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-600 rounded-3xl p-6 shadow-xs hover:shadow-md transition-all duration-200 space-y-4 flex flex-col justify-between group relative overflow-hidden"
+          <StaggerItem key={idx} className="h-full">
+          <MotionCard
+            lift={false}
+            className="h-full bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-600 rounded-3xl p-6 shadow-xs hover:shadow-md transition-all duration-200 space-y-4 flex flex-col justify-between group relative overflow-hidden"
           >
             {/* Top Accent Line */}
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -85,9 +87,10 @@ export const HowItWorksSection = () => {
                 {s.badge}
               </span>
             </div>
-          </div>
+          </MotionCard>
+          </StaggerItem>
         ))}
-      </div>
+      </Stagger>
     </div>
   );
 };

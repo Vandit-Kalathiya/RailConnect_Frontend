@@ -43,7 +43,7 @@ export const SystemCapabilityTabs = () => {
           <span>Core System Architecture & Innovation</span>
         </div>
 
-        <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+        <h2 className="text-2xl sm:text-4xl font-serif font-bold text-slate-900 dark:text-white tracking-tight">
           How RailConnect Powers Every Journey
         </h2>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Ticket, MapPin, Bot, ArrowUpRight, HelpCircle } from 'lucide-react';
 import { Input } from '../../components/ui/Input.jsx';
-import { Button } from '../../components/ui/Button.jsx';
 import {
   Accordion,
   AccordionItem,
@@ -10,6 +9,8 @@ import {
   AccordionContent
 } from '../../components/ui/Accordion.jsx';
 import { Card } from '../../components/ui/Card.jsx';
+import { PageTransition, Stagger, StaggerItem, MotionCard } from '../../components/ui/Motion.jsx';
+import { EmptyState, Skeleton, SkeletonText } from '../../components/ui/SkeletonLoader.jsx';
 
 const supportShortcuts = [
   {
@@ -80,6 +81,9 @@ const guidanceArticles = [
 export function HelpCenterPage() {
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
+  // The knowledge base ships with the bundle today; this flag keeps the shape
+  // of the loading state in place for when articles move behind an API.
+  const [isLoading] = useState(false);
 
   const filtered = guidanceArticles.filter((item) => {
     const matchesSearch = `${item.question} ${item.answer} ${item.category}`
@@ -91,11 +95,11 @@ export function HelpCenterPage() {
   });
 
   return (
-    <div className="rc-page-shell max-w-5xl py-10 sm:py-16 space-y-10">
+    <PageTransition className="rc-page-shell max-w-5xl py-10 sm:py-16 space-y-10">
       {/* Header */}
       <header className="max-w-2xl space-y-2">
         <p className="rc-eyebrow">SUPPORT & GUIDANCE</p>
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+        <h1 className="text-3xl sm:text-4xl font-serif font-bold tracking-tight text-foreground">
           Let's get you on your way.
         </h1>
         <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
@@ -105,28 +109,34 @@ export function HelpCenterPage() {
 
       {/* Support Quick Action Cards */}
       <section aria-label="Support shortcuts" className="grid sm:grid-cols-3 gap-4">
-        {supportShortcuts.map(({ to, icon: Icon, title, desc }) => (
-          <Link key={to} to={to} className="group">
-            <Card className="h-full hover:border-primary transition-all p-5 shadow-xs">
-              <div className="flex items-start gap-3">
-                <div className="p-2.5 rounded-xl bg-teal-50 dark:bg-teal-950/70 text-primary border border-teal-200 dark:border-teal-800 shrink-0 group-hover:scale-105 transition-transform">
-                  <Icon className="w-5 h-5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
-                      {title}
-                    </h3>
-                    <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
+        <Stagger stagger={0.04} className="grid sm:grid-cols-3 gap-4 sm:col-span-3">
+          {supportShortcuts.map(({ to, icon: Icon, title, desc }) => (
+            <StaggerItem key={to} className="h-full">
+            <Link to={to} className="group block h-full">
+              <MotionCard as="div" interactive={false} lift={false} className="h-full">
+                <Card className="h-full hover:border-primary transition-all p-5 shadow-xs">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2.5 rounded-xl bg-teal-50 dark:bg-teal-950/70 text-primary border border-teal-200 dark:border-teal-800 shrink-0 group-hover:scale-105 transition-transform">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
+                          {title}
+                        </h3>
+                        <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                        {desc}
+                      </p>
+                    </div>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    {desc}
-                  </p>
-                </div>
-              </div>
-            </Card>
-          </Link>
-        ))}
+                </Card>
+              </MotionCard>
+            </Link>
+            </StaggerItem>
+          ))}
+        </Stagger>
       </section>
 
       {/* Search & Category Filter */}
@@ -161,40 +171,48 @@ export function HelpCenterPage() {
         </div>
 
         {/* Accordion FAQ Guidance */}
-        {filtered.length > 0 ? (
-          <Accordion type="single" collapsible defaultValue="art-1" className="w-full">
-            {filtered.map((item) => (
-              <AccordionItem key={item.id} value={item.id}>
-                <AccordionTrigger className="text-sm font-semibold text-foreground hover:no-underline">
-                  {item.question}
-                </AccordionTrigger>
-                <AccordionContent className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
-                  {item.answer}
-                </AccordionContent>
-              </AccordionItem>
+        {isLoading ? (
+          <div role="status" aria-label="Loading help articles" className="space-y-4">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="border-b border-border/80 py-4 space-y-3">
+                <Skeleton rounded="rounded-md" className="h-4 w-3/4" />
+                <SkeletonText lines={2} />
+              </div>
             ))}
+          </div>
+        ) : filtered.length > 0 ? (
+          <Accordion type="single" collapsible defaultValue="art-1" className="w-full">
+            <Stagger stagger={0.03} className="w-full">
+              {filtered.map((item) => (
+                <StaggerItem key={item.id}>
+                  <MotionCard interactive={false} className="rounded-xl">
+                    <AccordionItem value={item.id}>
+                      <AccordionTrigger className="text-sm font-semibold text-foreground hover:no-underline">
+                        {item.question}
+                      </AccordionTrigger>
+                      <AccordionContent className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
+                        {item.answer}
+                      </AccordionContent>
+                    </AccordionItem>
+                  </MotionCard>
+                </StaggerItem>
+              ))}
+            </Stagger>
           </Accordion>
         ) : (
-          <div className="rounded-2xl border border-dashed border-border p-8 text-center space-y-3">
-            <HelpCircle className="w-8 h-8 text-muted-foreground mx-auto" />
-            <h3 className="text-base font-bold text-foreground">No matching articles</h3>
-            <p className="text-xs text-muted-foreground">
-              Try searching with different keywords or ask our AI Travel Copilot for customized assistance.
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setQuery('');
-                setSelectedCategory('ALL');
-              }}
-            >
-              Clear filters
-            </Button>
-          </div>
+          <EmptyState
+            icon={<HelpCircle className="w-8 h-8" />}
+            title="No matching articles"
+            description="Try searching with different keywords or ask our AI Travel Copilot for customized assistance."
+            actionText="Clear filters"
+            onAction={() => {
+              setQuery('');
+              setSelectedCategory('ALL');
+            }}
+          />
         )}
       </section>
-    </div>
+    </PageTransition>
   );
 }
 

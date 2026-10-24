@@ -36,7 +36,7 @@ export const TrustCertificationsSection = () => {
           <ShieldCheck className="w-3.5 h-3.5" />
           <span>Security & Official Authorizations</span>
         </div>
-        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+        <h2 className="text-2xl sm:text-3xl font-serif font-bold tracking-tight">
           Enterprise Security & Trust Guarantee
         </h2>
         <p className="text-xs sm:text-sm text-slate-400">

@@ -86,6 +86,8 @@ export const API_ENDPOINTS = {
   NOTIFICATIONS: {
     INBOX: '/api/v1/notifications/inbox',
     UNREAD_COUNT: '/api/v1/notifications/unread-count',
+    SYNC: '/api/v1/notifications/sync',
+    REALTIME_STATUS: '/api/v1/notifications/realtime/status',
     MARK_READ: (id) => `/api/v1/notifications/${id}/read`,
     MARK_ALL_READ: '/api/v1/notifications/read-all',
     CLEAR_READ: '/api/v1/notifications/clear-read',

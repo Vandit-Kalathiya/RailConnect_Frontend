@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { ArrowLeftRight, Search } from 'lucide-react';
 import { useBooking } from '../../context/useBooking.js';
 import { useUI } from '../../context/useUI.js';
@@ -8,22 +8,39 @@ import { Input } from '../../components/ui/Input.jsx';
 import { Select } from '../../components/ui/Select.jsx';
 import { TRAVEL_CLASSES, QUOTA_TYPES } from '../../constants/index.js';
 import { localDate, validateJourney, ensureFutureDate } from './journey.js';
+import { motion } from '../../components/ui/Motion.jsx';
+import { SPRING } from '../../lib/motion.js';
 
 export function HeroSearch() {
   const { searchParams, setSearchParams } = useBooking();
   const { navigateTo } = useUI();
   const [fromStation, setFromStation] = useState(searchParams.fromStation);
   const [toStation, setToStation] = useState(searchParams.toStation);
-  const [journeyDate, setJourneyDate] = useState(() => ensureFutureDate(searchParams.journeyDate, localDate()));
   const [travelClass, setTravelClass] = useState(searchParams.travelClass || 'ALL');
   const [quota, setQuota] = useState(searchParams.quota || 'GN');
   const [error, setError] = useState('');
 
-  // Keep journeyDate valid and clamped to today or future whenever searchParams changes
-  useEffect(() => {
-    const today = localDate();
-    setJourneyDate(ensureFutureDate(searchParams.journeyDate, today));
-  }, [searchParams.journeyDate]);
+  /*
+   * journeyDate is derived, not synced.
+   *
+   * It used to live in state and be corrected by a useEffect watching
+   * searchParams — which meant every param change rendered once with a stale
+   * date and then again with the corrected one. Tracking the param the date was
+   * computed from lets us re-derive during render instead, so there is no
+   * intermediate frame with a past date and no extra commit.
+   */
+  const [journeyDateOverride, setJourneyDateOverride] = useState(null);
+  const derivedDate = ensureFutureDate(searchParams.journeyDate, localDate());
+  const journeyDate = journeyDateOverride ?? derivedDate;
+
+  // Drop a manual override as soon as the underlying search param changes.
+  const [lastParamDate, setLastParamDate] = useState(searchParams.journeyDate);
+  if (lastParamDate !== searchParams.journeyDate) {
+    setLastParamDate(searchParams.journeyDate);
+    setJourneyDateOverride(null);
+  }
+
+  const setJourneyDate = (next) => setJourneyDateOverride(next);
 
   const handleSwapStations = () => {
     const temp = fromStation;
@@ -96,15 +113,18 @@ export function HeroSearch() {
           <div className="absolute inset-0 flex items-center" aria-hidden="true">
             <div className="w-full border-t border-border/70" />
           </div>
-          <button
+          <motion.button
             type="button"
             aria-label="Swap departure and destination stations"
             onClick={handleSwapStations}
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.92 }}
+            transition={SPRING.snappy}
             className="relative inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-card hover:bg-muted border border-border text-primary shadow-sm hover:scale-110 active:scale-95 transition-all cursor-pointer ring-4 ring-card group"
             title="Swap Origin and Destination"
           >
             <ArrowLeftRight className="w-4 h-4 rotate-90 group-hover:rotate-[270deg] transition-transform duration-300" />
-          </button>
+          </motion.button>
         </div>
 
         <StationAutocomplete
@@ -128,7 +148,7 @@ export function HeroSearch() {
         />
         <div className="flex gap-2 flex-wrap">
           {['Today', 'Tomorrow', 'In 2 days'].map((label, index) => (
-            <button
+            <motion.button
               key={label}
               type="button"
               aria-pressed={journeyDate === localDate(index)}
@@ -136,10 +156,12 @@ export function HeroSearch() {
                 setJourneyDate(localDate(index));
                 setError('');
               }}
+              whileTap={{ scale: 0.95 }}
+              transition={SPRING.snappy}
               className="rc-date-chip"
             >
               {label}
-            </button>
+            </motion.button>
           ))}
         </div>
       </div>

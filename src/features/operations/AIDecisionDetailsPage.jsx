@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useSimulation } from "../../context/useSimulation.js";
 import { aiCopilotApi } from '../../api/aiCopilotApi.js';
 import { Search, Sparkles, ArrowLeft, Database } from "lucide-react";
+import { PageTransition, Stagger, StaggerItem, MotionCard } from '../../components/ui/Motion.jsx';
+import { EmptyState, SkeletonCardGrid } from '../../components/ui/SkeletonLoader.jsx';
 
 export const AIDecisionDetailsPage = ({ onNavigateTab }) => {
   const { activeSimulation } = useSimulation();
@@ -26,13 +28,13 @@ export const AIDecisionDetailsPage = ({ onNavigateTab }) => {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in text-slate-100">
+    <PageTransition className="space-y-6 text-[var(--foreground)]">
       {/* Header */}
-      <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <button
             onClick={() => onNavigateTab && onNavigateTab('AI_OPS')}
-            className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white transition-colors cursor-pointer"
+            className="p-2 rounded-xl bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
             title="Back to AI Center"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -40,9 +42,9 @@ export const AIDecisionDetailsPage = ({ onNavigateTab }) => {
           <div>
             <div className="flex items-center gap-2">
               <Database className="w-5 h-5 text-purple-400" />
-              <h2 className="text-base font-extrabold text-white">Qdrant Vector RAG Incident Precedents</h2>
+              <h2 className="text-base font-extrabold text-[var(--foreground)]">Qdrant Vector RAG Incident Precedents</h2>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
               Semantic vector search across historical railway incidents and dispatch effectiveness outcomes
             </p>
           </div>
@@ -50,15 +52,15 @@ export const AIDecisionDetailsPage = ({ onNavigateTab }) => {
       </div>
 
       {/* Semantic Search Box */}
-      <form onSubmit={handleSearch} className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-4 shadow-xl flex gap-3">
+      <form onSubmit={handleSearch} className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 shadow-[var(--shadow-lg)] flex gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[var(--muted-foreground)] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search similar historical operational incidents (e.g. Signal failure at Bharuch, platform congestion)..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full bg-slate-900 border border-slate-700/80 rounded-xl pl-10 pr-3 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 font-medium"
+            className="w-full bg-[var(--card)] border border-[var(--border-strong)] rounded-xl pl-10 pr-3 py-2.5 text-xs text-[var(--foreground)] placeholder-[var(--muted-foreground)] focus:outline-none focus:border-blue-500 font-medium"
           />
         </div>
         <button
@@ -73,21 +75,25 @@ export const AIDecisionDetailsPage = ({ onNavigateTab }) => {
 
       {/* Precedents Grid */}
       <div className="space-y-3.5">
-        <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
           <span>Top Incident Matches in Operational Memory:</span>
           <span className="font-mono">{precedents.length} Precedents Retrieved</span>
         </div>
 
-        {precedents.length === 0 ? (
-          <div className="bg-[#0F172A] border border-slate-800 rounded-2xl p-12 text-center text-slate-500 text-xs">
-            Enter a search term above to query similar historical incident precedents from the Qdrant vector store.
-          </div>
+        {isSearching ? (
+          <SkeletonCardGrid count={3} />
+        ) : precedents.length === 0 ? (
+          <EmptyState
+            icon={<Database className="w-8 h-8" />}
+            title="No precedents retrieved"
+            description="Enter a search term above to query similar historical incident precedents from the Qdrant vector store."
+          />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Stagger stagger={0.03} className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {precedents.map((item) => (
-              <div
-                key={item.id}
-                className="bg-[#0F172A] border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3 flex flex-col justify-between"
+              <StaggerItem key={item.id}>
+              <MotionCard
+                className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] space-y-3 flex flex-col justify-between h-full"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
@@ -97,25 +103,26 @@ export const AIDecisionDetailsPage = ({ onNavigateTab }) => {
                     </span>
                   </div>
 
-                  <p className="text-xs text-slate-200 leading-snug font-medium">{item.summary}</p>
+                  <p className="text-xs text-[var(--foreground)] leading-snug font-medium">{item.summary}</p>
 
-                  <div className="p-2.5 bg-slate-900/90 rounded-xl border border-slate-800 space-y-1 text-[11px] font-mono">
-                    <div className="text-slate-400">Cause: <span className="text-slate-200">{item.cause}</span></div>
-                    <div className="text-slate-400">Section: <span className="text-blue-300">{item.sectionCode}</span></div>
-                    <div className="text-slate-400">Action: <span className="text-emerald-300 font-bold">{item.resolutionApplied}</span></div>
+                  <div className="p-2.5 bg-[var(--surface-sunken)] rounded-xl border border-[var(--border)] space-y-1 text-[11px] font-mono">
+                    <div className="text-[var(--muted-foreground)]">Cause: <span className="text-[var(--foreground)]">{item.cause}</span></div>
+                    <div className="text-[var(--muted-foreground)]">Section: <span className="text-blue-300">{item.sectionCode}</span></div>
+                    <div className="text-[var(--muted-foreground)]">Action: <span className="text-emerald-300 font-bold">{item.resolutionApplied}</span></div>
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] font-mono">
+                <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between text-[11px] font-mono">
                   <span className="text-emerald-400 font-bold">+{item.delayRecoveredMinutes}m Recovered</span>
-                  <span className="text-slate-500">Effectiveness: {Math.round(item.effectivenessScore * 100)}%</span>
+                  <span className="text-[var(--muted-foreground)]">Effectiveness: {Math.round(item.effectivenessScore * 100)}%</span>
                 </div>
-              </div>
+              </MotionCard>
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
         )}
       </div>
-    </div>
+    </PageTransition>
   );
 };
 

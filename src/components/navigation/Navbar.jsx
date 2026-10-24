@@ -3,8 +3,6 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   TrainFront,
   Bell,
-  Sun,
-  Moon,
   User,
   LogOut,
   ArrowUpRight,
@@ -18,6 +16,7 @@ import { useAuth } from '../../context/useAuth.js';
 import { useUI } from '../../context/useUI.js';
 import { useNotification } from '../../context/useNotification.js';
 import { getRoleDisplayName } from '../../utils/rbac.js';
+import { ThemeToggle } from '../ui/ThemeToggle.jsx';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -54,7 +53,7 @@ const accountLinks = [
 export function Navbar() {
   const navigate = useNavigate();
   const { user, isAuthenticated, canAccessOps, logout } = useAuth();
-  const { theme, toggleTheme, setIsNotificationDrawerOpen } = useUI();
+  const { setIsNotificationDrawerOpen } = useUI();
   const { unreadCount } = useNotification();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -110,16 +109,8 @@ export function Navbar() {
 
         {/* Right: Actions (Theme, Notifications, Account) */}
         <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* Theme Toggle Button */}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-            className="rounded-xl text-muted-foreground hover:text-foreground"
-          >
-            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </Button>
+          {/* Theme Toggle */}
+          <ThemeToggle />
 
           {/* Notifications Trigger */}
           {isAuthenticated && (

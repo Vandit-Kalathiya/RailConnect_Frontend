@@ -3,6 +3,8 @@ import { useSimulation } from "../../context/useSimulation.js";
 import "../../api/generationApi.js";
 import { MetricCard } from '../../components/common/MetricCard.jsx';
 import { Cpu, Layers, Clock, CheckCircle2, Play, Sparkles } from "lucide-react";
+import { PageTransition, Stagger, StaggerItem, AnimatedNumber, Presence } from '../../components/ui/Motion.jsx';
+import { SkeletonStat } from '../../components/ui/SkeletonLoader.jsx';
 
 export const GenerationDashboardPage = ({ onNavigateTab }) => {
   const { activeSimulation, runGeneration } = useSimulation();
@@ -39,15 +41,15 @@ export const GenerationDashboardPage = ({ onNavigateTab }) => {
     : '--';
 
   return (
-    <div className="space-y-6 animate-fade-in text-slate-100">
+    <PageTransition className="space-y-6 text-[var(--foreground)]">
       {/* Top Header Card */}
-      <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <Cpu className="w-5 h-5 text-cyan-400" />
-            <h2 className="text-base font-extrabold text-white">Timetable Generation & Scheduling Engine</h2>
+            <h2 className="text-base font-extrabold text-[var(--foreground)]">Timetable Generation & Scheduling Engine</h2>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
             Automated timetable synthesis, candidate operation generation, and conflict resolution validator
           </p>
         </div>
@@ -55,7 +57,7 @@ export const GenerationDashboardPage = ({ onNavigateTab }) => {
         <div className="flex items-center gap-2">
           <button
             onClick={() => onNavigateTab && onNavigateTab('GENERATION_PREVIEW')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition-colors cursor-pointer border border-slate-700"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--secondary-foreground)] font-semibold text-xs transition-colors cursor-pointer border border-[var(--border-strong)]"
           >
             <Layers className="w-3.5 h-3.5 text-blue-400" />
             <span>Dry-Run Preview</span>
@@ -64,7 +66,15 @@ export const GenerationDashboardPage = ({ onNavigateTab }) => {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      {isRunning ? (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <SkeletonStat key={i} />
+          ))}
+        </div>
+      ) : (
+      <Stagger stagger={0.03} className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <StaggerItem>
         <MetricCard
           title="Generated Trains"
           value={generatedDisplay}
@@ -72,6 +82,8 @@ export const GenerationDashboardPage = ({ onNavigateTab }) => {
           icon={<Cpu className="w-4 h-4" />}
           accentColor="emerald"
         />
+        </StaggerItem>
+        <StaggerItem>
         <MetricCard
           title="Horizon Window"
           value={`${horizonDays} Days`}
@@ -79,6 +91,8 @@ export const GenerationDashboardPage = ({ onNavigateTab }) => {
           icon={<Clock className="w-4 h-4" />}
           accentColor="blue"
         />
+        </StaggerItem>
+        <StaggerItem>
         <MetricCard
           title="Conflicts Auto-Resolved"
           value={conflictsDisplay}
@@ -86,6 +100,8 @@ export const GenerationDashboardPage = ({ onNavigateTab }) => {
           icon={<CheckCircle2 className="w-4 h-4" />}
           accentColor="purple"
         />
+        </StaggerItem>
+        <StaggerItem>
         <MetricCard
           title="Generator Mode"
           value={mode}
@@ -93,24 +109,26 @@ export const GenerationDashboardPage = ({ onNavigateTab }) => {
           icon={<Sparkles className="w-4 h-4" />}
           accentColor="cyan"
         />
-      </div>
+        </StaggerItem>
+      </Stagger>
+      )}
 
       {/* Main Generator Run Form */}
-      <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-6 shadow-xl space-y-5">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-          <h3 className="text-sm font-bold text-white">Configure & Execute Generation Run</h3>
-          <span className="text-xs text-slate-400 font-mono">Simulation ID: {activeSimulation.id}</span>
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 shadow-[var(--shadow-lg)] space-y-5">
+        <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
+          <h3 className="text-sm font-bold text-[var(--foreground)]">Configure & Execute Generation Run</h3>
+          <span className="text-xs text-[var(--muted-foreground)] font-mono">Simulation ID: {activeSimulation.id}</span>
         </div>
 
         <form onSubmit={handleRunGeneration} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1">
               Generation Horizon (Days)
             </label>
             <select
               value={horizonDays}
               onChange={(e) => setHorizonDays(Number(e.target.value))}
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
+              className="w-full bg-[var(--card)] border border-[var(--border-strong)] rounded-xl px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-blue-500"
             >
               <option value="1">1 Day (Immediate)</option>
               <option value="7">7 Days (Weekly Horizon)</option>
@@ -120,13 +138,13 @@ export const GenerationDashboardPage = ({ onNavigateTab }) => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1">
               Generation Mode
             </label>
             <select
               value={mode}
               onChange={(e) => setMode(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
+              className="w-full bg-[var(--card)] border border-[var(--border-strong)] rounded-xl px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-blue-500"
             >
               <option value="ON">ON (Auto-Resolve & Commit)</option>
               <option value="DRY_RUN">DRY_RUN (Simulate only, no DB commit)</option>
@@ -135,14 +153,14 @@ export const GenerationDashboardPage = ({ onNavigateTab }) => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1">
               PRNG Seed
             </label>
             <input
               type="number"
               value={seed}
               onChange={(e) => setSeed(Number(e.target.value))}
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 font-mono"
+              className="w-full bg-[var(--card)] border border-[var(--border-strong)] rounded-xl px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-blue-500 font-mono"
             />
           </div>
 
@@ -159,6 +177,7 @@ export const GenerationDashboardPage = ({ onNavigateTab }) => {
         </form>
 
         {/* Generation Result Banner */}
+        <Presence>
         {generationResult && (
           <div className="p-4 bg-emerald-950/40 border border-emerald-800/60 rounded-xl space-y-2 text-xs animate-fade-in font-mono">
             <div className="flex items-center justify-between text-emerald-400 font-bold">
@@ -166,18 +185,19 @@ export const GenerationDashboardPage = ({ onNavigateTab }) => {
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Generation Run {generationResult.id} Completed</span>
               </span>
-              <span>{generationResult.durationMs || 1200}ms</span>
+              <span><AnimatedNumber value={generationResult.durationMs || 1200} />ms</span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-slate-300 text-[11px] pt-1">
-              <div>Total Candidates: <strong className="text-white">{generationResult.totalCandidates || 84}</strong></div>
-              <div>Generated: <strong className="text-emerald-400">{generationResult.generatedOperations || 78}</strong></div>
-              <div>Rejected: <strong className="text-rose-400">{generationResult.rejectedOperations || 6}</strong></div>
-              <div>Conflicts Resolved: <strong className="text-purple-400">{generationResult.conflictsResolved || 14}</strong></div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[var(--muted-foreground)] text-[11px] pt-1">
+              <div>Total Candidates: <strong className="text-[var(--foreground)]"><AnimatedNumber value={generationResult.totalCandidates || 84} /></strong></div>
+              <div>Generated: <strong className="text-emerald-400"><AnimatedNumber value={generationResult.generatedOperations || 78} /></strong></div>
+              <div>Rejected: <strong className="text-rose-400"><AnimatedNumber value={generationResult.rejectedOperations || 6} /></strong></div>
+              <div>Conflicts Resolved: <strong className="text-purple-400"><AnimatedNumber value={generationResult.conflictsResolved || 14} /></strong></div>
             </div>
           </div>
         )}
+        </Presence>
       </div>
-    </div>
+    </PageTransition>
   );
 };
 

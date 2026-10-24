@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useSimulation } from "../../context/useSimulation.js";
 import { DelayBadge, PriorityBadge } from '../../components/common/StatusBadges.jsx';
 import { TrendingDown, Clock, Play, Activity } from "lucide-react";
+import { PageTransition, Stagger, StaggerItem, MotionCard, AnimatedNumber } from '../../components/ui/Motion.jsx';
+import { EmptyState } from '../../components/ui/SkeletonLoader.jsx';
 
 export const DelayOperationsPage = ({ onNavigateTab, onSelectTrain }) => {
   const { activeTrains, injectDelay, setSelectedTrain } = useSimulation();
@@ -31,43 +33,43 @@ export const DelayOperationsPage = ({ onNavigateTab, onSelectTrain }) => {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in text-slate-100">
+    <PageTransition className="space-y-6 text-[var(--foreground)]">
       {/* Header */}
-      <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <TrendingDown className="w-5 h-5 text-rose-400" />
-            <h2 className="text-base font-extrabold text-white">Delay Operations & Disruption Injection Studio</h2>
+            <h2 className="text-base font-extrabold text-[var(--foreground)]">Delay Operations & Disruption Injection Studio</h2>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
             Real-time delay tracking, cascading propagation analysis, and what-if disruption simulation
           </p>
         </div>
 
         <div className="flex items-center gap-2 font-mono text-xs">
           <span className="px-3 py-1 rounded-xl bg-rose-950/80 text-rose-300 font-bold border border-rose-800">
-            {delayedTrains.length} Delayed Trains
+            <AnimatedNumber value={delayedTrains.length} /> Delayed Trains
           </span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Disruption / Delay Injection Studio (5 cols) */}
-        <div className="lg:col-span-5 bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl space-y-4">
-          <div className="flex items-center gap-2 pb-2 border-b border-slate-800">
+        <div className="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] space-y-4">
+          <div className="flex items-center gap-2 pb-2 border-b border-[var(--border)]">
             <Clock className="w-4 h-4 text-amber-400" />
-            <h3 className="text-sm font-bold text-white">Simulate Disruption (Delay Injection)</h3>
+            <h3 className="text-sm font-bold text-[var(--foreground)]">Simulate Disruption (Delay Injection)</h3>
           </div>
 
           <form onSubmit={handleInjectDelay} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1.5">
                 Target Train Operation
               </label>
               <select
                 value={selectedTrainOpId}
                 onChange={(e) => setSelectedTrainOpId(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
+                className="w-full bg-[var(--card)] border border-[var(--border-strong)] rounded-xl px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-blue-500"
               >
                 {activeTrains.map((t) => (
                   <option key={t.trainOperationId} value={t.trainOperationId}>
@@ -78,7 +80,7 @@ export const DelayOperationsPage = ({ onNavigateTab, onSelectTrain }) => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1.5">
                 Delay Duration (Minutes): <span className="font-mono text-amber-400 font-bold">+{delayDuration}m</span>
               </label>
               <input
@@ -90,7 +92,7 @@ export const DelayOperationsPage = ({ onNavigateTab, onSelectTrain }) => {
                 onChange={(e) => setDelayDuration(Number(e.target.value))}
                 className="w-full accent-blue-500 cursor-pointer"
               />
-              <div className="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+              <div className="flex justify-between text-[10px] font-mono text-[var(--muted-foreground)] mt-1">
                 <span>+2m (Minor)</span>
                 <span>+30m</span>
                 <span>+60m (Severe)</span>
@@ -98,13 +100,13 @@ export const DelayOperationsPage = ({ onNavigateTab, onSelectTrain }) => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--muted-foreground)] mb-1.5">
                 Root Disruption Cause
               </label>
               <select
                 value={delayCause}
                 onChange={(e) => setDelayCause(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
+                className="w-full bg-[var(--card)] border border-[var(--border-strong)] rounded-xl px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-blue-500"
               >
                 <option value="SIGNAL_FAILURE">Signal Interlocking Glitch</option>
                 <option value="TRACK_MAINTENANCE">Emergency Track Caution Order</option>
@@ -126,54 +128,56 @@ export const DelayOperationsPage = ({ onNavigateTab, onSelectTrain }) => {
         </div>
 
         {/* Right Column: Delayed Trains Active Roster (7 cols) */}
-        <div className="lg:col-span-7 bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+        <div className="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
             <div className="flex items-center gap-2">
               <Activity className="w-4 h-4 text-rose-400" />
-              <h3 className="text-sm font-bold text-white">Active Delayed Trains Roster</h3>
+              <h3 className="text-sm font-bold text-[var(--foreground)]">Active Delayed Trains Roster</h3>
             </div>
-            <span className="text-xs font-mono text-slate-400">
-              {delayedTrains.length} Disrupted Runs
+            <span className="text-xs font-mono text-[var(--muted-foreground)]">
+              <AnimatedNumber value={delayedTrains.length} /> Disrupted Runs
             </span>
           </div>
 
-          <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
-            {delayedTrains.length === 0 ? (
-              <div className="p-8 text-center bg-slate-900/60 rounded-xl border border-slate-800">
-                <p className="text-xs font-semibold text-emerald-400">All active trains are currently within schedule</p>
-                <p className="text-[11px] text-slate-500 mt-0.5">Use the disruption studio on the left to test delay propagation.</p>
-              </div>
-            ) : (
-              delayedTrains.map((train) => (
-                <div
-                  key={train.trainOperationId}
-                  onClick={() => handleTrainClick(train)}
-                  className="p-3 bg-slate-900/90 border border-slate-800 rounded-xl flex items-center justify-between gap-3 hover:border-slate-700 hover:bg-slate-850 transition-colors cursor-pointer"
-                >
+          {delayedTrains.length === 0 ? (
+            <EmptyState
+              icon={<Activity className="w-8 h-8" />}
+              title="All trains on schedule"
+              description="All active trains are currently within schedule. Use the disruption studio on the left to test delay propagation."
+            />
+          ) : (
+          <Stagger stagger={0.03} className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
+            {delayedTrains.map((train) => (
+              <StaggerItem key={train.trainOperationId}>
+              <MotionCard
+                onClick={() => handleTrainClick(train)}
+                className="p-3 bg-[var(--surface-sunken)] border border-[var(--border)] rounded-xl flex items-center justify-between gap-3 hover:border-[var(--border-strong)] hover:bg-[var(--surface-raised)] transition-colors cursor-pointer"
+              >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-blue-400 font-mono text-xs font-bold shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[var(--secondary)] flex items-center justify-center text-blue-400 font-mono text-xs font-bold shrink-0">
                       {train.trainNumber.slice(0, 2)}
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-xs font-bold text-white">{train.trainNumber}</span>
+                        <span className="font-mono text-xs font-bold text-[var(--foreground)]">{train.trainNumber}</span>
                         <PriorityBadge priority={train.currentPriority} />
                       </div>
-                      <p className="text-[11px] text-slate-400 truncate max-w-xs">{train.trainName}</p>
+                      <p className="text-[11px] text-[var(--muted-foreground)] truncate max-w-xs">{train.trainName}</p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0 text-right">
-                    <span className="text-[10px] font-mono text-slate-400">{train.currentStationCode}</span>
+                    <span className="text-[10px] font-mono text-[var(--muted-foreground)]">{train.currentStationCode}</span>
                     <DelayBadge minutes={train.delayMinutes} />
                   </div>
-                </div>
-              ))
-            )}
-          </div>
+                </MotionCard>
+              </StaggerItem>
+            ))}
+          </Stagger>
+          )}
         </div>
       </div>
-    </div>
+    </PageTransition>
   );
 };
 

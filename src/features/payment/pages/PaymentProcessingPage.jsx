@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useBooking } from "../../../context/useBooking.js";
+import { bookingService } from '../../../services/api/booking.service.js';
 import { usePaymentStatus } from '../hooks/usePaymentStatus.js';
 import { PaymentStatusView } from '../components/PaymentStatusView.jsx';
 import { PaymentErrorView } from '../components/PaymentErrorView.jsx';
 import { CollapsibleReceipt } from '../components/CollapsibleReceipt.jsx';
 import { Button } from '../../../components/ui/Button.jsx';
 import { CheckCircle2, Ticket } from 'lucide-react';
+import confetti from 'canvas-confetti';
 import { PaymentStatus } from '../types/payment.types.js';
 import { formatMoney } from '../utils/moneyFormatter.js';
 import { BOOKING_STEPS } from '../../../constants/index.js';
@@ -19,7 +21,7 @@ export function PaymentProcessingPage() {
 
   const session = location.state?.session;
   const verificationPayload = location.state?.verificationPayload;
-  const bookingDetails = location.state?.bookingDetails;
+  const bookingDetails = location.state?.bookingDetails || session?.bookingDetails;
 
   const [isSuccessAcknowledged, setIsSuccessAcknowledged] = useState(false);
 
@@ -33,13 +35,39 @@ export function PaymentProcessingPage() {
   } = usePaymentStatus(transactionId, {
     autoStart: true,
     verificationPayload,
-    onSuccess: (confirmedPayment) => {
+    onSuccess: async (confirmedPayment) => {
+      const targetPnr = confirmedPayment?.pnr || bookingDetails?.pnr;
+      const seatList = bookingDetails?.allocatedSeats?.map((s) => {
+        if (typeof s === 'string') return s;
+        const num = s.seatNumber ?? s.berthNumber;
+        return `${s.coach || 'B2'}-${num}${s.berthType ? ` (${s.berthType})` : ''}`;
+      }) || null;
+
+      let confirmedBackendBooking = null;
+      if (targetPnr) {
+        try {
+          const cnfRes = await bookingService.confirmBooking(targetPnr, {
+            holdReference: bookingDetails?.holdReference,
+            allocatedSeats: seatList,
+            status: 'CONFIRMED'
+          });
+          confirmedBackendBooking = cnfRes?.data || cnfRes;
+        } catch (cnfErr) {
+          console.warn('Booking confirm API call notice:', cnfErr);
+        }
+      }
+
       // Sync into BookingContext
-      if (bookingDetails) {
+      if (confirmedBackendBooking && confirmedBackendBooking.pnr) {
+        setLastConfirmedBooking({
+          ...confirmedBackendBooking,
+          payment: confirmedPayment
+        });
+      } else if (bookingDetails) {
         const enrichedBooking = {
           ...bookingDetails,
           id: confirmedPayment.bookingId || bookingDetails.bookingId,
-          pnr: confirmedPayment.pnr || bookingDetails.pnr,
+          pnr: targetPnr,
           payment: confirmedPayment,
           status: 'CONFIRMED'
         };
@@ -47,6 +75,15 @@ export function PaymentProcessingPage() {
       }
       setCurrentStep(BOOKING_STEPS.CONFIRMED);
       setIsSuccessAcknowledged(true);
+      try {
+        confetti({
+          particleCount: 110,
+          spread: 75,
+          origin: { y: 0.55 }
+        });
+      } catch {
+        // fallback
+      }
     }
   });
 
@@ -67,13 +104,13 @@ export function PaymentProcessingPage() {
 
           <div className="space-y-1.5">
             <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 uppercase tracking-wider inline-block">
-              Payment Confirmed & Verified
+              Payment Confirmed &amp; Verified
             </span>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-slate-900 dark:text-white tracking-tight">
               Booking Successfully Confirmed!
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-              Your PRS ticket has been issued and confirmation sent via email & SMS.
+              Your PRS ticket has been issued and confirmation sent via email &amp; SMS.
             </p>
           </div>
 
@@ -101,7 +138,7 @@ export function PaymentProcessingPage() {
               onClick={() => navigate('/confirmation')}
               className="w-full sm:w-auto flex items-center justify-center gap-2 font-extrabold"
             >
-              <Ticket className="w-4 h-4" /> View Ticket & PNR Status
+              <Ticket className="w-4 h-4" /> View Ticket &amp; PNR Status
             </Button>
             <Button
               variant="outline"

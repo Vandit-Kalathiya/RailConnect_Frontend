@@ -15,18 +15,6 @@ export const TrainManagement = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
-  const [formData, setFormData] = useState({
-    trainNumber: '',
-    trainName: '',
-    type: 'VANDE_BHARAT',
-    fromCode: 'ADI',
-    toCode: 'MMCT',
-    departureTime: '08:00',
-    arrivalTime: '14:30',
-    duration: '6h 30m',
-    runningDays: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
-  });
-
   useEffect(() => {
     adminService.getTrains().then((res) => {
       setTrains(Array.isArray(res) ? res : res?.data || []);
@@ -53,49 +41,9 @@ export const TrainManagement = () => {
     return true;
   });
 
-  const handleCreateTrain = async (e) => {
-    e.preventDefault();
-    if (!formData.trainNumber || !formData.trainName) {
-      showToast('error', 'Validation Error', 'Please provide train number and name.');
-      return;
-    }
-
-    const fromStn = stations.find((s) => s.code === formData.fromCode) || {
-      code: formData.fromCode,
-      name: `${formData.fromCode} Junction`,
-      city: formData.fromCode
-    };
-    const toStn = stations.find((s) => s.code === formData.toCode) || {
-      code: formData.toCode,
-      name: `${formData.toCode} Central`,
-      city: formData.toCode
-    };
-
-    try {
-      const res = await adminService.createTrain({
-        trainNumber: formData.trainNumber,
-        trainName: formData.trainName,
-        type: formData.type,
-        fromStation: fromStn,
-        toStation: toStn,
-        departureTime: formData.departureTime,
-        arrivalTime: formData.arrivalTime,
-        duration: formData.duration,
-        runningDays: formData.runningDays,
-        pantryAvailable: true,
-        stops: [
-          { stationCode: fromStn.code, stationName: fromStn.name, day: 1, arrivalTime: formData.departureTime, departureTime: formData.departureTime, haltMinutes: 0, distanceKm: 0, platform: '1' },
-          { stationCode: toStn.code, stationName: toStn.name, day: 1, arrivalTime: formData.arrivalTime, departureTime: formData.arrivalTime, haltMinutes: 0, distanceKm: 500, platform: '2' }
-        ]
-      });
-
-      const newTrain = res?.data || res;
-      setTrains((prev) => [newTrain, ...prev]);
-      showToast('success', 'Train Created', `${formData.trainName} (${formData.trainNumber}) added to catalog.`);
-      setIsAddModalOpen(false);
-    } catch (err) {
-      showToast('error', 'Creation Failed', err?.message || 'Could not register train rake.');
-    }
+  const handleTrainCreated = (newTrain) => {
+    setTrains((prev) => [newTrain, ...prev]);
+    showToast('success', 'Train Created', `${newTrain.trainName || newTrain.trainNumber} registered in catalog.`);
   };
 
   const handleToggleStatus = (train) => {
@@ -168,9 +116,7 @@ export const TrainManagement = () => {
       <AddTrainModal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
-        formData={formData}
-        setFormData={setFormData}
-        onSubmit={handleCreateTrain}
+        onTrainCreated={handleTrainCreated}
         stations={stations}
       />
     </div>

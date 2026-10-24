@@ -2,6 +2,8 @@
 import { useSimulation } from "../../context/useSimulation.js";
 import { SeverityBadge } from '../../components/common/StatusBadges.jsx';
 import { Sparkles, ShieldAlert, CheckCircle2, XCircle, Brain, Clock, History, ArrowRight, ShieldCheck } from "lucide-react";
+import { PageTransition, Stagger, StaggerItem, MotionCard, AnimatedNumber, motion } from '../../components/ui/Motion.jsx';
+import { EmptyState } from '../../components/ui/SkeletonLoader.jsx';
 
 export const AIControlCenterPage = ({ onNavigateTab }) => {
   const {
@@ -13,15 +15,15 @@ export const AIControlCenterPage = ({ onNavigateTab }) => {
   } = useSimulation();
 
   return (
-    <div className="space-y-6 animate-fade-in text-slate-100">
+    <PageTransition className="space-y-6 text-[var(--foreground)]">
       {/* Top Header Card */}
-      <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-sky-400" />
-            <h2 className="text-base font-extrabold text-white">AI Operations Center & Recommendation Queue</h2>
+            <h2 className="text-base font-extrabold text-[var(--foreground)]">AI Operations Center & Recommendation Queue</h2>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
             Real-time LLM-assisted dispatch suggestions, Qdrant RAG precedent retrieval, and safe autonomy guardrails
           </p>
         </div>
@@ -33,7 +35,7 @@ export const AIControlCenterPage = ({ onNavigateTab }) => {
             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl font-bold text-xs transition-all cursor-pointer shadow-md ${
               aiSafeMode
                 ? 'bg-amber-600 hover:bg-amber-500 text-slate-950 ring-4 ring-amber-500/30'
-                : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'
+                : 'bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--muted-foreground)] border border-[var(--border-strong)]'
             }`}
           >
             {aiSafeMode ? (
@@ -53,15 +55,21 @@ export const AIControlCenterPage = ({ onNavigateTab }) => {
 
       {/* Prominent Safe Mode Alert Banner if active */}
       {aiSafeMode && (
-        <div className="p-4 bg-amber-950/60 border-2 border-amber-500/80 rounded-2xl text-xs space-y-1 animate-pulse">
+        <motion.div
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24 }}
+          role="status"
+          className="p-4 bg-amber-950/60 border-2 border-amber-500/80 rounded-2xl text-xs space-y-1"
+        >
           <div className="flex items-center gap-2 font-bold text-amber-300">
             <ShieldAlert className="w-5 h-5 text-amber-400" />
             <span className="text-sm">AI SAFE MODE ACTIVE — AUTONOMOUS DISPATCH FROZEN</span>
           </div>
-          <p className="text-slate-200 pl-7">
+          <p className="text-[var(--foreground)] pl-7">
             All AI-proposed speed regulations, loop line holds, and platform reassignment actions require explicit human operator confirmation before execution.
           </p>
-        </div>
+        </motion.div>
       )}
 
       {/* AI Recommendation Queue */}
@@ -69,7 +77,7 @@ export const AIControlCenterPage = ({ onNavigateTab }) => {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Brain className="w-4 h-4 text-blue-400" />
-            <h3 className="text-sm font-bold text-white">Active Recommendations ({aiRecommendations.length})</h3>
+            <h3 className="text-sm font-bold text-[var(--foreground)]">Active Recommendations (<AnimatedNumber value={aiRecommendations.length} />)</h3>
           </div>
           <button
             onClick={() => onNavigateTab && onNavigateTab('AI_DECISIONS')}
@@ -81,30 +89,28 @@ export const AIControlCenterPage = ({ onNavigateTab }) => {
         </div>
 
         {aiRecommendations.length === 0 ? (
-          <div className="bg-[#0F172A] border border-slate-800 rounded-2xl p-12 text-center space-y-2">
-            <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto" />
-            <h4 className="text-sm font-bold text-white">AI Recommendation Queue is Clear</h4>
-            <p className="text-xs text-slate-400 max-w-md mx-auto">
-              No active AI intervention recommendations pending. Autonomous dispatcher will propose regulation plans if network contentions occur.
-            </p>
-          </div>
+          <EmptyState
+            icon={<CheckCircle2 className="w-8 h-8" />}
+            title="AI Recommendation Queue is Clear"
+            description="No active AI intervention recommendations pending. Autonomous dispatcher will propose regulation plans if network contentions occur."
+          />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Stagger stagger={0.03} className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {aiRecommendations.map((rec) => (
-              <div
-                key={rec.id}
-                className={`p-5 rounded-2xl border transition-all space-y-4 shadow-xl ${
+              <StaggerItem key={rec.id}>
+              <MotionCard
+                className={`p-5 rounded-2xl border transition-all space-y-4 shadow-[var(--shadow-lg)] h-full ${
                   rec.status === 'APPROVED'
                     ? 'bg-emerald-950/30 border-emerald-800/80'
                     : rec.status === 'REJECTED'
-                    ? 'bg-slate-900/40 border-slate-800 opacity-60'
-                    : 'bg-[#0F172A] border-slate-800 hover:border-slate-700'
+                    ? 'bg-[var(--card)] border-[var(--border)] opacity-60'
+                    : 'bg-[var(--card)] border-[var(--border)] hover:border-[var(--border-strong)]'
                 }`}
               >
                 {/* Header */}
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-white">{rec.id}</span>
+                    <span className="font-mono text-xs font-bold text-[var(--foreground)]">{rec.id}</span>
                     <SeverityBadge severity={rec.severity} />
                     <span className="px-2 py-0.5 rounded bg-blue-950 text-blue-300 font-mono text-[10px] font-bold border border-blue-800">
                       {Math.round(rec.confidence * 100)}% CONFIDENCE
@@ -120,24 +126,24 @@ export const AIControlCenterPage = ({ onNavigateTab }) => {
 
                 {/* Title & Summary */}
                 <div>
-                  <h4 className="text-sm font-bold text-white">{rec.title}</h4>
-                  <p className="text-xs text-slate-300 mt-1 leading-snug">{rec.summary}</p>
+                  <h4 className="text-sm font-bold text-[var(--foreground)]">{rec.title}</h4>
+                  <p className="text-xs text-[var(--muted-foreground)] mt-1 leading-snug">{rec.summary}</p>
                 </div>
 
                 {/* Impact & Evidence */}
-                <div className="p-3 bg-slate-900/90 rounded-xl border border-slate-800 space-y-2 text-xs">
+                <div className="p-3 bg-[var(--surface-sunken)] rounded-xl border border-[var(--border)] space-y-2 text-xs">
                   <div className="flex items-start gap-2">
                     <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
-                    <span className="text-slate-300">
-                      <strong className="text-white">Expected Impact: </strong>
+                    <span className="text-[var(--muted-foreground)]">
+                      <strong className="text-[var(--foreground)]">Expected Impact: </strong>
                       {rec.expectedImpact}
                     </span>
                   </div>
 
-                  <div className="flex items-start gap-2 pt-1 border-t border-slate-800/80">
+                  <div className="flex items-start gap-2 pt-1 border-t border-[var(--border)]">
                     <History className="w-3.5 h-3.5 text-purple-400 shrink-0 mt-0.5" />
-                    <span className="text-slate-300">
-                      <strong className="text-white">Historical Precedent: </strong>
+                    <span className="text-[var(--muted-foreground)]">
+                      <strong className="text-[var(--foreground)]">Historical Precedent: </strong>
                       {rec.evidence}
                     </span>
                   </div>
@@ -145,10 +151,10 @@ export const AIControlCenterPage = ({ onNavigateTab }) => {
 
                 {/* Action Buttons */}
                 {rec.status === 'PENDING' && (
-                  <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-800">
+                  <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[var(--border)]">
                     <button
                       onClick={() => rejectAIRecommendation(rec.id)}
-                      className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-400 font-semibold text-xs transition-colors cursor-pointer border border-slate-700 flex items-center gap-1.5"
+                      className="px-3.5 py-1.5 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-rose-400 font-semibold text-xs transition-colors cursor-pointer border border-[var(--border-strong)] flex items-center gap-1.5"
                     >
                       <XCircle className="w-3.5 h-3.5" />
                       <span>Reject</span>
@@ -163,12 +169,13 @@ export const AIControlCenterPage = ({ onNavigateTab }) => {
                     </button>
                   </div>
                 )}
-              </div>
+              </MotionCard>
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
         )}
       </div>
-    </div>
+    </PageTransition>
   );
 };
 

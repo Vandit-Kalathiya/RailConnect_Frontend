@@ -9,12 +9,21 @@ import { API_ENDPOINTS } from '../../config/api.endpoints.js';
 export const paymentService = {
   /**
    * 5.1 Initiate Payment Order with Mandatory Idempotency
+   *
+   * The backend creates the real provider order/session and returns the values the browser needs:
+   * `keyId` + `gatewayOrderId` for Razorpay, `paymentSessionId` + `checkoutMode` for Cashfree.
+   * No provider order reference is ever generated client-side.
+   *
    * @param {{
    *   bookingId: string,
    *   pnr: string,
    *   amount: number,
    *   currency?: string,
    *   paymentGateway: 'RAZORPAY' | 'CASHFREE',
+   *   paymentMethod?: 'UPI' | 'CARD' | 'NET_BANKING' | 'WALLET',
+   *   customerName?: string,
+   *   customerEmail?: string,
+   *   customerPhone?: string,
    *   idempotencyKey?: string
    * }} payload
    * @param {string} [idempotencyKey]
@@ -30,6 +39,11 @@ export const paymentService = {
       paymentGateway: payload.paymentGateway || 'RAZORPAY',
       idempotencyKey: finalIdemKey
     };
+
+    if (payload.paymentMethod) body.paymentMethod = payload.paymentMethod;
+    if (payload.customerName) body.customerName = payload.customerName;
+    if (payload.customerEmail) body.customerEmail = payload.customerEmail;
+    if (payload.customerPhone) body.customerPhone = payload.customerPhone;
 
     return executeRequest(() =>
       apiClient.post(API_ENDPOINTS.PAYMENTS.CREATE, body, {

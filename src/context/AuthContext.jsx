@@ -129,6 +129,9 @@ export const AuthProvider = ({ children }) => {
     }
 
     if (isAuthenticated) {
+      // Kick the real-time transport as soon as we know we have credentials. Consumers
+      // (NotificationContext, SimulationContext) register their subscriptions independently
+      // and the client replays them on connect, so ordering here is not significant.
       wsService.connect();
     }
 

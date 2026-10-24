@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from 'react-router-dom';
 import { useBooking } from "../../context/useBooking.js";
 import { useAuth } from "../../context/useAuth.js";
 import { Button } from '../../components/ui/Button.jsx';
@@ -19,9 +20,11 @@ export const PassengerForm = () => {
     updateGroupPreference,
     autofillFromSaved,
     setCurrentStep,
+    changeTrain,
     searchParams
   } = useBooking();
 
+  const navigate = useNavigate();
   const { user } = useAuth();
   const savedPassengers = user?.savedPassengers || [];
   const [validationError, setValidationError] = useState('');
@@ -54,7 +57,6 @@ export const PassengerForm = () => {
   const handleContinue = (e) => {
     e.preventDefault();
     setValidationError('');
-
     // Bounded contract checks: 1 to 6
     if (passengers.length === 0) {
       setValidationError('At least 1 passenger is required to proceed.');
@@ -90,6 +92,19 @@ export const PassengerForm = () => {
     }
 
     setCurrentStep(BOOKING_STEPS.FARE_REVIEW);
+  };
+
+  /**
+   * Leaves this train and returns to the results list to pick another service.
+   *
+   * `changeTrain` clears the train-specific state (and the countdown that belonged to it) while
+   * keeping the search and the entered passengers, then the router returns to the results page.
+   * Navigating here is essential: setting the step alone is invisible on this screen, because
+   * `BOOKING_STEPS.SEARCH` is rendered by the same Passenger Details branch.
+   */
+  const handleChangeTrain = () => {
+    changeTrain();
+    navigate('/search');
   };
 
   return (
@@ -413,7 +428,7 @@ export const PassengerForm = () => {
           type="button"
           variant="ghost"
           size="md"
-          onClick={() => setCurrentStep(BOOKING_STEPS.SEARCH)}
+          onClick={handleChangeTrain}
           leftIcon={<ArrowLeft className="w-4 h-4" />}
         >
           Change Train

@@ -237,7 +237,8 @@ const MfaSetupContent = ({ onClose }) => {
             {error && <AuthAlert type="error" message={error} onClose={() => setError(null)} />}
 
             {/* QR Code & Secret Box */}
-            <div className="p-4 bg-slate-900/90 rounded-2xl border border-slate-800 flex flex-col sm:flex-row items-center gap-4">
+            <div className="p-4 bg-[var(--surface-sunken)] rounded-2xl border border-[var(--border)] flex flex-col sm:flex-row items-center gap-4">
+              {/* The QR must stay on a white plate to remain scannable. */}
               <div className="bg-white p-2 rounded-xl shrink-0 shadow-md">
                 {setupData?.qrCode ? (
                   <img

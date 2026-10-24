@@ -37,25 +37,31 @@ export const TrainTable = ({ trains, onToggleStatus }) => {
                   </td>
                   <td className="py-3.5 px-4">
                     <span className="font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/70 px-2 py-0.5 rounded-full text-[10px]">
-                      {train.type?.replace('_', ' ')}
+                      {(train.trainType || train.type || 'EXPRESS')?.replace(/_/g, ' ')}
                     </span>
                   </td>
                   <td className="py-3.5 px-4 text-slate-700 dark:text-slate-300">
-                    {train.fromStation?.city} ({train.fromStation?.code}) → {train.toStation?.city} ({train.toStation?.code})
+                    {train.fromStation?.city || train.sourceStationCode || 'ADI'} ({train.fromStation?.code || train.sourceStationCode || 'ADI'}) → {train.toStation?.city || train.destinationStationCode || 'MMCT'} ({train.toStation?.code || train.destinationStationCode || 'MMCT'})
                   </td>
                   <td className="py-3.5 px-4 font-mono font-bold text-slate-800 dark:text-slate-200">
-                    {train.departureTime} - {train.arrivalTime} ({train.duration})
+                    {train.departureTime || '06:00'} - {train.arrivalTime || '12:00'} {train.duration ? `(${train.duration})` : ''}
                   </td>
                   <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400">
-                    {train.runningDays ? train.runningDays.join(', ') : 'Daily'}
+                    {Array.isArray(train.runningDays) ? train.runningDays.join(', ') : (train.runsOnDays || 'Daily')}
                   </td>
                   <td className="py-3.5 px-4">
                     <div className="flex gap-1 flex-wrap">
-                      {train.classes?.map((c) => (
-                        <span key={c.travelClass} className="font-mono text-[10px] bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-700 dark:text-slate-300 font-bold border border-slate-200 dark:border-slate-700">
-                          {c.travelClass}
+                      {train.classes ? (
+                        train.classes.map((c) => (
+                          <span key={c.travelClass} className="font-mono text-[10px] bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-700 dark:text-slate-300 font-bold border border-slate-200 dark:border-slate-700">
+                            {c.travelClass}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-[11px] text-slate-500 font-mono">
+                          {train.totalCoaches ? `${train.totalCoaches} Coaches` : 'Standard Rake'}
                         </span>
-                      ))}
+                      )}
                     </div>
                   </td>
                   <td className="py-3.5 px-4 text-right">

@@ -72,6 +72,14 @@ export const AdminSidebar = () => {
       {/* Footer Back to Customer */}
       <div className="pt-4 border-t border-slate-800 space-y-2">
         <button
+          onClick={() => setCurrentView('OPERATIONS')}
+          className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/30 text-xs font-semibold transition-colors cursor-pointer"
+        >
+          <Activity className="w-4 h-4" />
+          <span>Operations Mission Control</span>
+        </button>
+
+        <button
           onClick={() => setCurrentView('HOME')}
           className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
         >

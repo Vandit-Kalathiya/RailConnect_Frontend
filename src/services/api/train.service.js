@@ -13,9 +13,11 @@ export const trainService = {
    */
   async searchTrains(params = {}) {
     const today = new Date().toISOString().split('T')[0];
+    const originRaw = params.origin || params.fromCode || params.fromStation?.code || params.fromStation?.city || 'ADI';
+    const destRaw = params.destination || params.toCode || params.toStation?.code || params.toStation?.city || 'MMCT';
     const queryParams = {
-      origin: params.origin || params.fromCode || params.fromStation?.code || 'ADI',
-      destination: params.destination || params.toCode || params.toStation?.code || 'MMCT',
+      origin: String(originRaw).trim(),
+      destination: String(destRaw).trim(),
       travelDate: params.travelDate || params.journeyDate || today
     };
 

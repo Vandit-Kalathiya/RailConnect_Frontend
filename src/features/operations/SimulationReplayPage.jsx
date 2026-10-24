@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useSimulation } from "../../context/useSimulation.js";
 import { LinearRailwayVisualizer } from '../../components/visualizers/LinearRailwayVisualizer.jsx';
 import { RotateCcw, Play, Pause, Rewind, FastForward } from "lucide-react";
+import { motion, PageTransition } from '../../components/ui/Motion.jsx';
 
 export const SimulationReplayPage = () => {
   useSimulation();
@@ -18,15 +19,15 @@ export const SimulationReplayPage = () => {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in text-slate-100">
+    <PageTransition className="space-y-6 text-[var(--foreground)]">
       {/* Header */}
-      <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <RotateCcw className="w-5 h-5 text-blue-400" />
-            <h2 className="text-base font-extrabold text-white">Simulation Replay Studio & Post-Event Inspection</h2>
+            <h2 className="text-base font-extrabold text-[var(--foreground)]">Simulation Replay Studio & Post-Event Inspection</h2>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
             Scrub backward and forward across historical operational simulation timeline ticks
           </p>
         </div>
@@ -42,13 +43,13 @@ export const SimulationReplayPage = () => {
       <LinearRailwayVisualizer />
 
       {/* Replay Scrubber Controls */}
-      <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-6 shadow-xl space-y-5">
-        <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 shadow-[var(--shadow-lg)] space-y-5">
+        <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+          <span className="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">
             Historical Time Scrubber (00:00 → 04:00 Horizon)
           </span>
           <span className="text-xs font-mono text-blue-400 font-bold">
-            T + {replayTimeOffset} min
+            T + <motion.span key={replayTimeOffset} initial={{ y: 4, opacity: 0.5 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.18 }}>{replayTimeOffset}</motion.span> min
           </span>
         </div>
 
@@ -60,9 +61,9 @@ export const SimulationReplayPage = () => {
             max="240"
             value={replayTimeOffset}
             onChange={(e) => setReplayTimeOffset(Number(e.target.value))}
-            className="w-full accent-blue-500 cursor-pointer h-2 bg-slate-800 rounded-lg"
+            className="w-full accent-blue-500 cursor-pointer h-2 bg-[var(--secondary)] rounded-lg"
           />
-          <div className="flex justify-between text-[10px] font-mono text-slate-500">
+          <div className="flex justify-between text-[10px] font-mono text-[var(--muted-foreground)]">
             <span>16:00 (Start)</span>
             <span>17:00</span>
             <span>18:00 (Surat Influx)</span>
@@ -75,7 +76,7 @@ export const SimulationReplayPage = () => {
         <div className="flex items-center justify-center gap-3 pt-2">
           <button
             onClick={() => setReplayTimeOffset(Math.max(0, replayTimeOffset - 10))}
-            className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer border border-slate-800"
+            className="p-2.5 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer border border-[var(--border)]"
             title="Step Back 10 min"
           >
             <Rewind className="w-4 h-4" />
@@ -91,14 +92,14 @@ export const SimulationReplayPage = () => {
 
           <button
             onClick={() => setReplayTimeOffset(Math.min(240, replayTimeOffset + 10))}
-            className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer border border-slate-800"
+            className="p-2.5 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer border border-[var(--border)]"
             title="Step Forward 10 min"
           >
             <FastForward className="w-4 h-4" />
           </button>
         </div>
       </div>
-    </div>
+    </PageTransition>
   );
 };
 

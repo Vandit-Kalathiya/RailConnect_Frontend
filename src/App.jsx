@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { ErrorBoundary } from './components/ui/ErrorBoundary.jsx';
 import { RouteAnnouncer } from './components/navigation/RouteAnnouncer.jsx';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom';
+import { MotionConfig, motion } from 'framer-motion';
 
 // Providers
 import { AuthProvider } from "./context/AuthContext.jsx";
@@ -20,6 +21,8 @@ import { ToastContainer } from './components/ui/ToastContainer.jsx';
 import { Footer } from './components/layout/Footer.jsx';
 import { SessionExpiredModal } from './features/auth/components/SessionExpiredModal.jsx';
 import { ProtectedRoute } from './features/auth/components/ProtectedRoute.jsx';
+import { RouteFallback } from './components/ui/RouteFallback.jsx';
+import { EASE_OUT, DUR } from './lib/motion.js';
 
 // Passenger Portal Pages
 const HomePage = lazy(() => import('./features/home/HomePage.jsx').then(module => ({ default: module.HomePage })));
@@ -37,6 +40,7 @@ const PaymentProcessingPage = lazy(() => import('./features/payment/pages/Paymen
 
 // Operations & Mission Control
 const OperationsDashboardPage = lazy(() => import('./features/operations/OperationsDashboardPage.jsx').then(module => ({ default: module.OperationsDashboardPage })));
+const AdminDashboardPage = lazy(() => import('./features/admin/AdminDashboardPage.jsx').then(module => ({ default: module.AdminDashboardPage })));
 
 // Auth Pages
 const LoginPage = lazy(() => import('./features/auth/pages/LoginPage.jsx').then(module => ({ default: module.LoginPage })));
@@ -48,6 +52,39 @@ const MfaChallengePage = lazy(() => import('./features/auth/pages/MfaChallengePa
 const ActiveSessionsPage = lazy(() => import('./features/auth/pages/ActiveSessionsPage.jsx').then(module => ({ default: module.ActiveSessionsPage })));
 
 /**
+ * Route-change transition.
+ *
+ * Animates each page IN as it mounts. Deliberately does NOT animate the outgoing
+ * page out, and so uses no `AnimatePresence`.
+ *
+ * WHY: an exit animation requires the outgoing subtree to keep rendering after
+ * the router has already advanced. `<Outlet />` cannot do that — it re-resolves
+ * against the live route context, so during the exit the old child would render
+ * the *new* page (or nothing), and `mode="wait"` would hold the incoming page
+ * back until that finished. That produced a navbar with a blank content area.
+ *
+ * Keying on the pathname still gives a fresh mount per route, so the entrance
+ * animation plays on every navigation. Dropping only the exit keeps the
+ * transition feeling responsive — and a route change is already a paint, so an
+ * exit adds latency rather than polish.
+ */
+const AnimatedOutlet = () => {
+  const location = useLocation();
+
+  return (
+    <motion.div
+      key={location.pathname}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: DUR.base, ease: EASE_OUT }}
+      className="flex-1 min-h-0 flex flex-col"
+    >
+      <Outlet />
+    </motion.div>
+  );
+};
+
+/**
  * Passenger Layout Shell
  * Includes top Navbar, main dynamic outlet, footer, floating AI button, and mobile bottom navigation.
  */
@@ -56,9 +93,13 @@ const PassengerLayout = () => {
   const { isSessionExpiredModalOpen, setIsSessionExpiredModalOpen } = useAuth();
 
   const isAICopilotView = location.pathname === '/ai-support';
+  const isBookingOrPaymentFlow =
+    location.pathname.startsWith('/booking') ||
+    location.pathname.startsWith('/checkout') ||
+    location.pathname.startsWith('/payments');
 
   return (
-    <div className={`bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col selection:bg-blue-100 selection:text-blue-900 dark:selection:bg-blue-900 dark:selection:text-blue-100 transition-colors ${
+    <div className={`bg-[var(--background)] text-[var(--foreground)] flex flex-col ${
       isAICopilotView ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'
     }`}>
       {/* Top Main Navigation */}
@@ -67,10 +108,10 @@ const PassengerLayout = () => {
 
       {/* Main Content Area based on Active Route */}
       <main id="main-content" tabIndex={-1} className={`flex-1 min-h-0 flex flex-col ${
-        isAICopilotView ? 'overflow-hidden' : 'pb-24 lg:pb-0'
+        isAICopilotView ? 'overflow-hidden' : (isBookingOrPaymentFlow ? 'pb-8 lg:pb-0' : 'pb-24 lg:pb-0')
       }`}>
         <div className={`flex-1 min-h-0 flex flex-col ${isAICopilotView ? 'h-full overflow-hidden' : ''}`}>
-          <Outlet />
+          <AnimatedOutlet />
         </div>
 
         {/* Global Footer (shown on full pages, omitted in full-screen AI chat) */}
@@ -92,12 +133,15 @@ const PassengerLayout = () => {
 };
 
 /**
- * Fullscreen Auth Layout Wrapper
+ * Fullscreen Auth Layout Wrapper.
+ *
+ * Background and text colour come from theme tokens, so the auth flow follows
+ * the user's light/dark choice instead of forcing a dark surface.
  */
 const AuthLayoutWrapper = () => {
   return (
-    <div className="min-h-screen bg-[#060B13] flex flex-col">
-      <Outlet />
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] flex flex-col">
+      <AnimatedOutlet />
     </div>
   );
 };
@@ -152,8 +196,8 @@ const MainAppContent = () => {
         }
       />
       {/* Admin & Operations Route Aliases */}
-      <Route path="/admin" element={<Navigate to="/operations" replace />} />
-      <Route path="/admin/*" element={<Navigate to="/operations" replace />} />
+      <Route path="/admin" element={<ProtectedRoute requiresOpsAccess><AdminDashboardPage /></ProtectedRoute>} />
+      <Route path="/admin/:tabSlug" element={<ProtectedRoute requiresOpsAccess><AdminDashboardPage /></ProtectedRoute>} />
       <Route path="/ops" element={<Navigate to="/operations" replace />} />
       <Route path="/ops/*" element={<Navigate to="/operations" replace />} />
       <Route path="/control-room" element={<Navigate to="/operations" replace />} />
@@ -300,19 +344,33 @@ const MainAppContent = () => {
 export function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <NotificationProvider>
-          <BookingProvider>
-            <UIProvider>
+      {/*
+        MotionConfig centralises two decisions:
+        - `reducedMotion="user"` makes framer-motion itself honour the OS setting,
+          so any component that forgot a guard still behaves correctly.
+        - The default transition keeps ad-hoc `animate={{}}` calls on-brand.
+      */}<MotionConfig
+        reducedMotion="user"
+        transition={{ duration: DUR.base, ease: EASE_OUT }}
+      >
+        <AuthProvider>
+          <NotificationProvider>
+            <BookingProvider>
+              <UIProvider>
 
-                <RouteAnnouncer />
-                <ErrorBoundary><Suspense fallback={<div role="status" className="min-h-[60vh] flex items-center justify-center text-slate-500">Loading your workspace…</div>}><MainAppContent /></Suspense></ErrorBoundary>
-                <ToastContainer />
+                  <RouteAnnouncer />
+                  <ErrorBoundary>
+                    <Suspense fallback={<RouteFallback />}>
+                      <MainAppContent />
+                    </Suspense>
+                  </ErrorBoundary>
+                  <ToastContainer />
 
-            </UIProvider>
-          </BookingProvider>
-        </NotificationProvider>
-      </AuthProvider>
+              </UIProvider>
+            </BookingProvider>
+          </NotificationProvider>
+        </AuthProvider>
+      </MotionConfig>
     </BrowserRouter>
   );
 }

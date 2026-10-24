@@ -3,6 +3,8 @@ import { useSimulation } from "../../context/useSimulation.js";
 import { SeverityBadge } from "../../components/common/StatusBadges.jsx";
 import { DispatchActionModal } from '../../components/dialogs/DispatchActionModal.jsx';
 import { AlertTriangle, ArrowRight, CheckCircle2 } from "lucide-react";
+import { PageTransition, Stagger, StaggerItem, MotionCard, motion } from '../../components/ui/Motion.jsx';
+import { EmptyState } from '../../components/ui/SkeletonLoader.jsx';
 
 export const ConflictManagementPage = () => {
   const { conflicts, activeTrains } = useSimulation();
@@ -21,15 +23,15 @@ export const ConflictManagementPage = () => {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in text-slate-100">
+    <PageTransition className="space-y-6 text-[var(--foreground)]">
       {/* Header */}
-      <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-amber-400" />
-            <h2 className="text-base font-extrabold text-white">Operational Conflict Intelligence & Visualizer</h2>
+            <h2 className="text-base font-extrabold text-[var(--foreground)]">Operational Conflict Intelligence & Visualizer</h2>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
             Headway violations, track overlap detection, platform dwell contention, and resolution alternatives
           </p>
         </div>
@@ -40,42 +42,40 @@ export const ConflictManagementPage = () => {
       </div>
 
       {conflicts.length === 0 ? (
-        <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-12 text-center space-y-3">
-          <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
-          <h3 className="text-base font-bold text-white">Zero Active Contention Points</h3>
-          <p className="text-xs text-slate-400 max-w-md mx-auto">
-            All running train services are operating within safety headway buffers. No track overlaps or platform dwell conflicts detected in the simulation engine.
-          </p>
-        </div>
+        <EmptyState
+          icon={<CheckCircle2 className="w-8 h-8" />}
+          title="Zero Active Contention Points"
+          description="All running train services are operating within safety headway buffers. No track overlaps or platform dwell conflicts detected in the simulation engine."
+        />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left Column: Conflict Cards List (5 cols) */}
-          <div className="lg:col-span-5 space-y-3">
+          <Stagger stagger={0.03} className="lg:col-span-5 space-y-3">
             {conflicts.map((conf) => {
               const isSelected = selectedConflict?.conflictId === conf.conflictId;
               return (
-                <div
-                  key={conf.conflictId}
+              <StaggerItem key={conf.conflictId}>
+                <MotionCard
                   onClick={() => setSelectedConflict(conf)}
                   className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-3 ${
                     isSelected
                       ? 'bg-blue-950/40 border-blue-500 shadow-lg shadow-blue-500/10'
-                      : 'bg-[#0F172A] border-slate-800 hover:border-slate-700'
+                      : 'bg-[var(--card)] border-[var(--border)] hover:border-[var(--border-strong)]'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-white">{conf.conflictId}</span>
+                      <span className="font-mono text-xs font-bold text-[var(--foreground)]">{conf.conflictId}</span>
                       <SeverityBadge severity={conf.severity} />
                     </div>
-                    <span className="text-[10px] font-mono text-slate-400">{conf.type}</span>
+                    <span className="text-[10px] font-mono text-[var(--muted-foreground)]">{conf.type}</span>
                   </div>
 
-                  <h4 className="text-sm font-bold text-slate-200">{conf.sectionCode}</h4>
-                  <p className="text-xs text-slate-400 leading-snug">{conf.description}</p>
+                  <h4 className="text-sm font-bold text-[var(--foreground)]">{conf.sectionCode}</h4>
+                  <p className="text-xs text-[var(--muted-foreground)] leading-snug">{conf.description}</p>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-xs">
-                    <span className="text-slate-400 font-mono">
+                  <div className="flex items-center justify-between pt-2 border-t border-[var(--border)] text-xs">
+                    <span className="text-[var(--muted-foreground)] font-mono">
                       Train {conf.trainA?.trainNumber} vs {conf.trainB?.trainNumber}
                     </span>
                     <span className="text-blue-400 font-semibold flex items-center gap-1 text-[11px]">
@@ -83,30 +83,31 @@ export const ConflictManagementPage = () => {
                       <ArrowRight className="w-3 h-3" />
                     </span>
                   </div>
-                </div>
+                </MotionCard>
+              </StaggerItem>
               );
             })}
-          </div>
+          </Stagger>
 
         {/* Right Column: Interactive Conflict Visualizer Diagram (7 cols) */}
-        <div className="lg:col-span-7 bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl space-y-5">
+        <div className="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] space-y-5">
           {selectedConflict ? (
             <>
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-bold text-white">Conflict Topology & Resolution Simulator</h3>
+                    <h3 className="text-sm font-bold text-[var(--foreground)]">Conflict Topology & Resolution Simulator</h3>
                     <SeverityBadge severity={selectedConflict.severity} />
                   </div>
-                  <p className="text-xs text-slate-400 font-mono mt-0.5">
+                  <p className="text-xs text-[var(--muted-foreground)] font-mono mt-0.5">
                     Section: {selectedConflict.sectionCode}
                   </p>
                 </div>
               </div>
 
               {/* ASCII / Graphical Conflict Representation */}
-              <div className="bg-slate-950 p-6 rounded-2xl border border-slate-800 font-mono text-xs space-y-4">
-                <div className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">
+              <div className="bg-[var(--surface-sunken)] p-6 rounded-2xl border border-[var(--border)] font-mono text-xs space-y-4">
+                <div className="text-[10px] text-[var(--muted-foreground)] uppercase tracking-widest font-bold">
                   Track Block Geometry & Collision Horizon
                 </div>
 
@@ -125,10 +126,10 @@ export const ConflictManagementPage = () => {
 
                   {/* Conflict Point */}
                   <div className="flex items-center justify-center py-2">
-                    <div className="px-3 py-1 rounded-lg bg-rose-950/80 border border-rose-500/80 text-rose-300 font-bold text-xs flex items-center gap-1.5 animate-pulse">
+                    <motion.div animate={{ opacity: [1, 0.6, 1] }} transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }} className="px-3 py-1 rounded-lg bg-rose-950/80 border border-rose-500/80 text-rose-300 font-bold text-xs flex items-center gap-1.5">
                       <AlertTriangle className="w-4 h-4 text-rose-400" />
                       <span>CONTENTION POINT: {selectedConflict.sectionCode}</span>
-                    </div>
+                    </motion.div>
                   </div>
 
                   <div className="flex items-center gap-3">
@@ -150,8 +151,8 @@ export const ConflictManagementPage = () => {
                   <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                   <span>AI Recommended Dispatch Strategy</span>
                 </div>
-                <p className="text-slate-200">{selectedConflict.recommendedAction}</p>
-                <div className="pt-2 text-[11px] text-slate-400 flex items-center justify-between">
+                <p className="text-[var(--foreground)]">{selectedConflict.recommendedAction}</p>
+                <div className="pt-2 text-[11px] text-[var(--muted-foreground)] flex items-center justify-between">
                   <span>Predicted Network Delay: <strong className="text-emerald-400 font-mono">+4m</strong></span>
                   <span>Confidence: <strong className="text-blue-400 font-mono">94%</strong></span>
                 </div>
@@ -180,7 +181,7 @@ export const ConflictManagementPage = () => {
               </div>
             </>
           ) : (
-            <p className="text-xs text-slate-500 text-center py-12">Select a conflict to inspect details</p>
+            <p className="text-xs text-[var(--muted-foreground)] text-center py-12">Select a conflict to inspect details</p>
           )}
         </div>
       </div>
@@ -193,7 +194,7 @@ export const ConflictManagementPage = () => {
         actionType={modalAction}
         train={targetTrain}
       />
-    </div>
+    </PageTransition>
   );
 };
 

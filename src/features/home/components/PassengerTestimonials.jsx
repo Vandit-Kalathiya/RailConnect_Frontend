@@ -38,7 +38,7 @@ export const PassengerTestimonials = () => {
           <span>Verified Traveler Experiences</span>
         </div>
 
-        <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+        <h2 className="text-2xl sm:text-4xl font-serif font-bold text-slate-900 dark:text-white tracking-tight">
           Loved by Over 1,200,000+ Passengers
         </h2>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -61,7 +61,7 @@ export const PassengerTestimonials = () => {
                 ))}
               </div>
 
-              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed italic">
+              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-serif italic text-pretty">
                 "{t.comment}"
               </p>
             </div>

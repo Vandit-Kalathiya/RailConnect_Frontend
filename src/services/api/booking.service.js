@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 4. Booking & PNR Reservation Service (/api/v1/bookings)
  */
 
@@ -18,7 +18,9 @@ export const bookingService = {
    *   travelClass: string,
    *   quota: string,
    *   totalFare: number,
-   *   passengers: Array<{ fullName: string, age: number, gender: string, berthPreference?: string }>
+   *   holdReference?: string,
+   *   status?: string,
+   *   passengers: Array<{ fullName: string, age: number, gender: string, berthPreference?: string, allocatedSeat?: string }>
    * }} payload
    */
   async createBooking(payload) {
@@ -29,17 +31,28 @@ export const bookingService = {
       originStationCode: payload.originStationCode || payload.train?.fromStation?.code || 'NDLS',
       destinationStationCode: payload.destinationStationCode || payload.train?.toStation?.code || 'MMCT',
       travelDate: payload.travelDate || payload.journeyDate || new Date().toISOString().split('T')[0],
-      // Pass departure time so backend can reject booking if train already departed today
       departureTime: payload.departureTime || payload.train?.departureTime || null,
       travelClass: payload.travelClass || '3A',
       quota: payload.quota || 'GENERAL',
       totalFare: payload.totalFare || payload.fareBreakdown?.totalFare || 2450.0,
-      passengers: (payload.passengers || []).map((p) => ({
-        fullName: p.fullName || p.name,
-        age: Number(p.age),
-        gender: p.gender,
-        berthPreference: p.berthPreference || 'LOWER'
-      }))
+      holdReference: payload.holdReference || null,
+      status: payload.status || 'INITIATED',
+      passengers: (payload.passengers || []).map((p) => {
+        let seatStr = null;
+        if (typeof p.allocatedSeat === 'string') {
+          seatStr = p.allocatedSeat;
+        } else if (p.allocatedSeat && typeof p.allocatedSeat === 'object') {
+          const seatNum = p.allocatedSeat.seatNumber ?? p.allocatedSeat.berthNumber;
+          seatStr = `${p.allocatedSeat.coach || 'B2'}-${seatNum}${p.allocatedSeat.berthType ? ` (${p.allocatedSeat.berthType})` : ''}`;
+        }
+        return {
+          fullName: p.fullName || p.name,
+          age: Number(p.age),
+          gender: p.gender,
+          berthPreference: p.berthPreference || 'LOWER',
+          allocatedSeat: seatStr
+        };
+      })
     };
 
     return executeRequest(() => apiClient.post(API_ENDPOINTS.BOOKINGS.CREATE, formattedPayload));
@@ -61,10 +74,21 @@ export const bookingService = {
    */
   async getUserBookings(page = 0, size = 10) {
     try {
-      return await executeRequest(() => apiClient.get(API_ENDPOINTS.BOOKINGS.USER_BOOKINGS, { params: { page, size } }));
+      const res = await executeRequest(() => apiClient.get(API_ENDPOINTS.BOOKINGS.USER_BOOKINGS, { params: { page, size } }));
+      return res?.data || res;
     } catch {
       return { content: [], totalElements: 0, totalPages: 0, page, size };
     }
+  },
+
+  /**
+   * 4.4 Confirm Booking Post-Payment
+   * @param {string} pnr
+   * @param {{ holdReference?: string, allocatedSeats?: string[], status?: string }} [payload]
+   */
+  async confirmBooking(pnr, payload = {}) {
+    const cleanPnr = (pnr || '').replace(/[\s-]/g, '');
+    return executeRequest(() => apiClient.post(`/api/v1/bookings/${cleanPnr}/confirm`, payload));
   },
 
   /**
@@ -76,7 +100,7 @@ export const bookingService = {
   },
 
   /**
-   * 4.4 Cancel Booking (Full or Partial)
+   * 4.5 Cancel Booking (Full or Partial)
    * @param {string} pnr
    * @param {{ reason?: string, passengerIds?: string[] }} [options]
    */

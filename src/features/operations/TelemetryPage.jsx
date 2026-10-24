@@ -2,20 +2,22 @@
 import { useSimulation } from "../../context/useSimulation.js";
 import { MetricCard } from '../../components/common/MetricCard.jsx';
 import { Activity, Radio, Database, Layers } from "lucide-react";
+import { PageTransition, Stagger, StaggerItem, Presence } from '../../components/ui/Motion.jsx';
+import { EmptyState } from '../../components/ui/SkeletonLoader.jsx';
 
 export const TelemetryPage = () => {
   const { systemHealth, activeSimulation, speedFactor } = useSimulation();
 
   return (
-    <div className="space-y-6 animate-fade-in text-slate-100">
+    <PageTransition className="space-y-6 text-[var(--foreground)]">
       {/* Header */}
-      <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <Activity className="w-5 h-5 text-cyan-400" />
-            <h2 className="text-base font-extrabold text-white">Distributed Traces & Telemetry Pipeline</h2>
+            <h2 className="text-base font-extrabold text-[var(--foreground)]">Distributed Traces & Telemetry Pipeline</h2>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
             Real-time InfluxDB telemetry, Kafka event stream lag, discrete simulation tick nanos, and memory usage
           </p>
         </div>
@@ -26,7 +28,8 @@ export const TelemetryPage = () => {
       </div>
 
       {/* Metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <Stagger stagger={0.03} className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <StaggerItem>
         <MetricCard
           title="Simulation Lag"
           value={systemHealth.simulationLagMs ? `${systemHealth.simulationLagMs} ms` : '-- ms'}
@@ -34,6 +37,8 @@ export const TelemetryPage = () => {
           icon={<Radio className="w-4 h-4" />}
           accentColor="emerald"
         />
+        </StaggerItem>
+        <StaggerItem>
         <MetricCard
           title="Tick Duration"
           value={systemHealth.tickDurationNanos ? `${(systemHealth.tickDurationNanos / 1000).toFixed(0)} µs` : '-- µs'}
@@ -41,6 +46,8 @@ export const TelemetryPage = () => {
           icon={<Activity className="w-4 h-4" />}
           accentColor="blue"
         />
+        </StaggerItem>
+        <StaggerItem>
         <MetricCard
           title="Kafka Stream State"
           value={activeSimulation?.status === 'RUNNING' ? 'STREAMING' : 'IDLE'}
@@ -48,6 +55,8 @@ export const TelemetryPage = () => {
           icon={<Layers className="w-4 h-4" />}
           accentColor="purple"
         />
+        </StaggerItem>
+        <StaggerItem>
         <MetricCard
           title="Telemetry Buffer"
           value={activeSimulation?.status === 'RUNNING' ? 'LIVE' : 'STANDBY'}
@@ -55,30 +64,35 @@ export const TelemetryPage = () => {
           icon={<Database className="w-4 h-4" />}
           accentColor="cyan"
         />
-      </div>
+        </StaggerItem>
+      </Stagger>
 
       {/* Trace Log Terminal */}
-      <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-5 shadow-xl space-y-4">
-        <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-          <h3 className="text-sm font-bold text-white">Kafka Event & Telemetry Stream</h3>
-          <span className="text-xs font-mono text-slate-400">
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 shadow-[var(--shadow-lg)] space-y-4">
+        <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+          <h3 className="text-sm font-bold text-[var(--foreground)]">Kafka Event & Telemetry Stream</h3>
+          <span className="text-xs font-mono text-[var(--muted-foreground)]">
             Topic: {activeSimulation?.id ? `simulation.live.${activeSimulation.id}` : 'simulation.live'}
           </span>
         </div>
 
-        <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 font-mono text-xs text-slate-300 space-y-2 max-h-64 overflow-y-auto">
+        <div className="bg-[var(--surface-sunken)] p-4 rounded-xl border border-[var(--border)] font-mono text-xs text-[var(--muted-foreground)] space-y-2 max-h-64 overflow-y-auto">
+          <Presence>
           {activeSimulation?.status === 'RUNNING' ? (
             <p className="text-emerald-400">
               [TICK] {new Date().toISOString()} ClockTickEvent: Speed {speedFactor}x | activeTrains={systemHealth.activeTrainsCount || 0} | lag={systemHealth.simulationLagMs || 0}ms
             </p>
           ) : (
-            <p className="text-slate-500 italic py-6 text-center">
-              No telemetry events streaming on topic. Start a simulation scenario to stream live Kafka telemetry.
-            </p>
+            <EmptyState
+              icon={<Radio className="w-8 h-8" />}
+              title="No telemetry streaming"
+              description="No telemetry events streaming on topic. Start a simulation scenario to stream live Kafka telemetry."
+            />
           )}
+          </Presence>
         </div>
       </div>
-    </div>
+    </PageTransition>
   );
 };
 

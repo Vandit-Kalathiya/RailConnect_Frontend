@@ -8,6 +8,7 @@ import { useSimulation } from "../../context/useSimulation.js";
 import { SimulationProvider } from "../../context/SimulationContext.jsx";
 import { OpsTopBar } from '../../components/shell/OpsTopBar.jsx';
 import { OpsSidebar } from '../../components/shell/OpsSidebar.jsx';
+import { TabTransition } from '../../components/ui/Motion.jsx';
 
 // Pages
 import { OperationsOverviewPage } from './OperationsOverviewPage.jsx';
@@ -56,11 +57,11 @@ const OperationsWorkspace = () => {
   };
 
   return (
-    <div className="dark min-h-screen bg-[#060B13] text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] flex flex-col font-sans">
       {/* Mission Control Top Bar */}
 <a href="#ops-content" className="rc-skip-link">Skip to workspace</a>
       <OpsTopBar />
-      <button type="button" onClick={() => setNavigationOpen(true)} className="lg:hidden flex items-center gap-2 p-4 text-sm border-b border-slate-800"><Menu size={18} /> Browse operations</button>
+      <button type="button" onClick={() => setNavigationOpen(true)} className="lg:hidden flex items-center gap-2 p-4 text-sm border-b border-[var(--border)] text-[var(--muted-foreground)]"><Menu size={18} /> Browse operations</button>
       <Drawer isOpen={navigationOpen} onClose={() => setNavigationOpen(false)} title="Operations workspaces" position="left"><OpsSidebar activeTab={activeTab} onSelectTab={handleSelectTab} /></Drawer>
 
       {/* Main Operations Work Area */}
@@ -70,6 +71,7 @@ const OperationsWorkspace = () => {
 
         {/* Dynamic Center Work Area */}
         <main id="ops-content" tabIndex={-1} className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-[1600px] w-full mx-auto">
+          <TabTransition motionKey={activeTab}>
           {activeTab === 'OVERVIEW' && (
             <OperationsOverviewPage onNavigateTab={handleSelectTab} onSelectTrain={handleSelectTrain} />
           )}
@@ -142,6 +144,7 @@ const OperationsWorkspace = () => {
           {activeTab === 'AUDIT_LOGS' && (
             <AuditLogsPage onNavigateTab={handleSelectTab} />
           )}
+          </TabTransition>
         </main>
       </div>
     </div>

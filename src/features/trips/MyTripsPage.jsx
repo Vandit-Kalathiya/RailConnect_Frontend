@@ -4,7 +4,8 @@ import { useUI } from "../../context/useUI.js";
 import { useAuth } from "../../context/useAuth.js";
 import { bookingService } from '../../services/api/bookingService.js';
 import { Tabs } from '../../components/ui/Tabs.jsx';
-import { EmptyState, SkeletonLoader } from '../../components/ui/SkeletonLoader.jsx';
+import { EmptyState, Skeleton, SkeletonTable } from '../../components/ui/SkeletonLoader.jsx';
+import { PageTransition, Stagger, StaggerItem } from '../../components/ui/Motion.jsx';
 import { TripsHeaderToolbar } from './components/TripsHeaderToolbar.jsx';
 import { TripGridCard } from './components/TripGridCard.jsx';
 import { TripListRow } from './components/TripListRow.jsx';
@@ -95,7 +96,7 @@ export const MyTripsPage = () => {
   // If a booking is clicked, show Detailed View with Back navigation
   if (selectedBookingForDetail) {
     return (
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 pb-20">
+      <PageTransition className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 pb-20">
         <TripDetailView
           booking={selectedBookingForDetail}
           onBack={() => setSelectedBookingForDetail(null)}
@@ -117,12 +118,12 @@ export const MyTripsPage = () => {
           isOpen={Boolean(selectedBookingForRefund)}
           onClose={() => setSelectedBookingForRefund(null)}
         />
-      </div>
+      </PageTransition>
     );
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 pb-20">
+    <PageTransition className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 pb-20">
       {/* Top Header & Search/View Controls */}
       <TripsHeaderToolbar
         searchTerm={searchTerm}
@@ -143,7 +144,36 @@ export const MyTripsPage = () => {
       </div>
 
       {/* Bookings Collection */}
-      {isLoading ? <div role="status" aria-label="Loading your trips"><SkeletonLoader count={2} /></div> : loadError ? (
+      {isLoading ? (
+        <div role="status" aria-label="Loading your trips" className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="rc-card p-5 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <Skeleton rounded="rounded-md" className="h-3 w-24" />
+                  <Skeleton rounded="rounded-full" className="h-5 w-20" />
+                </div>
+                <div className="space-y-2">
+                  <Skeleton rounded="rounded-md" className="h-3 w-16" />
+                  <Skeleton rounded="rounded-lg" className="h-5 w-3/4" />
+                </div>
+                <div className="space-y-2">
+                  <Skeleton rounded="rounded-md" className="h-4 w-full" />
+                  <Skeleton rounded="rounded-md" className="h-3 w-1/2" />
+                </div>
+                <div className="pt-4 border-t border-[var(--border)] flex items-center justify-between gap-4">
+                  <div className="space-y-2">
+                    <Skeleton rounded="rounded-md" className="h-3 w-20" />
+                    <Skeleton rounded="rounded-md" className="h-4 w-16" />
+                  </div>
+                  <Skeleton rounded="rounded-lg" className="h-8 w-28" />
+                </div>
+              </div>
+            ))}
+          </div>
+          <SkeletonTable rows={2} columns={4} className="hidden lg:block" />
+        </div>
+      ) : loadError ? (
         <EmptyState title="Your trips could not be loaded" description="Please try again. This does not mean your bookings have been cancelled." actionText="Try again" onAction={() => setRetryCount(count => count + 1)} />
       ) : filteredList.length === 0 ? (
         <EmptyState
@@ -158,28 +188,30 @@ export const MyTripsPage = () => {
         />
       ) : viewMode === 'grid' ? (
         /* Grid Layout (2 columns on md/lg, 3 columns on xl) */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <Stagger stagger={0.04} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredList.map((booking) => (
-            <TripGridCard
-              key={booking.id}
-              booking={booking}
-              onSelectBooking={setSelectedBookingForDetail}
-              onOpenCancelModal={setSelectedBookingForCancel}
-              onOpenRefundTracker={setSelectedBookingForRefund}
-            />
+            <StaggerItem key={booking.id}>
+              <TripGridCard
+                booking={booking}
+                onSelectBooking={setSelectedBookingForDetail}
+                onOpenCancelModal={setSelectedBookingForCancel}
+                onOpenRefundTracker={setSelectedBookingForRefund}
+              />
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
       ) : (
         /* List Layout (High-density vertical rows) */
-        <div className="space-y-3">
+        <Stagger stagger={0.03} className="space-y-3">
           {filteredList.map((booking) => (
-            <TripListRow
-              key={booking.id}
-              booking={booking}
-              onSelectBooking={setSelectedBookingForDetail}
-            />
+            <StaggerItem key={booking.id}>
+              <TripListRow
+                booking={booking}
+                onSelectBooking={setSelectedBookingForDetail}
+              />
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
       )}
 
       {/* Cancellation Modal */}
@@ -196,6 +228,6 @@ export const MyTripsPage = () => {
         isOpen={Boolean(selectedBookingForRefund)}
         onClose={() => setSelectedBookingForRefund(null)}
       />
-    </div>
+    </PageTransition>
   );
 };

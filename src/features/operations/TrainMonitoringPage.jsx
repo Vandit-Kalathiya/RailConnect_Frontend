@@ -3,6 +3,8 @@ import { useSimulation } from "../../context/useSimulation.js";
 import { TrainStateBadge, DelayBadge, PriorityBadge } from '../../components/common/StatusBadges.jsx';
 import { DispatchActionModal } from '../../components/dialogs/DispatchActionModal.jsx';
 import { Train, Search, ArrowUpDown, Sliders, Eye, PlayCircle, PauseCircle } from "lucide-react";
+import { motion, PageTransition } from '../../components/ui/Motion.jsx';
+import { EmptyState } from '../../components/ui/SkeletonLoader.jsx';
 
 export const TrainMonitoringPage = ({ onNavigateTab, onSelectTrain }) => {
   const { activeTrains, setSelectedTrain } = useSimulation();
@@ -66,22 +68,22 @@ export const TrainMonitoringPage = ({ onNavigateTab, onSelectTrain }) => {
   };
 
   return (
-    <div className="space-y-5 animate-fade-in text-slate-100">
+    <PageTransition className="space-y-5 text-[var(--foreground)]">
       {/* Header & Controls Bar */}
-      <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-slate-800">
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-4 shadow-[var(--shadow-lg)]">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-[var(--border)]">
           <div>
             <div className="flex items-center gap-2">
               <Train className="w-5 h-5 text-blue-400" />
-              <h2 className="text-base font-extrabold text-white">Active Train Fleet Monitoring</h2>
+              <h2 className="text-base font-extrabold text-[var(--foreground)]">Active Train Fleet Monitoring</h2>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
               Live tracking grid across all running, scheduled, delayed, and held trains
             </p>
           </div>
 
           <div className="flex items-center gap-2 text-xs font-mono">
-            <span className="text-slate-400">Showing:</span>
+            <span className="text-[var(--muted-foreground)]">Showing:</span>
             <span className="px-2.5 py-1 rounded-lg bg-blue-950 text-blue-300 font-bold border border-blue-800">
               {sortedTrains.length} / {activeTrains.length} Trains
             </span>
@@ -92,13 +94,13 @@ export const TrainMonitoringPage = ({ onNavigateTab, onSelectTrain }) => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Search Box */}
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search train #, name, stations..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700/80 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+              className="w-full bg-[var(--card)] border border-[var(--border-strong)] rounded-xl pl-9 pr-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-blue-500"
             />
           </div>
 
@@ -107,7 +109,7 @@ export const TrainMonitoringPage = ({ onNavigateTab, onSelectTrain }) => {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
+              className="w-full bg-[var(--card)] border border-[var(--border-strong)] rounded-xl px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-blue-500"
             >
               <option value="ALL">All States</option>
               <option value="RUNNING">Running</option>
@@ -123,7 +125,7 @@ export const TrainMonitoringPage = ({ onNavigateTab, onSelectTrain }) => {
             <select
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
+              className="w-full bg-[var(--card)] border border-[var(--border-strong)] rounded-xl px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-blue-500"
             >
               <option value="ALL">All Priorities</option>
               <option value="1">Priority 1 (Rajdhani / Vande Bharat)</option>
@@ -138,7 +140,7 @@ export const TrainMonitoringPage = ({ onNavigateTab, onSelectTrain }) => {
             <select
               value={delayThreshold}
               onChange={(e) => setDelayThreshold(Number(e.target.value))}
-              className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
+              className="w-full bg-[var(--card)] border border-[var(--border-strong)] rounded-xl px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-blue-500"
             >
               <option value="0">Any Delay Duration</option>
               <option value="5">Delayed &gt; 5 min</option>
@@ -150,38 +152,38 @@ export const TrainMonitoringPage = ({ onNavigateTab, onSelectTrain }) => {
       </div>
 
       {/* Data Grid Table */}
-      <div className="bg-[#0F172A] border border-slate-800/90 rounded-2xl overflow-hidden shadow-xl">
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden shadow-[var(--shadow-lg)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-900/90 text-slate-400 font-bold uppercase tracking-wider text-[11px] border-b border-slate-800">
-                <th onClick={() => handleSort('trainNumber')} className="py-3 px-4 cursor-pointer hover:text-white">
+              <tr className="bg-[var(--surface-sunken)] text-[var(--muted-foreground)] font-bold uppercase tracking-wider text-[11px] border-b border-[var(--border)]">
+                <th onClick={() => handleSort('trainNumber')} className="py-3 px-4 cursor-pointer hover:text-[var(--foreground)]">
                   <div className="flex items-center gap-1.5">
                     <span>Train #</span>
                     <ArrowUpDown className="w-3 h-3" />
                   </div>
                 </th>
                 <th className="py-3 px-4">Name & Route</th>
-                <th onClick={() => handleSort('currentPriority')} className="py-3 px-4 cursor-pointer hover:text-white">
+                <th onClick={() => handleSort('currentPriority')} className="py-3 px-4 cursor-pointer hover:text-[var(--foreground)]">
                   <div className="flex items-center gap-1.5">
                     <span>Priority</span>
                     <ArrowUpDown className="w-3 h-3" />
                   </div>
                 </th>
-                <th onClick={() => handleSort('state')} className="py-3 px-4 cursor-pointer hover:text-white">
+                <th onClick={() => handleSort('state')} className="py-3 px-4 cursor-pointer hover:text-[var(--foreground)]">
                   <div className="flex items-center gap-1.5">
                     <span>Status</span>
                     <ArrowUpDown className="w-3 h-3" />
                   </div>
                 </th>
                 <th className="py-3 px-4">Current Station / Section</th>
-                <th onClick={() => handleSort('currentSpeedKmh')} className="py-3 px-4 cursor-pointer hover:text-white">
+                <th onClick={() => handleSort('currentSpeedKmh')} className="py-3 px-4 cursor-pointer hover:text-[var(--foreground)]">
                   <div className="flex items-center gap-1.5">
                     <span>Speed</span>
                     <ArrowUpDown className="w-3 h-3" />
                   </div>
                 </th>
-                <th onClick={() => handleSort('delayMinutes')} className="py-3 px-4 cursor-pointer hover:text-white">
+                <th onClick={() => handleSort('delayMinutes')} className="py-3 px-4 cursor-pointer hover:text-[var(--foreground)]">
                   <div className="flex items-center gap-1.5">
                     <span>Delay</span>
                     <ArrowUpDown className="w-3 h-3" />
@@ -190,27 +192,36 @@ export const TrainMonitoringPage = ({ onNavigateTab, onSelectTrain }) => {
                 <th className="py-3 px-4 text-right">Dispatch Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-[var(--border)]">
               {sortedTrains.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="text-center py-10 text-slate-500 font-semibold">
-                    No trains found matching the selected filters.
+                  <td colSpan="8" className="py-6">
+                    <EmptyState
+                      icon={<Train className="w-8 h-8" />}
+                      title="No trains match"
+                      description="No trains found matching the selected filters."
+                    />
                   </td>
                 </tr>
               ) : (
                 sortedTrains.map((train) => (
-                  <tr
+                  <motion.tr
                     key={train.trainOperationId}
                     onClick={() => handleRowClick(train)}
-                    className="hover:bg-slate-800/60 transition-colors cursor-pointer"
+                    initial={{ opacity: 0, y: 6 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    whileHover={{ x: 2 }}
+                    transition={{ duration: 0.18 }}
+                    className="hover:bg-[var(--surface-sunken)] transition-colors cursor-pointer"
                   >
-                    <td className="py-3 px-4 font-mono font-extrabold text-white">
+                    <td className="py-3 px-4 font-mono font-extrabold text-[var(--foreground)]">
                       {train.trainNumber}
                     </td>
 
                     <td className="py-3 px-4">
-                      <div className="font-semibold text-slate-200">{train.trainName}</div>
-                      <div className="text-[11px] text-slate-400 font-mono">
+                      <div className="font-semibold text-[var(--foreground)]">{train.trainName}</div>
+                      <div className="text-[11px] text-[var(--muted-foreground)] font-mono">
                         {train.sourceStationCode} → {train.destinationStationCode}
                       </div>
                     </td>
@@ -224,11 +235,11 @@ export const TrainMonitoringPage = ({ onNavigateTab, onSelectTrain }) => {
                     </td>
 
                     <td className="py-3 px-4">
-                      <div className="font-mono text-slate-300">{train.currentStationCode} (Plat {train.currentPlatformNumber || '1'})</div>
-                      <div className="text-[10px] text-slate-500 font-mono">Next: {train.nextStationCode}</div>
+                      <div className="font-mono text-[var(--muted-foreground)]">{train.currentStationCode} (Plat {train.currentPlatformNumber || '1'})</div>
+                      <div className="text-[10px] text-[var(--muted-foreground)] font-mono">Next: {train.nextStationCode}</div>
                     </td>
 
-                    <td className="py-3 px-4 font-mono text-slate-300">
+                    <td className="py-3 px-4 font-mono text-[var(--muted-foreground)]">
                       {Math.round(train.currentSpeedKmh)} km/h
                     </td>
 
@@ -258,7 +269,7 @@ export const TrainMonitoringPage = ({ onNavigateTab, onSelectTrain }) => {
 
                         <button
                           onClick={(e) => openAction('PRIORITY', train, e)}
-                          className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg bg-[var(--secondary)] text-[var(--muted-foreground)] hover:bg-[var(--secondary-hover)] transition-colors cursor-pointer"
                           title="Change Priority"
                         >
                           <Sliders className="w-3.5 h-3.5" />
@@ -273,7 +284,7 @@ export const TrainMonitoringPage = ({ onNavigateTab, onSelectTrain }) => {
                         </button>
                       </div>
                     </td>
-                  </tr>
+                  </motion.tr>
                 ))
               )}
             </tbody>
@@ -288,7 +299,7 @@ export const TrainMonitoringPage = ({ onNavigateTab, onSelectTrain }) => {
         actionType={modalAction}
         train={actionTrain}
       />
-    </div>
+    </PageTransition>
   );
 };
 

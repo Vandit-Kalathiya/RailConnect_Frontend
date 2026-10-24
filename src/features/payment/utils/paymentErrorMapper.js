@@ -104,14 +104,36 @@ export function mapPaymentError(error) {
     };
   }
 
-  // 5. Seat Hold Expired
+  // 5. Seats taken by another passenger while this booking was being paid for.
+  //
+  //    Seats are not held: the first customer to complete payment keeps the berth. This is the
+  //    expected outcome for whoever loses that race, so it is reported plainly and the customer is
+  //    offered a fresh search rather than a "retry payment" button that would fail the same way.
+  if (
+    code === 'SEAT_UNAVAILABLE' ||
+    code === 'SEAT_CLAIM_CONFLICT' ||
+    /seat .*(booked|occupied|no longer available)|seats? (are )?(full|unavailable)|no inventory available/i.test(rawMessage)
+  ) {
+    return {
+      title: 'Seats No Longer Available',
+      whatHappened: 'Another passenger completed their booking for these seats first. Berths are confirmed on a first-come, first-served basis at the moment payment succeeds.',
+      moneyStatus: 'No money has been deducted for this attempt. If your bank shows a pending debit, it is released automatically.',
+      bookingStatus: 'This booking was not confirmed and no ticket has been issued.',
+      nextAction: 'Search again to see which seats are still available and complete your booking quickly.',
+      severity: ErrorSeverity.FATAL,
+      actionType: 'RESTART_BOOKING',
+      actionLabel: 'Search Seats Again'
+    };
+  }
+
+  // 6. Seat Hold Expired
   if (code === 'HOLD_EXPIRED' || code === 'SEAT_HOLD_EXPIRED' || code === '410') {
     return {
-      title: 'Seat Hold Expired',
-      whatHappened: 'The 15-minute reservation hold window elapsed before payment could be completed.',
+      title: 'Payment Window Closed',
+      whatHappened: 'The 5-minute window to complete this payment elapsed before it could be finished.',
       moneyStatus: 'No payment was processed.',
-      bookingStatus: 'The reserved seats have been released back to railway inventory.',
-      nextAction: 'Search train availability to initiate a new reservation.',
+      bookingStatus: 'This booking was not confirmed, and the seats were returned to general availability.',
+      nextAction: 'Search train availability to start a new booking.',
       severity: ErrorSeverity.FATAL,
       actionType: 'RESTART_BOOKING',
       actionLabel: 'Search Trains Again'

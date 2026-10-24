@@ -10,6 +10,7 @@ import { TrainCard } from './TrainCard.jsx';
 import { TrainDetailsModal } from './TrainDetailsModal.jsx';
 import { TrainCompareModal } from './TrainCompareModal.jsx';
 import { SkeletonLoader, EmptyState } from '../../components/ui/SkeletonLoader.jsx';
+import { PageTransition, Stagger, StaggerItem } from '../../components/ui/Motion.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { Drawer } from '../../components/ui/Modal.jsx';
 import { Select } from '../../components/ui/Select.jsx';
@@ -85,7 +86,7 @@ export const SearchResultsPage = () => {
   }, [searchParams]);
 
   const { data, loading: isLoading, error, refresh } = useAsyncResource(loadTrains);
-  const trains = data || [];
+  const trains = useMemo(() => data || [], [data]);
 
   // Helper: resolve classes array from either backend shape (classAvailabilities) or mock shape (classes)
   const getClasses = (train) => train.classAvailabilities || train.classes || [];
@@ -267,7 +268,7 @@ export const SearchResultsPage = () => {
     (filters.acOnly ? 1 : 0);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-4 pb-20">
+    <PageTransition className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-4 pb-20">
       {/* Route Summary & Modify Header */}
       <SearchSummaryBar
         onToggleFilters={() => setIsMobileFiltersOpen(!isMobileFiltersOpen)}
@@ -521,7 +522,9 @@ export const SearchResultsPage = () => {
 
           {/* Cards or Skeletons */}
           {isLoading ? (
-            <SkeletonLoader count={4} />
+            <div role="status" aria-label="Loading available trains">
+              <SkeletonLoader count={4} />
+            </div>
           ) : error ? (
             <div className="flex flex-col items-center justify-center gap-4 py-14 text-center bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 rounded-2xl px-6">
               <div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center">
@@ -544,12 +547,12 @@ export const SearchResultsPage = () => {
               onAction={handleResetFilters}
             />
           ) : (
-            <div className="space-y-2.5 sm:space-y-3">
+            <Stagger stagger={0.03} className="space-y-2.5 sm:space-y-3">
               {sortedTrains.map((train, idx) => {
                 const key = train.id || train.trainId || train.trainNumber || idx;
                 const trainId = train.id || train.trainId;
                 return (
-                  <div key={key} className="space-y-1">
+                  <StaggerItem key={key} className="space-y-1">
                     <TrainCard
                       train={train}
                       travelDate={activeJourneyDate}
@@ -568,10 +571,10 @@ export const SearchResultsPage = () => {
                         <span>OTP: {train.onTimeRating || 95}%</span>
                       </div>
                     )}
-                  </div>
+                  </StaggerItem>
                 );
               })}
-            </div>
+            </Stagger>
           )}
         </div>
       </div>
@@ -610,7 +613,7 @@ export const SearchResultsPage = () => {
           navigate('/booking');
         }}
       />
-    </div>
+    </PageTransition>
   );
 };
 

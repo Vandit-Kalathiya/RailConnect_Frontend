@@ -15,6 +15,10 @@ RailConnect's design system ("clarity in motion") is built on Tailwind CSS v4 an
 - **Primary Brand Color**: Deep Teal (`#0F766E`, hover `#115E59`, active `#0D5A54`) with dark cyan highlights (`#14B8A6`).
 - **Surfaces**: Light mode warm neutral (`#F7F9F8` / `#FFFFFF`), Dark mode deep slate (`#0B1220` / `#07151C`).
 - **Wayfinding & Alerts**: Restrained amber (`#D97706`) for station alerts, emerald (`#059669`) for confirmed reservations, rose (`#DC2626`) for delays/failures.
+- **Typography Pairing (`Poppins` + `Lora` + `JetBrains Mono`)**:
+  - **Poppins (`font-sans`)**: Global primary UI typeface for body text, navigation, forms, inputs, buttons, badges, chips, tabs, micro-interactions, and tabular data labels.
+  - **Lora (`font-serif` / `font-display`)**: Contemporary editorial serif for hero headlines, major page titles (Confirmation, PNR tracker, My Trips, Auth, Help Center, Dialog titles), passenger testimonials & quotes, and prestigious train brand names.
+  - **JetBrains Mono (`font-mono` / `tabular-nums`)**: Tabular numbers for fares, dates, seat codes, PNRs, train numbers, and operational telemetry.
 - **Tabular Numerals**: `tabular-nums font-mono` applied to all fares, dates, seat counts, PNRs, and train numbers for alignment and scanability.
 - **Micro-Interactions**: Railway line route art, smooth drawer sliding, focus rings (`focus-visible:ring-2 focus-visible:ring-teal-500`), and accessible contrasts meeting WCAG 2.2 AA.
 

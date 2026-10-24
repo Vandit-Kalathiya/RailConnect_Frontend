@@ -79,15 +79,17 @@ export function usePaymentStatus(paymentId, options = {}) {
     setIsTimeout(false);
     setError(null);
 
-    // Step 1: Call verify API if verification payload provided and not already done
+    // Step 1: Ask the backend to verify with the provider. For Razorpay this checks the checkout
+    // signature; for Cashfree (which has no client signature) the backend re-reads the order.
+    // Either way, only the backend can promote the transaction to CAPTURED.
     const payload = verificationPayloadRef.current;
     if (payload && (!hasVerifiedRef.current || isManualRecheck)) {
       hasVerifiedRef.current = true;
       try {
         const verifyRes = await paymentService.verifyPayment({
           paymentId,
-          gatewayPaymentId: payload.gatewayPaymentId,
-          gatewaySignature: payload.gatewaySignature
+          gatewayPaymentId: payload.gatewayPaymentId || undefined,
+          gatewaySignature: payload.gatewaySignature || undefined
         });
         const verifyData = verifyRes?.data || verifyRes;
         if (isMountedRef.current && verifyData) {
@@ -99,7 +101,25 @@ export function usePaymentStatus(paymentId, options = {}) {
           }
         }
       } catch (verifyErr) {
-        console.warn('[usePaymentStatus] verifyPayment signature check warning; falling back to bounded polling', verifyErr);
+        // A rejected verification is authoritative: the payment was not confirmed. Surface it
+        // rather than silently retrying as though the outcome were merely unknown.
+        const isDefinitiveRejection =
+          verifyErr?.status === 400 || verifyErr?.statusCode === 400;
+
+        if (isDefinitiveRejection) {
+          console.warn('[usePaymentStatus] Backend rejected payment verification', verifyErr);
+          if (isMountedRef.current) {
+            setIsPolling(false);
+            setError(verifyErr);
+            if (onFailureRef.current) onFailureRef.current({ status: PaymentStatus.FAILED });
+          }
+          return;
+        }
+
+        console.warn(
+          '[usePaymentStatus] Verification inconclusive; falling back to bounded polling',
+          verifyErr
+        );
       }
     }
 

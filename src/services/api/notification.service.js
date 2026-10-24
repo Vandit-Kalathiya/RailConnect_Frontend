@@ -32,6 +32,26 @@ export const notificationService = {
   },
 
   /**
+   * 6.2b Gap recovery — notifications created after the client's cursor.
+   *
+   * Called on every WebSocket (re)connect. This is what makes a dropped socket harmless:
+   * anything published while offline is recovered here rather than being lost until the
+   * user manually refreshes the page.
+   *
+   * @param {string} since - ISO-8601 timestamp of the newest notification already held
+   * @param {number} [limit=100]
+   */
+  async syncSince(since, limit = 100) {
+    try {
+      return await executeRequest(() =>
+        apiClient.get(API_ENDPOINTS.NOTIFICATIONS.SYNC, { params: { since, limit } })
+      );
+    } catch {
+      return [];
+    }
+  },
+
+  /**
    * 6.3 Mark Single Notification as Read
    * @param {string} notificationId
    */

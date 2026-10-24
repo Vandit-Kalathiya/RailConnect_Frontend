@@ -62,20 +62,20 @@ export const ActiveSessionsPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#060B13] text-slate-100 p-4 sm:p-6 lg:p-8 font-sans">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] p-4 sm:p-6 lg:p-8 font-sans">
       <div className="max-w-4xl mx-auto space-y-6 animate-fade-in">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               aria-label="Back to account" onClick={() => navigateTo('ACCOUNT')}
-              className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div>
-              <h2 className="text-xl font-extrabold text-white">Active Device Sessions</h2>
-              <p className="text-xs text-slate-400">Manage signed-in browsers, devices, and active security tokens</p>
+              <h2 className="text-xl font-extrabold text-[var(--foreground)]">Active Device Sessions</h2>
+              <p className="text-xs text-[var(--muted-foreground)]">Manage signed-in browsers, devices, and active security tokens</p>
             </div>
           </div>
 
@@ -83,7 +83,7 @@ export const ActiveSessionsPage = () => {
             <button
               onClick={fetchSessions}
               disabled={isLoading}
-              className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
               title="Refresh sessions" aria-label="Refresh sessions"
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
@@ -102,12 +102,12 @@ export const ActiveSessionsPage = () => {
 
         <ConfirmDialog isOpen={Boolean(confirmation)} onClose={() => setConfirmation(null)} onConfirm={() => confirmation === 'all' ? handleLogoutAll() : handleRevoke(confirmation)} title="Sign out devices?" description="Selected sessions will lose access and need to sign in again." confirmLabel="Sign out" isLoading={isRevoking || Boolean(revokingId)} error={actionError} />
         {loadError && <p role="alert" className="rounded-xl border border-rose-800 p-4 text-sm text-rose-300">Sessions could not be loaded. Use Refresh sessions to try again.</p>}
-        {!isLoading && !loadError && sessions.length === 0 && <p className="text-sm text-slate-400">No session records were returned.</p>}
+        {!isLoading && !loadError && sessions.length === 0 && <p className="text-sm text-[var(--muted-foreground)]">No session records were returned.</p>}
         {/* Sessions List */}
         {isLoading ? (
           <div className="space-y-3 animate-pulse">
             {[1, 2].map((i) => (
-              <div key={i} className="h-24 bg-slate-900/60 border border-slate-800 rounded-2xl" />
+              <div key={i} className="h-24 bg-[var(--surface-sunken)] border border-[var(--border)] rounded-2xl" />
             ))}
           </div>
         ) : (
@@ -122,24 +122,24 @@ export const ActiveSessionsPage = () => {
               return (
                 <div
                   key={ses.sessionId}
-                  className={`p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl ${
+                  className={`p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[var(--shadow-lg)] ${
                     ses.currentSession
                       ? 'bg-teal-950/40 border-teal-500/60 shadow-teal-900/10'
-                      : 'bg-[#0F172A] border-slate-800 hover:border-slate-700'
+                      : 'bg-[var(--card)] border-[var(--border)] hover:border-[var(--border-strong)]'
                   }`}
                 >
                   <div className="flex items-start gap-3.5">
                     <div className={`p-3 rounded-xl border shrink-0 ${
                       ses.currentSession
                         ? 'bg-teal-900/40 border-teal-500/40 text-teal-300'
-                        : 'bg-slate-900 border-slate-800 text-slate-400'
+                        : 'bg-[var(--surface-sunken)] border-[var(--border)] text-[var(--muted-foreground)]'
                     }`}>
                       {isMobile ? <Smartphone className="w-5 h-5" /> : <Laptop className="w-5 h-5" />}
                     </div>
 
                     <div className="space-y-1 text-xs">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-white text-sm">
+                        <span className="font-bold text-[var(--foreground)] text-sm">
                           {isMobile ? 'Mobile Device' : 'Desktop Browser'}
                         </span>
                         {ses.currentSession && (
@@ -150,17 +150,17 @@ export const ActiveSessionsPage = () => {
                         )}
                       </div>
 
-                      <p className="text-[11px] text-slate-400 font-mono">
-                        IP: <span className="text-slate-300">{ip}</span> · Session: <span className="text-teal-400">{ses.sessionId}</span>
+                      <p className="text-[11px] text-[var(--muted-foreground)] font-mono">
+                        IP: <span className="text-[var(--muted-foreground)]">{ip}</span> · Session: <span className="text-teal-400">{ses.sessionId}</span>
                       </p>
 
-                      <p className="text-[10px] text-slate-500 truncate max-w-md font-mono" title={rawDevice}>
+                      <p className="text-[10px] text-[var(--muted-foreground)] truncate max-w-md font-mono" title={rawDevice}>
                         {rawDevice || 'RailConnect Web Client'}
                       </p>
 
-                      <div className="flex items-center gap-3 text-[10px] text-slate-400 pt-1 font-mono">
+                      <div className="flex items-center gap-3 text-[10px] text-[var(--muted-foreground)] pt-1 font-mono">
                         <span className="flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-slate-500" />
+                          <Clock className="w-3 h-3 text-[var(--muted-foreground)]" />
                           <span>Started: {createdStr}</span>
                         </span>
                       </div>
@@ -171,7 +171,7 @@ export const ActiveSessionsPage = () => {
                     <button
                       onClick={() => { setActionError(''); setConfirmation(ses.sessionId); }}
                       disabled={revokingId === ses.sessionId}
-                      className="self-end sm:self-center px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-950 hover:text-rose-400 border border-slate-700 text-slate-300 text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                      className="self-end sm:self-center px-3.5 py-2 rounded-xl bg-[var(--secondary)] hover:bg-rose-950 hover:text-rose-400 border border-[var(--border-strong)] text-[var(--muted-foreground)] text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>{revokingId === ses.sessionId ? 'Revoking...' : 'Revoke'}</span>

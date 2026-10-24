@@ -140,7 +140,14 @@ export const BookingProvider = ({ children }) => {
   const [allocationPreview, setAllocationPreview] = useState(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
 
-  // Seat Hold Timer using wall-clock persistence
+  // Payment window countdown.
+  //
+  // This is NOT a seat hold. Nothing is reserved for the user on the server: a berth is only
+  // claimed when the payment is initiated, and whoever commits first keeps it. The timer exists
+  // purely to tell the customer how long they have to finish paying, and it is the same 5-minute
+  // window the backend enforces when it expires an abandoned transaction.
+  const PAYMENT_WINDOW_SECONDS = 300;
+
   const getInitialHold = () => {
     if (savedSession?.holdExpiresAt) {
       const remaining = Math.max(0, Math.floor((savedSession.holdExpiresAt - Date.now()) / 1000));
@@ -150,9 +157,7 @@ export const BookingProvider = ({ children }) => {
         expiresAt: savedSession.holdExpiresAt
       };
     }
-    // Default 10 min hold active if user was in booking flow
-    const tenMinAhead = Date.now() + 600 * 1000;
-    return { time: 600, active: true, expiresAt: tenMinAhead };
+    return { time: PAYMENT_WINDOW_SECONDS, active: true, expiresAt: Date.now() + PAYMENT_WINDOW_SECONDS * 1000 };
   };
 
   const initialHold = getInitialHold();
@@ -199,9 +204,9 @@ export const BookingProvider = ({ children }) => {
   }, [holdEnabled, holdExpiresAt]);
 
   const startSeatHold = useCallback(() => {
-    const expiresAt = Date.now() + 600 * 1000;
+    const expiresAt = Date.now() + PAYMENT_WINDOW_SECONDS * 1000;
     setHoldExpiresAt(expiresAt);
-    setSeatHoldTime(600);
+    setSeatHoldTime(PAYMENT_WINDOW_SECONDS);
     setIsHoldActive(true);
   }, []);
 
@@ -562,6 +567,33 @@ export const BookingProvider = ({ children }) => {
     } catch {}
   };
 
+  /**
+   * Abandons the current train and returns to search so a different service can be chosen.
+   *
+   * This is deliberately separate from {@link resetBookingFlow}: the search itself (stations,
+   * date, class, quota) and the passenger list are worth keeping, so the user lands back on their
+   * existing results rather than an empty search form. Only train-specific state is dropped.
+   *
+   * @returns {boolean} true when there was a train to change away from.
+   */
+  const changeTrain = () => {
+    const hadTrain = Boolean(selectedTrain);
+
+    setSelectedTrain(null);
+    setAllocationPreview(null);
+    // Nothing is held on the server any more, but the local countdown must stop with the train.
+    setIsHoldActive(false);
+    setHoldExpiresAt(null);
+    setPaymentError(null);
+    setCurrentStep(BOOKING_STEPS.SEARCH);
+
+    try {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch {}
+
+    return hadTrain;
+  };
+
   return (
     <BookingContext.Provider
       value={{
@@ -608,6 +640,7 @@ export const BookingProvider = ({ children }) => {
         appliedCoupon,
         applyPromoCode,
         selectTrainForBooking,
+        changeTrain,
         resetBookingFlow
       }}
     >

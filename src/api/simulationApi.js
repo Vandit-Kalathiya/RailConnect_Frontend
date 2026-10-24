@@ -58,6 +58,35 @@ export const simulationApi = {
       mode,
       seed
     });
+  },
+
+  // POST /api/v1/simulations/{id}/trains/schedule
+  scheduleTrainInSimulation: async (id, payload) => {
+    return simulationApiClient.post(`/api/v1/simulations/${id}/trains/schedule`, {
+      trainNumber: payload.trainNumber,
+      journeyDate: payload.journeyDate || new Date().toISOString().split('T')[0],
+      priority: payload.priority !== undefined ? Number(payload.priority) : 2,
+      autoStartIfPast: payload.autoStartIfPast !== undefined ? Boolean(payload.autoStartIfPast) : true,
+      departureTimeOverride: payload.departureTimeOverride || undefined
+    });
+  },
+
+  // GET /api/v1/simulations/{id}/trains/live
+  getLiveTrains: async (id) => {
+    return simulationApiClient.get(`/api/v1/simulations/${id}/trains/live`);
+  },
+
+  // POST /api/v1/simulations/{id}/trains/deploy-adhoc
+  deployAdhocTrain: async (id, payload) => {
+    return simulationApiClient.post(`/api/v1/simulations/${id}/trains/deploy-adhoc`, {
+      trainNumber: payload.trainNumber || '09001',
+      trainName: payload.trainName || 'Festival Special Superfast',
+      trainType: payload.trainType || 'SPECIAL',
+      sourceStationCode: payload.sourceStationCode || 'MMCT',
+      destinationStationCode: payload.destinationStationCode || 'NDLS',
+      priority: payload.priority !== undefined ? Number(payload.priority) : 2,
+      intermediateStops: payload.intermediateStops || ['ST', 'BRC', 'RTM', 'KOTA']
+    });
   }
 };
 

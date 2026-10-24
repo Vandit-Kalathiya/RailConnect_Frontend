@@ -108,10 +108,34 @@ export const SimulationProvider = ({ children }) => {
       }
     });
 
+    // Subscribe to live train GPS radar stream (/topic/simulation/{simulationId}/trains)
+    const unsubRadar = simulationWs.subscribe(`/topic/simulation/${activeSimulation.id}/trains`, (trainUpdate) => {
+      if (trainUpdate && (trainUpdate.trainOperationId || trainUpdate.trainNumber || trainUpdate.id)) {
+        const opId = trainUpdate.trainOperationId || trainUpdate.id;
+        setActiveTrains((prev) => {
+          const idx = prev.findIndex((t) => (t.trainOperationId || t.id) === opId);
+          if (idx >= 0) {
+            const next = [...prev];
+            next[idx] = { ...next[idx], ...trainUpdate };
+            return next;
+          }
+          return [trainUpdate, ...prev];
+        });
+        setSelectedTrain((prev) => {
+          if (!prev) return trainUpdate;
+          if ((prev.trainOperationId || prev.id) === opId) {
+            return { ...prev, ...trainUpdate };
+          }
+          return prev;
+        });
+      }
+    });
+
     return () => {
       unsubConnection();
       unsubSim();
       unsubDispatch();
+      unsubRadar();
     };
   }, [activeSimulation.id, isAuthenticated]);
 
@@ -540,6 +564,50 @@ export const SimulationProvider = ({ children }) => {
     }
   }, [activeSimulation, activeTrains]);
 
+  // Schedule a Catalog Train into Active Simulation Network (Section 4.1)
+  const scheduleTrainInSimulation = useCallback(async (payload) => {
+    try {
+      const simId = await ensureValidBackendSimulation();
+      const res = await simulationApi.scheduleTrainInSimulation(simId, payload);
+      const scheduledTrain = res?.data || res;
+      if (scheduledTrain) {
+        setActiveTrains((prev) => {
+          const id = scheduledTrain.trainOperationId || scheduledTrain.id;
+          const exists = prev.some((t) => (t.trainOperationId || t.id) === id);
+          return exists ? prev : [scheduledTrain, ...prev];
+        });
+        setSelectedTrain(scheduledTrain);
+      }
+      toast.success('Train Scheduled', `Train ${payload.trainNumber} placed onto corridor network with live GPS.`);
+      return scheduledTrain;
+    } catch (err) {
+      toast.error('Schedule Failed', err.message || 'Could not schedule train into simulation.');
+      throw err;
+    }
+  }, [ensureValidBackendSimulation]);
+
+  // Deploy Ad-Hoc Special Train (Section 4.3)
+  const deployAdhocTrain = useCallback(async (payload) => {
+    try {
+      const simId = await ensureValidBackendSimulation();
+      const res = await simulationApi.deployAdhocTrain(simId, payload);
+      const adhocTrain = res?.data || res;
+      if (adhocTrain) {
+        setActiveTrains((prev) => {
+          const id = adhocTrain.trainOperationId || adhocTrain.id;
+          const exists = prev.some((t) => (t.trainOperationId || t.id) === id);
+          return exists ? prev : [adhocTrain, ...prev];
+        });
+        setSelectedTrain(adhocTrain);
+      }
+      toast.success('Ad-Hoc Special Train Deployed', `${payload.trainName || payload.trainNumber} injected onto track.`);
+      return adhocTrain;
+    } catch (err) {
+      toast.error('Deploy Failed', err.message || 'Could not deploy ad-hoc special train.');
+      throw err;
+    }
+  }, [ensureValidBackendSimulation]);
+
   // AI Recommendations & Autopilot
   const approveAIRecommendation = useCallback(async (recId) => {
     setAiRecommendations((prev) =>
@@ -694,6 +762,8 @@ export const SimulationProvider = ({ children }) => {
         assignPlatform,
         changePriority,
         injectDelay,
+        scheduleTrainInSimulation,
+        deployAdhocTrain,
         approveAIRecommendation,
         rejectAIRecommendation,
         toggleAISafeMode,

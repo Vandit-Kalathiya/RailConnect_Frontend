@@ -6,6 +6,8 @@ import { Input, Select } from '../../components/ui/Input.jsx';
 import { BERTH_PREFERENCES } from "../../constants/index.js";
 import { toast } from '../../utils/toast.js';
 import { UserCheck, Plus, Trash2, User } from "lucide-react";
+import { Stagger, StaggerItem, MotionCard } from '../../components/ui/Motion.jsx';
+import { EmptyState } from '../../components/ui/SkeletonLoader.jsx';
 
 export const SavedPassengersManager = () => {
   const { user, addSavedPassenger, removeSavedPassenger } = useAuth();
@@ -84,19 +86,20 @@ export const SavedPassengersManager = () => {
       </div>
 
       {passengers.length === 0 ? (
-        <div className="text-center py-8 px-4 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
-          <User className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-          <p className="text-sm font-bold text-slate-700 dark:text-slate-300">No Saved Co-Travelers</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
-            You haven't saved any family or co-traveler profiles yet. Add travelers to enable 1-click autofill during Tatkal and general bookings.
-          </p>
-        </div>
+        <EmptyState
+          icon={<User className="w-8 h-8" />}
+          title="No Saved Co-Travelers"
+          description="You haven't saved any family or co-traveler profiles yet. Add travelers to enable 1-click autofill during Tatkal and general bookings."
+          actionText="Add Passenger"
+          onAction={() => setIsAddModalOpen(true)}
+          className="py-8 px-4"
+        />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <Stagger stagger={0.04} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {passengers.map((p) => (
-            <div
-              key={p.id}
-              className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 rounded-2xl p-4 transition-all space-y-3 relative group"
+            <StaggerItem key={p.id} className="h-full">
+            <MotionCard
+              className="h-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 rounded-2xl p-4 transition-all space-y-3 relative group"
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2.5">
@@ -129,9 +132,10 @@ export const SavedPassengersManager = () => {
                   <span className="font-bold text-slate-900 dark:text-white">{p.foodPreference}</span>
                 </div>
               </div>
-            </div>
+            </MotionCard>
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
       )}
 
       {/* Add Modal */}
