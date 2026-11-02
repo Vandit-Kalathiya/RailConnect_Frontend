@@ -4,13 +4,10 @@
  * Responsibilities:
  * - SockJS transport fallback for proxy/firewall traversal, plus native WebSocket
  * - Fresh JWT on EVERY connect attempt (token rotation survives reconnects)
+ * - Proactive refresh of expired access tokens prior to handshake
  * - Subscription registry that survives reconnects and replays automatically
  * - Exponential backoff with jitter, and terminal handling of auth failures
  * - Heartbeat monitoring for dead-connection detection
- *
- * The critical invariant: this client is a *reconnecting* transport. It must never hold a
- * stale token across a reconnect, and it must never drop a subscription because the socket
- * happened to be down when the subscription was requested.
  */
 
 import { Client } from '@stomp/stompjs';
@@ -39,6 +36,20 @@ class RailConnectWebSocketService {
     this._connecting = false;
     this._reconnectAttempts = 0;
     this._authFailureCount = 0;
+
+    // React to token refreshes across the app: update active client headers or reconnect
+    tokenManager.onTokenRefreshed((newToken) => {
+      console.log('>> [WS] Access token refreshed, updating STOMP client credentials');
+      if (this.client && this._isConnected) {
+        this.client.connectHeaders = {
+          Authorization: `Bearer ${newToken}`,
+          token: newToken,
+          'X-Auth-Token': newToken
+        };
+      } else if (!this._connecting && tokenManager.hasTokens()) {
+        this.connect(newToken, null, { force: true });
+      }
+    });
   }
 
   /**
@@ -60,7 +71,7 @@ class RailConnectWebSocketService {
       this._teardownClient();
     }
 
-    // Already live — just notify the caller.
+    // Already live – just notify the caller.
     if (this.client && this.client.active) {
       if (this._isConnected && onConnected) onConnected();
       return;
@@ -71,7 +82,18 @@ class RailConnectWebSocketService {
       return;
     }
 
-    const token = customToken || tokenManager.getAccessToken();
+    // Proactively get a valid, non-expired access token if tokens exist in storage
+    let token = customToken;
+    if (!token && tokenManager.hasTokens()) {
+      try {
+        token = await tokenManager.getValidAccessToken();
+      } catch (err) {
+        console.warn('[WS] Failed to proactively refresh token:', err);
+        token = tokenManager.getAccessToken();
+      }
+    } else if (!token) {
+      token = tokenManager.getAccessToken();
+    }
 
     // No usable token means an unauthenticated session, which cannot subscribe to
     // /user/queue/*. Skip the socket entirely rather than opening a connection that can
@@ -99,14 +121,20 @@ class RailConnectWebSocketService {
           'X-Auth-Token': token
         },
 
-        beforeConnect: () => {
-          // Re-read the token immediately before each CONNECT frame is sent. This is what
-          // makes reconnect-after-token-rotation work; without it the socket reconnects with
-          // an expired JWT and is rejected forever.
-          const freshToken = tokenManager.getAccessToken();
+        beforeConnect: async () => {
+          // Re-read the token immediately before each CONNECT frame is sent.
+          // If the token is expired, refresh it first!
+          let freshToken = tokenManager.getAccessToken();
+          if (tokenManager.isAccessTokenExpired()) {
+            try {
+              freshToken = await tokenManager.getValidAccessToken();
+            } catch {
+              // fallback to current
+            }
+          }
+
           if (!freshToken || freshToken.startsWith('mock_')) {
-            // No valid credentials: stop retrying so we do not hammer the gateway.
-            this.client.deactivate();
+            this.client?.deactivate();
             return;
           }
           this.client.connectHeaders = {
@@ -118,7 +146,7 @@ class RailConnectWebSocketService {
 
         debug: (msg) => {
           if (ENV_CONFIG.ENABLE_REQUEST_LOGGING) {
-            console.debug('[STOMP]:', msg);
+            console.debug('[WS DEBUG]', msg);
           }
         },
 
@@ -157,12 +185,27 @@ class RailConnectWebSocketService {
 
           console.error('>> [WS ERROR] Broker reported error:', message, frame.body);
 
-          // A rejected CONNECT frame means the credential is bad. Reconnecting with the same
-          // token would loop forever, so count these and stop after a threshold.
+          // A rejected CONNECT frame means the credential is bad.
+          // Try to refresh token and reconnect once.
           if (/unauthor|forbidden|token|expired/i.test(`${message} ${errorCode}`)) {
             this._authFailureCount += 1;
+            if (this._authFailureCount <= 2 && tokenManager.getRefreshToken()) {
+              console.warn('[WS] STOMP token authentication failure, attempting refresh...');
+              tokenManager.refreshTokens()
+                .then((freshToken) => {
+                  if (freshToken) {
+                    this.connect(freshToken, null, { force: true });
+                  }
+                })
+                .catch(() => {
+                  if (this._authFailureCount >= 3) {
+                    this.client?.deactivate();
+                  }
+                });
+              return;
+            }
             if (this._authFailureCount >= 3) {
-              console.warn('[WS] Repeated authentication failures — halting reconnect attempts.');
+              console.warn('[WS] Repeated authentication failures – halting reconnect attempts.');
               this.client?.deactivate();
             }
           }
@@ -210,13 +253,10 @@ class RailConnectWebSocketService {
 
   /**
    * Reconnect with exponential backoff + jitter.
-   *
-   * Jitter matters at scale: without it, every client that dropped during a deploy
-   * reconnects in lockstep and stampedes the gateway.
    */
   _scheduleReconnect() {
     if (!this.client || !this.client.active) return;
-    if (!tokenManager.getAccessToken()) return; // logged out — do not reconnect
+    if (!tokenManager.getAccessToken()) return;
 
     const base = BACKOFF_SCHEDULE_MS[Math.min(this._reconnectAttempts, BACKOFF_SCHEDULE_MS.length - 1)];
     const jitter = Math.floor(Math.random() * 1000);
@@ -237,7 +277,7 @@ class RailConnectWebSocketService {
 
   _subscribeOnBroker(subId, entry) {
     if (!this.client || !this.client.connected) return;
-    if (this.stompSubscriptions.has(subId)) return; // already active
+    if (this.stompSubscriptions.has(subId)) return;
 
     try {
       const stompSub = this.client.subscribe(
@@ -252,7 +292,6 @@ class RailConnectWebSocketService {
           try {
             entry.callback(parsed);
           } catch (e) {
-            // A throwing consumer must not break the shared message pump for other channels.
             console.error(`[WS] Subscriber callback failed for ${entry.destination}:`, e);
           }
         },
@@ -266,10 +305,6 @@ class RailConnectWebSocketService {
 
   /**
    * Register a subscription. Survives reconnects and is replayed automatically.
-   *
-   * @param {string} destination - topic or queue URI
-   * @param {(payload: any) => void} callback - payload handler
-   * @returns {string} subscription id, pass to unsubscribe()
    */
   subscribe(destination, callback, headers = undefined) {
     const subId = `${destination}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
@@ -279,7 +314,6 @@ class RailConnectWebSocketService {
     if (this._isConnected && this.client?.connected) {
       this._subscribeOnBroker(subId, entry);
     } else {
-      // Ensure a connection is in flight; the entry is activated in onConnect.
       this.connect();
     }
 
@@ -288,7 +322,6 @@ class RailConnectWebSocketService {
 
   /**
    * Remove a subscription. Safe to call for an id that was never activated.
-   * @param {string} subId
    */
   unsubscribe(subId) {
     if (!subId) return;
@@ -304,17 +337,8 @@ class RailConnectWebSocketService {
     this.subscriptions.delete(subId);
   }
 
-  /**
-   * Subscribe to connection status changes.
-   * Fires immediately with the current state so consumers can sync without racing the connect.
-   *
-   * @param {(connected: boolean) => void} callback
-   * @returns {() => void} unsubscribe
-   */
   onConnectionChange(callback) {
     this.connectionListeners.add(callback);
-    // Immediate sync: a consumer registering during an already-live connection would
-    // otherwise wait for the next transition to learn the socket is up.
     try {
       callback(this._isConnected);
     } catch (e) {
@@ -323,22 +347,15 @@ class RailConnectWebSocketService {
     return () => this.connectionListeners.delete(callback);
   }
 
-  /**
-   * Subscribe to STOMP protocol errors.
-   * @param {(errorFrame: any) => void} callback
-   * @returns {() => void}
-   */
   onError(callback) {
     this.errorListeners.add(callback);
     return () => this.errorListeners.delete(callback);
   }
 
-  /** @returns {boolean} whether the broker connection is live */
   get isConnected() {
     return this._isConnected && Boolean(this.client?.connected);
   }
 
-  /** Tear down the client without clearing the subscription registry (used before a forced reconnect). */
   _teardownClient() {
     if (!this.client) return;
     try {
@@ -359,9 +376,6 @@ class RailConnectWebSocketService {
     this._connecting = false;
   }
 
-  /**
-   * Cleanly disconnect and drop all subscriptions (logout / session end).
-   */
   disconnect() {
     this._teardownClient();
     this.subscriptions.clear();

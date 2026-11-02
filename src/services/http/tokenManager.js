@@ -6,12 +6,48 @@
 
 import { storage } from '../../utils/storage.js';
 import { ENV_CONFIG } from '../../config/env.config.js';
+import { API_ENDPOINTS } from '../../config/api.endpoints.js';
+import axios from 'axios';
+
+// Helper to generate UUIDv4 for distributed tracing
+function generateTraceId() {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+/**
+ * Decode JWT payload safely
+ * @param {string} token
+ * @returns {object|null}
+ */
+export function parseJwt(token) {
+  if (!token || typeof token !== 'string') return null;
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const base64Url = parts[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    return JSON.parse(jsonPayload);
+  } catch {
+    return null;
+  }
+}
 
 class TokenManager {
   constructor() {
     this._isRefreshing = false;
     this._failedQueue = [];
     this._sessionExpiredListeners = new Set();
+    this._tokenRefreshedListeners = new Set();
   }
 
   /**
@@ -65,6 +101,7 @@ class TokenManager {
     if (refreshToken) {
       this.setRefreshToken(refreshToken);
     }
+    this.notifyTokenRefreshed(accessToken);
   }
 
   /**
@@ -73,6 +110,102 @@ class TokenManager {
    */
   hasTokens() {
     return Boolean(this.getAccessToken() || this.getRefreshToken());
+  }
+
+  /**
+   * Check if a token is expired (or near expiration with buffer)
+   * @param {string} token
+   * @param {number} bufferSeconds
+   * @returns {boolean}
+   */
+  isTokenExpired(token, bufferSeconds = 30) {
+    if (!token) return true;
+    if (token.startsWith('mock_')) return false;
+    const claims = parseJwt(token);
+    if (!claims || !claims.exp) return false;
+    return (claims.exp * 1000) <= (Date.now() + bufferSeconds * 1000);
+  }
+
+  /**
+   * Check if the current stored access token is expired
+   * @param {number} bufferSeconds
+   * @returns {boolean}
+   */
+  isAccessTokenExpired(bufferSeconds = 30) {
+    const token = this.getAccessToken();
+    return !token || this.isTokenExpired(token, bufferSeconds);
+  }
+
+  /**
+   * Refresh access token using stored refresh token.
+   * Handles concurrency mutex: if a refresh is already in-flight, returns a Promise that
+   * resolves when the in-flight refresh completes.
+   * @returns {Promise<string>}
+   */
+  async refreshTokens() {
+    if (this._isRefreshing) {
+      return new Promise((resolve, reject) => {
+        this.enqueueRequest(resolve, reject);
+      });
+    }
+
+    const refreshToken = this.getRefreshToken();
+    if (!refreshToken || refreshToken.startsWith('mock_')) {
+      return null;
+    }
+
+    this._isRefreshing = true;
+
+    try {
+      const response = await axios.post(
+        `${ENV_CONFIG.API_BASE_URL}${API_ENDPOINTS.AUTH.REFRESH}`,
+        { refreshToken },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Correlation-Id': generateTraceId()
+          },
+          timeout: 10000
+        }
+      );
+
+      const newAccessToken = response.data?.data?.accessToken;
+      const newRefreshToken = response.data?.data?.refreshToken;
+
+      if (!newAccessToken) {
+        throw new Error('Refresh endpoint did not return a valid access token.');
+      }
+
+      this.setTokens(newAccessToken, newRefreshToken || refreshToken);
+      this.processQueue(null, newAccessToken);
+      return newAccessToken;
+    } catch (err) {
+      this.processQueue(err, null);
+      this.clearSession();
+      throw err;
+    } finally {
+      this._isRefreshing = false;
+    }
+  }
+
+  /**
+   * Return a guaranteed valid access token.
+   * If the current access token is expired but a refresh token exists, refreshes automatically.
+   * @returns {Promise<string|null>}
+   */
+  async getValidAccessToken() {
+    const token = this.getAccessToken();
+    if (token && !this.isAccessTokenExpired()) {
+      return token;
+    }
+    if (this.getRefreshToken()) {
+      try {
+        return await this.refreshTokens();
+      } catch {
+        return null;
+      }
+    }
+    return null;
   }
 
   /**
@@ -101,14 +234,31 @@ class TokenManager {
   }
 
   /**
-   * Notify all registered listeners that session has expired
+   * Subscribe to token refreshed events
+   * @param {(token: string) => void} callback
+   * @returns {() => void} Unsubscribe function
    */
+  onTokenRefreshed(callback) {
+    this._tokenRefreshedListeners.add(callback);
+    return () => this._tokenRefreshedListeners.delete(callback);
+  }
+
   notifySessionExpired() {
     this._sessionExpiredListeners.forEach((listener) => {
       try {
         listener();
       } catch (err) {
         console.error('Error in session expired listener:', err);
+      }
+    });
+  }
+
+  notifyTokenRefreshed(newToken) {
+    this._tokenRefreshedListeners.forEach((listener) => {
+      try {
+        listener(newToken);
+      } catch (err) {
+        console.error('Error in token refreshed listener:', err);
       }
     });
   }

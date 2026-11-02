@@ -2,17 +2,32 @@ import { parseNotificationContent } from '../utils/notificationParser.js';
 export const formatNotificationItem = (item) => {
   if (!item || (typeof item !== 'object')) return null;
 
-  let timeStr = item.timestamp;
-  if (!timeStr && item.createdAt) {
+  const rawCreatedAt = item.createdAt || item.timestamp || item.occurredAt || item.sentAt || null;
+  let normalizedCreatedAt = null;
+  if (rawCreatedAt) {
     try {
-      const diffMs = Date.now() - new Date(item.createdAt).getTime();
+      const d = new Date(rawCreatedAt);
+      if (!Number.isNaN(d.getTime())) {
+        normalizedCreatedAt = d.toISOString();
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  let timeStr = '';
+  if (typeof item.timestamp === 'string' && (item.timestamp.includes('ago') || item.timestamp.toLowerCase() === 'just now' || item.timestamp.toLowerCase() === 'recent')) {
+    timeStr = item.timestamp;
+  } else if (normalizedCreatedAt) {
+    try {
+      const diffMs = Math.max(0, Date.now() - new Date(normalizedCreatedAt).getTime());
       const diffMins = Math.floor(diffMs / 60000);
       if (diffMins < 1) timeStr = 'Just now';
       else if (diffMins < 60) timeStr = `${diffMins} min${diffMins > 1 ? 's' : ''} ago`;
       else if (diffMins < 1440) timeStr = `${Math.floor(diffMins / 60)} hr${Math.floor(diffMins / 60) > 1 ? 's' : ''} ago`;
-      else timeStr = new Date(item.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' });
+      else timeStr = new Date(normalizedCreatedAt).toLocaleDateString([], { month: 'short', day: 'numeric' });
     } catch {
-      timeStr = 'Recent';
+      timeStr = 'Just now';
     }
   }
 
@@ -59,9 +74,8 @@ export const formatNotificationItem = (item) => {
     actionLabel: parsed.actionLabel,
     token: parsed.extractedToken,
     timestamp: timeStr || 'Just now',
-    // Preserved verbatim: the reconnect gap-recovery cursor is derived from this value, so
-    // dropping it here would silently disable catch-up of notifications missed while offline.
-    createdAt: item.createdAt || item.timestamp || null,
+    // Preserved as standard ISO timestamp for cursor tracking & accurate date sorting
+    createdAt: normalizedCreatedAt || new Date().toISOString(),
     category: (item.category || item.channel || item.templateName || item.eventType || 'JOURNEY').toUpperCase(),
     priority: item.priority || 'NORMAL',
     read: Boolean(item.read ?? item.isRead ?? false)

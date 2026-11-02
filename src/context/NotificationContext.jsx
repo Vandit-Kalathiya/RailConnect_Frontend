@@ -67,6 +67,11 @@ const NotificationState = ({ children }) => {
   const lastSeenTimestampRef = useRef(null);
 
   /**
+   * Timestamp of the most recent syncFromServer call to prevent spamming the backend.
+   */
+  const lastSyncTimeRef = useRef(0);
+
+  /**
    * Guards against the double-fetch that would otherwise happen because the initial inbox
    * load and the socket's first connect both want to sync.
    */
@@ -174,6 +179,23 @@ const NotificationState = ({ children }) => {
    * keyed by their server id. The two namespaces never collide, so a frame and its durable row
    * can coexist, while a genuine redelivery of the same frame is still suppressed.
    */
+const parseSortTimestamp = (item) => {
+  if (!item) return 0;
+  if (item.createdAt) {
+    const t = new Date(item.createdAt).getTime();
+    if (!Number.isNaN(t) && t > 0) return t;
+  }
+  if (item.timestamp) {
+    const t = new Date(item.timestamp).getTime();
+    if (!Number.isNaN(t) && t > 0) return t;
+  }
+  return 0;
+};
+
+  /**
+   * Merges a batch of notifications into state, deduplicating by identity and semantic signature,
+   * and sorting newest-first so new real-time notifications are immediately visible at the top.
+   */
   const mergeNotifications = useCallback((incoming) => {
     if (!incoming || incoming.length === 0) return;
 
@@ -201,13 +223,59 @@ const NotificationState = ({ children }) => {
           return;
         }
 
+        // Semantic deduplication: Collapse duplicate notifications representing the exact same event
+        // (e.g. multiple Booking Confirmations emitted for the same PNR or identical notifications within 24h)
+        const existingDuplicate = Array.from(byKey.values()).find((n) => {
+          if (!n || !n.title || !item.title) return false;
+          const titleMatches = n.title.trim().toLowerCase() === item.title.trim().toLowerCase();
+          if (!titleMatches) return false;
+
+          // If title contains a specific PNR, same title means it is the exact same booking event
+          if (n.title.toUpperCase().includes('PNR:')) return true;
+
+          // If identical message within 24 hours, collapse as duplicate
+          if (n.message && item.message && n.message.trim() === item.message.trim()) {
+            const timeDiff = Math.abs(parseSortTimestamp(n) - parseSortTimestamp(item));
+            return timeDiff < 86400000;
+          }
+          return false;
+        });
+
+        if (existingDuplicate) {
+          const existingKey = existingDuplicate.dedupeKey || existingDuplicate.id;
+          const existingTime = parseSortTimestamp(existingDuplicate);
+          const incomingTime = parseSortTimestamp(item);
+
+          if (incomingTime >= existingTime) {
+            byKey.delete(existingKey);
+            byKey.set(key, {
+              ...item,
+              read: existingDuplicate.read && item.read
+            });
+          } else {
+            if (item.read && !existingDuplicate.read) {
+              byKey.set(existingKey, { ...existingDuplicate, read: true });
+            }
+          }
+          changed = true;
+          return;
+        }
+
         byKey.set(key, item);
         changed = true;
       });
 
       if (!changed) return prev;
 
-      const merged = Array.from(byKey.values()).slice(0, MAX_IN_MEMORY_NOTIFICATIONS);
+      // Sort strictly newest-first so new real-time items always appear at the top of the drawer
+      const merged = Array.from(byKey.values())
+        .sort((a, b) => {
+          const diff = parseSortTimestamp(b) - parseSortTimestamp(a);
+          if (diff !== 0) return diff;
+          return String(b.dedupeKey || b.id || '').localeCompare(String(a.dedupeKey || a.id || ''));
+        })
+        .slice(0, MAX_IN_MEMORY_NOTIFICATIONS);
+
       return merged;
     });
   }, []);
@@ -231,10 +299,18 @@ const NotificationState = ({ children }) => {
    * Used on mount and on every WebSocket (re)connect. This is the correctness backstop that
    * makes losing the socket harmless: any notification published while we were disconnected
    * is recovered here instead of being lost until the user manually refreshes.
+   *
+   * Throttled to at most once per 4 seconds unless explicitly forced to prevent request storms.
    */
-  const syncFromServer = useCallback(async () => {
+  const syncFromServer = useCallback(async (force = false) => {
     if (!isAuthenticated) return;
     if (syncInFlightRef.current) return;
+
+    const now = Date.now();
+    if (!force && (now - lastSyncTimeRef.current < 4000)) {
+      return;
+    }
+    lastSyncTimeRef.current = now;
     syncInFlightRef.current = true;
 
     try {
@@ -348,7 +424,7 @@ const NotificationState = ({ children }) => {
           title: bookingEvent.title || (bookingEvent.eventType === 'DepartureReminder' ? 'Train Departure Alert' : 'Booking Notification'),
           message: bookingEvent.message || (bookingEvent.eventType === 'BookingConfirmed' ? `PNR ${bookingEvent.pnr || ''} confirmed.` : 'Booking status updated.'),
           category: 'BOOKING',
-          createdAt: bookingEvent.timestamp || bookingEvent.createdAt || frame?.occurredAt,
+          createdAt: bookingEvent.timestamp || bookingEvent.createdAt || frame?.occurredAt || new Date().toISOString(),
           read: false
         });
         if (formatted) {
@@ -366,9 +442,10 @@ const NotificationState = ({ children }) => {
       const payload = msg?.payload ?? msg;
       const formatted = formatNotificationItem({
         ...payload,
-        eventId: msg?.eventId,
+        eventId: msg?.eventId || payload?.eventId,
+        syntheticId: payload?.id ? null : (msg?.eventId ? null : `ws_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`),
         eventType: payload?.eventType || msg?.eventType,
-        createdAt: payload?.createdAt || msg?.occurredAt
+        createdAt: payload?.createdAt || msg?.occurredAt || new Date().toISOString()
       });
       if (formatted) {
         addUniqueNotification(formatted);
@@ -386,7 +463,7 @@ const NotificationState = ({ children }) => {
         title: announcement.title || 'Platform Announcement',
         message: announcement.message || announcement.content || '',
         category: 'ANNOUNCEMENT',
-        createdAt: announcement.createdAt || frame?.occurredAt,
+        createdAt: announcement.createdAt || frame?.occurredAt || new Date().toISOString(),
         read: false
       });
       if (formatted) {
@@ -406,7 +483,7 @@ const NotificationState = ({ children }) => {
         message: alert.message || '',
         priority: 'HIGH',
         category: 'ALERT',
-        createdAt: alert.createdAt || frame?.occurredAt,
+        createdAt: alert.createdAt || frame?.occurredAt || new Date().toISOString(),
         read: false
       });
       if (formatted) {
@@ -427,7 +504,7 @@ const NotificationState = ({ children }) => {
         category: (insight.category || insight.type || 'DELAY_IMPACT').toUpperCase(),
         eventType: insight.type || insight.category,
         priority: insight.severity === 'CRITICAL' ? 'HIGH' : 'NORMAL',
-        createdAt: insight.createdAt || frame?.occurredAt,
+        createdAt: insight.createdAt || frame?.occurredAt || new Date().toISOString(),
         read: false
       });
       if (formatted) {
@@ -447,7 +524,7 @@ const NotificationState = ({ children }) => {
         message: insight.summary || insight.message || '',
         category: (insight.category || insight.type || 'INSIGHT_BROADCAST').toUpperCase(),
         priority: insight.severity === 'CRITICAL' ? 'HIGH' : 'NORMAL',
-        createdAt: insight.createdAt || frame?.occurredAt,
+        createdAt: insight.createdAt || frame?.occurredAt || new Date().toISOString(),
         read: false
       });
       if (formatted) {
@@ -605,7 +682,7 @@ const NotificationState = ({ children }) => {
   /** Manual resync, exposed so the UI can offer a refresh affordance. */
   const refresh = useCallback(async () => {
     lastSeenTimestampRef.current = null;
-    await syncFromServer();
+    await syncFromServer(true);
   }, [syncFromServer]);
 
   return (
@@ -624,7 +701,8 @@ const NotificationState = ({ children }) => {
         clearReadNotifications,
         clearAll,
         addNotification,
-        refresh
+        refresh,
+        syncFromServer
       }}
     >
       {children}

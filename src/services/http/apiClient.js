@@ -4,9 +4,9 @@
  * - Centralized Gateway Routing
  * - Automatic Bearer Token & Correlation Tracing Injection
  * - Client AuthGuard to prevent unauthenticated protected API calls
- * - Seamless 401 Refresh Mutex Queue
+ * - Proactive and Reactive 401 Refresh Mutex Queue via TokenManager
  * - Normalized Error Handling with ApiError
- * - Intelligent Offline / Standalone Mock Fallback (with zero-latency offline caching)
+ * - Intelligent Offline / Standalone Mock Fallback
  */
 
 import axios from 'axios';
@@ -17,8 +17,6 @@ import { normalizeApiError } from './errorHandler.js';
 
 // Gateway Health Tracker
 let isGatewayReachable = null; // null = unprobed, true = online, false = offline
-
- // re-probe every 15s
 
 // Helper to generate UUIDv4 for distributed tracing
 export function generateUUID() {
@@ -63,11 +61,9 @@ export const isPublicEndpoint = (url = '') => {
     '/api/v1/auth/forgot-password',
     '/api/v1/auth/reset-password',
     '/api/v1/auth/refresh',
-    '/api/v1/notifications',
-    '/api/v1/users',
+    '/api/v1/ai/chat',
     '/api/v1/ai/recommendations',
     '/api/v1/recommendations',
-    '/api/v1/bookings',
     '/api/v1/trains',
     '/api/v1/stations',
     '/api/v1/availability',
@@ -82,9 +78,18 @@ export const isPublicEndpoint = (url = '') => {
   return publicPrefixes.some((prefix) => path.startsWith(prefix) || path.includes(prefix));
 };
 
-// 2. Request Interceptor: Attach JWT Token & Tracing Headers
+// 2. Request Interceptor: Attach JWT Token & Tracing Headers with Proactive Refresh
 apiClient.interceptors.request.use(
-  (config) => {
+  async (config) => {
+    // If the client has tokens stored but the access token is expired, proactively refresh it!
+    if (tokenManager.hasTokens() && tokenManager.isAccessTokenExpired()) {
+      try {
+        await tokenManager.getValidAccessToken();
+      } catch (err) {
+        console.warn('[apiClient] Proactive refresh on expired token failed:', err);
+      }
+    }
+
     const isPublic = isPublicEndpoint(config.url);
     const token = tokenManager.getAccessToken();
 
@@ -138,70 +143,36 @@ apiClient.interceptors.response.use(
 
     // Check if error is 401 and request has not already been retried
     if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
-      const isPublic = isPublicEndpoint(originalRequest.url);
       const isAuthRoute =
         originalRequest.url?.includes(API_ENDPOINTS.AUTH.LOGIN) ||
         originalRequest.url?.includes(API_ENDPOINTS.AUTH.REFRESH) ||
-        originalRequest.url?.includes(API_ENDPOINTS.AUTH.REGISTER);
+        originalRequest.url?.includes(API_ENDPOINTS.AUTH.REGISTER) ||
+        originalRequest.url?.includes(API_ENDPOINTS.AUTH.VERIFY_EMAIL);
 
-      // Do not attempt token refresh for login/register/refresh or public/preauthorized endpoints
-      if (isAuthRoute || isPublic) {
+      // Do not attempt token refresh for login/register/refresh auth routes themselves
+      if (isAuthRoute) {
         return Promise.reject(normalizeApiError(error));
       }
-
-      // If another refresh request is already pending, enqueue this request
-      if (tokenManager.isRefreshing) {
-        return new Promise((resolve, reject) => {
-          tokenManager.enqueueRequest(resolve, reject);
-        })
-          .then((newToken) => {
-            originalRequest.headers.Authorization = `Bearer ${newToken}`;
-            return apiClient(originalRequest);
-          })
-          .catch((err) => Promise.reject(normalizeApiError(err)));
-      }
-
-      originalRequest._retry = true;
-      tokenManager.isRefreshing = true;
 
       const refreshToken = tokenManager.getRefreshToken();
       if (!refreshToken || refreshToken.startsWith('mock_')) {
-        tokenManager.isRefreshing = false;
+        tokenManager.clearSession();
         return Promise.reject(normalizeApiError(error));
       }
 
+      originalRequest._retry = true;
+
       try {
-        const response = await axios.post(
-          `${ENV_CONFIG.API_BASE_URL}${API_ENDPOINTS.AUTH.REFRESH}`,
-          { refreshToken },
-          {
-            headers: {
-              'Content-Type': 'application/json',
-              'X-Correlation-Id': generateUUID()
-            },
-            timeout: 3000
-          }
-        );
-
-        const newAccessToken = response.data?.data?.accessToken;
-        const newRefreshToken = response.data?.data?.refreshToken;
-
+        const newAccessToken = await tokenManager.refreshTokens();
         if (!newAccessToken) {
           throw new Error('Refresh endpoint did not return a valid access token.');
         }
 
-        tokenManager.setTokens(newAccessToken, newRefreshToken || refreshToken);
         apiClient.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
-        tokenManager.processQueue(null, newAccessToken);
-
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         return apiClient(originalRequest);
       } catch (refreshErr) {
-        tokenManager.processQueue(refreshErr, null);
-        tokenManager.clearSession();
         return Promise.reject(normalizeApiError(refreshErr));
-      } finally {
-        tokenManager.isRefreshing = false;
       }
     }
 
@@ -223,7 +194,6 @@ export async function executeRequest(apiFn) {
     const response = await apiFn();
     isGatewayReachable = true;
 
-
     if (response && typeof response === 'object' && 'data' in response && 'success' in response) {
       return response.data;
     }
@@ -231,7 +201,6 @@ export async function executeRequest(apiFn) {
   } catch (error) {
     if (error?.code === 'NETWORK_ERROR' || error?.status === 0 || error?.code === 'ECONNABORTED') {
       isGatewayReachable = false;
-
     }
     throw error;
   }
