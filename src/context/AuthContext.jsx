@@ -178,6 +178,7 @@ export const AuthProvider = ({ children }) => {
       if (response && response.accessToken) {
         tokenManager.setTokens(response.accessToken, response.refreshToken);
         setIsAuthenticated(true);
+        setIsSessionExpiredModalOpen(false);
         setIsMfaRequired(false);
         setMfaSessionToken(null);
 
@@ -255,6 +256,7 @@ export const AuthProvider = ({ children }) => {
       if (response && response.accessToken) {
         tokenManager.setTokens(response.accessToken, response.refreshToken);
         setIsAuthenticated(true);
+        setIsSessionExpiredModalOpen(false);
         setIsMfaRequired(false);
         setMfaSessionToken(null);
 
@@ -362,6 +364,7 @@ export const AuthProvider = ({ children }) => {
       if (response && response.accessToken) {
         tokenManager.setTokens(response.accessToken, response.refreshToken);
         setIsAuthenticated(true);
+        setIsSessionExpiredModalOpen(false);
         const roles = Array.isArray(response.roles) && response.roles.length > 0
           ? response.roles.map((r) => (r.startsWith('ROLE_') ? r : `ROLE_${r}`))
           : [ROLES.USER];
@@ -474,7 +477,8 @@ export const AuthProvider = ({ children }) => {
     } catch {
       // ignore
     } finally {
-      tokenManager.clearSession();
+      tokenManager.clearSession({ notifyExpired: false });
+      setIsSessionExpiredModalOpen(false);
       setUser(null);
       setIsAuthenticated(false);
       wsService.disconnect();
@@ -492,7 +496,8 @@ export const AuthProvider = ({ children }) => {
     try {
       await authApi.logoutAll();
     } finally {
-      tokenManager.clearSession();
+      tokenManager.clearSession({ notifyExpired: false });
+      setIsSessionExpiredModalOpen(false);
       setUser(null);
       setIsAuthenticated(false);
       wsService.disconnect();

@@ -209,9 +209,10 @@ class TokenManager {
   }
 
   /**
-   * Clear all auth credentials and notify listeners
+   * Clear all auth credentials and optionally notify session-expired listeners
+   * @param {{ notifyExpired?: boolean }} [options]
    */
-  clearSession() {
+  clearSession({ notifyExpired = true } = {}) {
     storage.removeItem(ENV_CONFIG.STORAGE_KEYS.ACCESS_TOKEN);
     storage.removeItem(ENV_CONFIG.STORAGE_KEYS.REFRESH_TOKEN);
     storage.removeItem(ENV_CONFIG.STORAGE_KEYS.USER_PROFILE);
@@ -220,7 +221,9 @@ class TokenManager {
     this._failedQueue = [];
     this._isRefreshing = false;
 
-    this.notifySessionExpired();
+    if (notifyExpired) {
+      this.notifySessionExpired();
+    }
   }
 
   /**

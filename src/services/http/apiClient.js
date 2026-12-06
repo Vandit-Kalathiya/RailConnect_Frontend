@@ -103,6 +103,8 @@ apiClient.interceptors.request.use(
 
     if (token && !token.startsWith('mock_') && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
+    } else if (config.headers) {
+      delete config.headers.Authorization;
     }
 
     if (config.headers) {

@@ -95,7 +95,7 @@ export const authService = {
         await executeRequest(() => apiClient.post(API_ENDPOINTS.AUTH.LOGOUT, { refreshToken }));
       }
     } finally {
-      tokenManager.clearSession();
+      tokenManager.clearSession({ notifyExpired: false });
     }
   },
 
@@ -106,7 +106,7 @@ export const authService = {
     try {
       await executeRequest(() => apiClient.post(API_ENDPOINTS.AUTH.LOGOUT_ALL));
     } finally {
-      tokenManager.clearSession();
+      tokenManager.clearSession({ notifyExpired: false });
     }
   },
 
