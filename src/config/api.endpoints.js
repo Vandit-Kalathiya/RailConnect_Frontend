@@ -7,6 +7,8 @@ export const API_ENDPOINTS = {
   // 1. Authentication & Session Security Service (/api/v1/auth)
   AUTH: {
     REGISTER: '/api/v1/auth/register',
+    REGISTER_SEND_CODE: '/api/v1/auth/register/send-code',
+    REGISTER_VERIFY_CODE: '/api/v1/auth/register/verify-code',
     VERIFY_EMAIL: '/api/v1/auth/verify-email',
     LOGIN: '/api/v1/auth/login',
     MFA_VERIFY: '/api/v1/auth/mfa/verify',

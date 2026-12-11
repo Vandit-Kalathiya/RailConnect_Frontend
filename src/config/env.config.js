@@ -53,7 +53,13 @@ export const ENV_CONFIG = {
     DEVICE_ID: 'rc_device_id',
     SAVED_PREFERENCES: 'rc_user_prefs',
     AUTH_TIMESTAMP: 'rc_auth_timestamp',
-    FEATURE_LIVE_BACKEND: 'rc_feature_live_backend'
+    FEATURE_LIVE_BACKEND: 'rc_feature_live_backend',
+    // Session-scoped, but still user data that must not outlive the session.
+    BOOKING_SESSION: 'rc_booking_session',
+    // AI chat history can contain PNRs and journey details, so it is cleared on logout.
+    AI_CHAT_SESSIONS: 'railconnect_ai_chat_sessions_v1',
+    // Prefix for payment idempotency keys. Cleared by prefix, since one key exists per booking.
+    PAYMENT_IDEMPOTENCY_PREFIX: 'railconnect_idem_'
   },
 
   // Feature Flags & Logging (Mock fallback disabled — strictly use real backend DB responses)

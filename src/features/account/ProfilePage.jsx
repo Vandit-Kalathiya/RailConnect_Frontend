@@ -89,7 +89,6 @@ export const ProfilePage = () => {
             <Lock className="w-5 h-5 text-blue-600 dark:text-blue-400" />
             <h2 className="text-base font-extrabold text-slate-900 dark:text-white">Account security</h2>
           </div>
-          <span className="text-xs text-slate-500 font-mono">User ID: {user?.id}</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

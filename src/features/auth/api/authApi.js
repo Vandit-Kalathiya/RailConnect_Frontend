@@ -15,6 +15,29 @@ export const authApi = {
   },
 
   /**
+   * POST /api/v1/auth/register/send-code
+   * @param {{ email?: string, phoneNumber?: string }} payload
+   */
+  sendRegistrationCode: async (payload) => {
+    return apiClient.post('/api/v1/auth/register/send-code', {
+      email: payload.email || undefined,
+      phoneNumber: payload.phoneNumber || undefined
+    });
+  },
+
+  /**
+   * POST /api/v1/auth/register/verify-code
+   * @param {{ email?: string, phoneNumber?: string, otp: string }} payload
+   */
+  verifyRegistrationCode: async (payload) => {
+    return apiClient.post('/api/v1/auth/register/verify-code', {
+      email: payload.email || undefined,
+      phoneNumber: payload.phoneNumber || undefined,
+      otp: (payload.otp || '').toString().trim()
+    });
+  },
+
+  /**
    * POST /api/v1/auth/register
    * @param {{ email: string, password: string, fullName: string, phoneNumber?: string }} data
    */

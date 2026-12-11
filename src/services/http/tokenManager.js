@@ -5,6 +5,7 @@
  */
 
 import { storage } from '../../utils/storage.js';
+import { clearUserData } from '../../utils/sessionCleanup.js';
 import { ENV_CONFIG } from '../../config/env.config.js';
 import { API_ENDPOINTS } from '../../config/api.endpoints.js';
 import axios from 'axios';
@@ -217,6 +218,11 @@ class TokenManager {
     storage.removeItem(ENV_CONFIG.STORAGE_KEYS.REFRESH_TOKEN);
     storage.removeItem(ENV_CONFIG.STORAGE_KEYS.USER_PROFILE);
     storage.removeItem(ENV_CONFIG.STORAGE_KEYS.AUTH_TIMESTAMP);
+
+    // Clear everything else that holds user data. Previously only the four keys above were removed,
+    // which left AI chat history, the booking session and payment idempotency keys behind — readable
+    // by the next person to use the device. See utils/sessionCleanup.js for the full list.
+    clearUserData();
 
     this._failedQueue = [];
     this._isRefreshing = false;
