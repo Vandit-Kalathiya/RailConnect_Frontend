@@ -115,6 +115,7 @@ export const API_ENDPOINTS = {
     PREDICT_DELAY: '/api/v1/ai/predict/delay',
     DASHBOARD: '/api/v1/ai/analytics/dashboard',
     CONVERSATIONS: '/api/v1/ai/conversations',
+    CONVERSATION: (id) => `/api/v1/ai/conversations/${id}`,
     CONVERSATION_MESSAGES: (id) => `/api/v1/ai/conversations/${id}/messages`,
     PROVIDER_STATUS: '/api/v1/ai/providers/status',
     ANALYTICS_INSIGHTS: '/api/v1/ai/analytics/insights'

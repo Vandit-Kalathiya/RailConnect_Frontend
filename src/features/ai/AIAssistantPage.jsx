@@ -20,57 +20,136 @@ export const AIAssistantPage = () => {
   // Sessions and Active Chat State
   const [confirmClear, setConfirmClear] = useState(false);
   const [sessions, setSessions] = useState([]);
-  const [activeSessionId, setActiveSessionId] = useState(null);
+  const [activeSessionId, setActiveSessionId] = useState(() => aiService.getActiveSessionId());
   const [searchHistoryTerm, setSearchHistoryTerm] = useState('');
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [isMobileHistoryOpen, setIsMobileHistoryOpen] = useState(false);
+  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
+  const [isMobileHistoryOpen,setIsMobileHistoryOpen] = useState(false);
+
+  const isCloudSynced = isAuthenticated && ENV_CONFIG.USE_LIVE_BACKEND;
 
   const messagesEndRef = useRef(null);
   const textareaRef = useRef(null);
+
+  const loadConversationMessages = async (conversationId) => {
+    if (!conversationId || !isCloudSynced) return;
+    setIsLoadingMessages(true);
+    try {
+      const msgRes = await aiService.getConversationMessages(conversationId);
+      const rawMessages = msgRes?.data || msgRes;
+      const mapped = Array.isArray(rawMessages)
+        ? rawMessages.map((m, i) => aiService.mapBackendMessage(m, i))
+        : [];
+      setSessions((prev) =>
+        prev.map((s) =>
+          s.id === conversationId
+            ? {
+                ...s,
+                messages: mapped,
+                messagesLoaded: true,
+                messageCount: mapped.length,
+                lastMessage: mapped.length > 0 ? mapped[mapped.length - 1].text : s.lastMessage
+              }
+            : s
+        )
+      );
+    } catch (err) {
+      console.warn('Could not load messages for conversation:', conversationId, err);
+      setSessions((prev) =>
+        prev.map((s) => (s.id === conversationId ? { ...s, messagesLoaded: true } : s))
+      );
+    } finally {
+      setIsLoadingMessages(false);
+    }
+  };
 
   // Initialize and load sessions from storage / server
   useEffect(() => {
     const loadSessions = async () => {
       const localSessions = aiService.getChatSessions();
-      let initialSessions = localSessions && localSessions.length > 0 ? localSessions : [aiService.createNewSession()];
+      const localById = new Map(
+        (Array.isArray(localSessions) ? localSessions : []).map((s) => [s.id, s])
+      );
+      const savedActiveId = aiService.getActiveSessionId();
 
-      if (isAuthenticated && ENV_CONFIG.USE_LIVE_BACKEND) {
+      if (isCloudSynced) {
         try {
           const res = await aiService.getConversations();
           const remoteList = res?.data || res;
           if (Array.isArray(remoteList) && remoteList.length > 0) {
-            initialSessions = remoteList.map((item, idx) => ({
-              id: item.id || item.conversationId || `conv-${idx}`,
-              title: item.title || item.firstMessage?.substring(0, 36) || `Enquiry #${idx + 1}`,
-              category: item.category || 'GENERAL',
-              timestamp: item.timestamp || item.updatedAt || 'Recent',
-              messages: Array.isArray(item.messages) && item.messages.length > 0
-                ? item.messages
-                : [
-                    {
-                      id: `m-${item.id || idx}`,
-                      sender: 'AI',
-                      text: item.lastMessage || "Hello! I'm **RailConnect Copilot**, your dedicated AI travel assistant.",
-                      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                      meta: null
-                    }
-                  ]
-            }));
+            const mappedSessions = remoteList.map((item, idx) => {
+              const id = item.id || item.conversationId || `conv-${idx}`;
+              const localMatch = localById.get(id);
+              const serverMessages = Array.isArray(item.messages) && item.messages.length > 0
+                ? item.messages.map((m, i) => aiService.mapBackendMessage(m, i))
+                : null;
+              const cachedMessages = !serverMessages && localMatch?.messages?.length > 0
+                ? localMatch.messages
+                : [];
+
+              return {
+                id,
+                title: item.title || `Enquiry #${idx + 1}`,
+                category: item.category || 'GENERAL',
+                timestamp: aiService.formatConversationTimestamp(item.updatedAt || item.createdAt || item.timestamp),
+                lastMessage: item.lastMessage || localMatch?.lastMessage || '',
+                messageCount: typeof item.messageCount === 'number' ? item.messageCount : cachedMessages.length,
+                messagesLoaded: Boolean(serverMessages),
+                isLocalDraft: false,
+                messages: serverMessages || cachedMessages
+              };
+            });
+
+            // Preserve an unsynced local draft if it already has user messages (e.g. offline/transient error)
+            const unsyncedDraft = (Array.isArray(localSessions) ? localSessions : []).find(
+              (s) => s.isLocalDraft && s.messages?.some((m) => m.sender === 'USER')
+            );
+            const finalSessions = unsyncedDraft ? [unsyncedDraft, ...mappedSessions] : mappedSessions;
+
+            setSessions(finalSessions);
+            const preferred = finalSessions.find((s) => s.id === savedActiveId) || finalSessions[0];
+            setActiveSessionId(preferred.id);
+            if (!preferred.messagesLoaded && !preferred.isLocalDraft) {
+              loadConversationMessages(preferred.id);
+            }
+            return;
           }
+
+          // Authenticated user with no server conversations yet: keep local draft with user messages if any
+          const unsyncedDraft = (Array.isArray(localSessions) ? localSessions : []).find(
+            (s) => s.messages?.some((m) => m.sender === 'USER')
+          );
+          const initial = unsyncedDraft || aiService.createNewSession();
+          setSessions([initial]);
+          setActiveSessionId(initial.id);
+          return;
         } catch (err) {
           console.warn('Could not fetch server-side conversations, using local history:', err);
         }
       }
 
+      const initialSessions = localSessions && localSessions.length > 0
+        ? localSessions
+        : [aiService.createNewSession()];
+
       setSessions(initialSessions);
-      if (initialSessions.length > 0) {
-        setActiveSessionId(initialSessions[0].id);
+      const preferred = initialSessions.find((s) => s.id === savedActiveId) || initialSessions[0];
+      if (preferred) {
+        setActiveSessionId(preferred.id);
       }
     };
 
     loadSessions();
-  }, [isAuthenticated]);
+  }, [isCloudSynced]);
+
+  const handleSelectSession = (sessionId) => {
+    setActiveSessionId(sessionId);
+    const target = sessions.find((s) => s.id === sessionId);
+    if (target && !target.messagesLoaded && !target.isLocalDraft && isCloudSynced) {
+      loadConversationMessages(sessionId);
+    }
+  };
 
   const saveUpdatedSessions = (newSessions) => {
     setSessions(newSessions);
@@ -78,6 +157,7 @@ export const AIAssistantPage = () => {
   };
 
   useEffect(() => { if (sessions.length) aiService.saveChatSessions(sessions); }, [sessions]);
+  useEffect(() => { if (activeSessionId) aiService.saveActiveSessionId(activeSessionId); }, [activeSessionId]);
 
   const activeSession = sessions.find((s) => s.id === activeSessionId) || sessions[0];
 
@@ -98,8 +178,20 @@ export const AIAssistantPage = () => {
   };
 
   // Delete a Chat Session
-  const handleDeleteSession = (e, sessionId) => {
+  const handleDeleteSession = async (e, sessionId) => {
     e.stopPropagation();
+    const target = sessions.find((s) => s.id === sessionId);
+    if (isCloudSynced && target && !target.isLocalDraft) {
+      try {
+        await aiService.deleteConversation(sessionId);
+      } catch (err) {
+        if (err?.status !== 404) {
+          showToast('error', 'Delete Failed', 'Could not delete conversation from server.');
+          return;
+        }
+      }
+    }
+
     const filtered = sessions.filter((s) => s.id !== sessionId);
     if (filtered.length === 0) {
       const fresh = aiService.createNewSession();
@@ -108,22 +200,33 @@ export const AIAssistantPage = () => {
     } else {
       saveUpdatedSessions(filtered);
       if (activeSessionId === sessionId) {
-        setActiveSessionId(filtered[0].id);
+        const next = filtered[0];
+        setActiveSessionId(next.id);
+        if (!next.messagesLoaded && !next.isLocalDraft && isCloudSynced) {
+          loadConversationMessages(next.id);
+        }
       }
     }
     showToast('info', 'Conversation Deleted', 'Chat history thread removed.');
   };
 
   // Clear All Sessions
-  const handleClearAllHistory = () => {
-    {
-      const fresh = aiService.createNewSession();
-      saveUpdatedSessions([fresh]);
-      setActiveSessionId(fresh.id);
-      setIsMobileHistoryOpen(false);
-      setConfirmClear(false);
-      showToast('info', 'History cleared', 'Conversation history on this device has been cleared.');
+  const handleClearAllHistory = async () => {
+    if (isCloudSynced) {
+      try {
+        await aiService.clearConversations();
+      } catch {
+        showToast('error', 'Clear Failed', 'Could not clear conversations on server.');
+        setConfirmClear(false);
+        return;
+      }
     }
+    const fresh = aiService.createNewSession();
+    saveUpdatedSessions([fresh]);
+    setActiveSessionId(fresh.id);
+    setIsMobileHistoryOpen(false);
+    setConfirmClear(false);
+    showToast('info', 'History cleared', isCloudSynced ? 'All saved conversations have been cleared.' : 'Conversation history on this device has been cleared.');
   };
 
   // Send User Message
@@ -146,23 +249,30 @@ export const AIAssistantPage = () => {
     }
 
     const updatedMessages = [...(activeSession.messages || []), userMsg];
+    const currentSessionId = activeSession.id;
     const updatedSession = {
       ...activeSession,
       title: sessionTitle,
       timestamp: 'Just now',
+      lastMessage: text,
+      messageCount: updatedMessages.length,
       messages: updatedMessages
     };
 
-    const updatedSessionsList = sessions.map((s) => (s.id === activeSession.id ? updatedSession : s));
+    const updatedSessionsList = sessions.map((s) => (s.id === currentSessionId ? updatedSession : s));
     saveUpdatedSessions(updatedSessionsList);
     setInputValue('');
     setIsTyping(true);
 
-    // Call AI inference service with conversationId
+    // Call AI inference service with conversationId (omit temp client draft ID so backend creates a real UUID)
     try {
-      const res = await aiService.queryCopilot(text, activeSession.id);
+      const res = await aiService.queryCopilot(
+        text,
+        activeSession.isLocalDraft ? undefined : currentSessionId
+      );
       setIsTyping(false);
 
+      const resolvedConversationId = res.data?.conversationId || currentSessionId;
       const aiMsg = {
         id: `ai-${Date.now()}`,
         sender: 'AI',
@@ -175,12 +285,23 @@ export const AIAssistantPage = () => {
         meta: res.data?.meta || null
       };
 
+      const finalMessages = [...updatedMessages, aiMsg];
       const finalSession = {
         ...updatedSession,
-        messages: [...updatedMessages, aiMsg]
+        id: resolvedConversationId,
+        isLocalDraft: false,
+        messagesLoaded: true,
+        lastMessage: aiMsg.text,
+        messageCount: finalMessages.length,
+        messages: finalMessages
       };
 
-      setSessions(current => current.map(s => s.id === activeSession.id ? finalSession : s));
+      setSessions((current) =>
+        current.map((s) => (s.id === currentSessionId || s.id === resolvedConversationId ? finalSession : s))
+      );
+      if (resolvedConversationId !== currentSessionId) {
+        setActiveSessionId(resolvedConversationId);
+      }
     } catch {
       setIsTyping(false);
       const fallbackMsg = {
@@ -195,7 +316,7 @@ export const AIAssistantPage = () => {
         ...updatedSession,
         messages: [...updatedMessages, fallbackMsg]
       };
-      setSessions(current => current.map(s => s.id === activeSession.id ? finalSession : s));
+      setSessions((current) => current.map((s) => (s.id === currentSessionId ? finalSession : s)));
     }
   };
 
@@ -209,12 +330,13 @@ export const AIAssistantPage = () => {
           <AIChatSidebar
             sessions={sessions}
             activeSessionId={activeSession?.id}
-            onSelectSession={setActiveSessionId}
+            onSelectSession={handleSelectSession}
             onCreateNewChat={handleCreateNewChat}
             onDeleteSession={handleDeleteSession}
             onClearAllHistory={() => setConfirmClear(true)}
             searchHistoryTerm={searchHistoryTerm}
             setSearchHistoryTerm={setSearchHistoryTerm}
+            isCloudSynced={isCloudSynced}
             isMobile={false}
           />
         </div>
@@ -230,12 +352,13 @@ export const AIAssistantPage = () => {
               <AIChatSidebar
                 sessions={sessions}
                 activeSessionId={activeSession?.id}
-                onSelectSession={setActiveSessionId}
+                onSelectSession={handleSelectSession}
                 onCreateNewChat={handleCreateNewChat}
                 onDeleteSession={handleDeleteSession}
                 onClearAllHistory={() => setConfirmClear(true)}
                 searchHistoryTerm={searchHistoryTerm}
                 setSearchHistoryTerm={setSearchHistoryTerm}
+                isCloudSynced={isCloudSynced}
                 isMobile={true}
                 onCloseMobile={() => setIsMobileHistoryOpen(false)}
               />
@@ -263,7 +386,7 @@ export const AIAssistantPage = () => {
                 </h3>
                 <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  Active PRS Session • {activeSession?.messages?.length || 0} messages
+                  Active PRS Session • {activeSession?.messages?.length || activeSession?.messageCount || 0} messages
                 </span>
               </div>
             </div>
@@ -282,13 +405,19 @@ export const AIAssistantPage = () => {
 
           {/* Messages Scroll Area */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 min-h-0">
-            {activeSession?.messages?.map((msg) => (
-              <AIChatMessage
-                key={msg.id}
-                message={msg}
-                onQuickQuery={handleSendMessage}
-              />
-            ))}
+            {isLoadingMessages && (!activeSession?.messages || activeSession.messages.length === 0) ? (
+              <div className="flex items-center justify-center py-12 text-xs text-slate-500 dark:text-slate-400">
+                Loading conversation history...
+              </div>
+            ) : (
+              activeSession?.messages?.map((msg) => (
+                <AIChatMessage
+                  key={msg.id}
+                  message={msg}
+                  onQuickQuery={handleSendMessage}
+                />
+              ))
+            )}
 
             {/* AI Typing Indicator */}
             {isTyping && (

@@ -6,6 +6,7 @@ import { apiClient, executeRequest } from '../http/apiClient.js';
 import { API_ENDPOINTS } from '../../config/api.endpoints.js';
 
 const STORAGE_KEY = 'railconnect_ai_chat_sessions_v1';
+const ACTIVE_SESSION_KEY = 'railconnect_ai_active_session_v1';
 
 export const INITIAL_CHAT_SESSIONS = [];
 
@@ -37,6 +38,21 @@ export const aiService = {
    */
   async getConversationMessages(conversationId) {
     return executeRequest(() => apiClient.get(API_ENDPOINTS.AI.CONVERSATION_MESSAGES(conversationId)));
+  },
+
+  /**
+   * 8.3b Delete a single conversation
+   * @param {string} conversationId
+   */
+  async deleteConversation(conversationId) {
+    return executeRequest(() => apiClient.delete(API_ENDPOINTS.AI.CONVERSATION(conversationId)));
+  },
+
+  /**
+   * 8.3c Clear all conversations for the current user
+   */
+  async clearConversations() {
+    return executeRequest(() => apiClient.delete(API_ENDPOINTS.AI.CONVERSATIONS));
   },
 
   /**
@@ -123,12 +139,36 @@ export const aiService = {
     }
   },
 
+  getActiveSessionId() {
+    try {
+      return localStorage.getItem(ACTIVE_SESSION_KEY) || null;
+    } catch {
+      return null;
+    }
+  },
+
+  saveActiveSessionId(sessionId) {
+    try {
+      if (sessionId) {
+        localStorage.setItem(ACTIVE_SESSION_KEY, sessionId);
+      } else {
+        localStorage.removeItem(ACTIVE_SESSION_KEY);
+      }
+    } catch (e) {
+      console.warn('Failed to persist active session id', e);
+    }
+  },
+
   createNewSession(title = 'New Travel Enquiry') {
     return {
       id: `session-${Date.now()}`,
       title,
       category: 'GENERAL',
       timestamp: 'Just now',
+      lastMessage: '',
+      messageCount: 1,
+      messagesLoaded: true,
+      isLocalDraft: true,
       messages: [
         {
           id: `m-${Date.now()}`,
@@ -145,6 +185,40 @@ export const aiService = {
           ]
         }
       ]
+    };
+  },
+
+  formatConversationTimestamp(value) {
+    if (!value) return 'Recent';
+    if (value === 'Just now' || value === 'Recent') return value;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+
+    const diffMs = Date.now() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    if (diffMins < 1) return 'Just now';
+    if (diffMins < 60) return `${diffMins}m ago`;
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `${diffHours}h ago`;
+
+    return `${date.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  },
+
+  mapBackendMessage(msg, idx = 0) {
+    const tools = typeof msg.toolsCalled === 'string' && msg.toolsCalled.trim()
+      ? msg.toolsCalled.split(',').map((t) => t.trim()).filter(Boolean)
+      : (Array.isArray(msg.toolsExecuted) ? msg.toolsExecuted : []);
+
+    return {
+      id: msg.id || `msg-${idx}-${Date.now()}`,
+      sender: msg.sender === 'USER' ? 'USER' : 'AI',
+      text: msg.content ?? msg.text ?? '',
+      timestamp: msg.createdAt
+        ? new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        : (msg.timestamp || ''),
+      toolsExecuted: tools,
+      followUps: [],
+      meta: null
     };
   },
 

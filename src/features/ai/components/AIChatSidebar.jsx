@@ -19,12 +19,16 @@ export const AIChatSidebar = ({
   onClearAllHistory,
   searchHistoryTerm,
   setSearchHistoryTerm,
+  isCloudSynced = false,
   isMobile = false,
   onCloseMobile
 }) => {
+  const term = searchHistoryTerm.trim().toLowerCase();
   const filteredSessions = sessions.filter((s) =>
-    s.title.toLowerCase().includes(searchHistoryTerm.toLowerCase()) ||
-    s.messages.some((m) => m.text.toLowerCase().includes(searchHistoryTerm.toLowerCase()))
+    !term ||
+    (s.title || '').toLowerCase().includes(term) ||
+    (s.lastMessage || '').toLowerCase().includes(term) ||
+    (s.messages || []).some((m) => (m.text || '').toLowerCase().includes(term))
   );
 
   return (
@@ -97,7 +101,10 @@ export const AIChatSidebar = ({
           ) : (
             filteredSessions.map((session) => {
               const isActive = session.id === activeSessionId;
-              const lastMessage = session.messages[session.messages.length - 1]?.text || 'No messages';
+              const lastMessage =
+                session.messages?.[session.messages.length - 1]?.text ||
+                session.lastMessage ||
+                'No messages yet';
 
               return (
                 <div
@@ -162,7 +169,7 @@ export const AIChatSidebar = ({
           </div>
 
           <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 px-1">
-            <span>Conversations stored locally</span>
+            <span>{isCloudSynced ? 'Synced with RailConnect' : 'Conversations stored locally'}</span>
             <button
               type="button"
               onClick={onClearAllHistory}
